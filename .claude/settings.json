@@ -9,7 +9,22 @@
       "Bash(.venv/Scripts/python labs/*)",
       "Bash(./.venv/Scripts/python labs/*)",
       "Bash(.venv/bin/python labs/*)",
-      "Bash(./.venv/bin/python labs/*)"
+      "Bash(./.venv/bin/python labs/*)",
+      "Bash(git add docs/ai-sessions*)"
+    ],
+    "deny": [
+      "Read(./docs/ai-sessions/**)",
+      "Edit(./docs/ai-sessions/**)",
+      "Bash(cat *docs/ai-sessions*)",
+      "Bash(head *docs/ai-sessions*)",
+      "Bash(tail *docs/ai-sessions*)",
+      "Bash(less *docs/ai-sessions*)",
+      "Bash(grep *docs/ai-sessions*)",
+      "Bash(rg *docs/ai-sessions*)",
+      "Bash(sed *docs/ai-sessions*)",
+      "Bash(awk *docs/ai-sessions*)",
+      "Bash(type *docs/ai-sessions*)",
+      "Bash(Get-Content *docs/ai-sessions*)"
     ]
   }
 }
