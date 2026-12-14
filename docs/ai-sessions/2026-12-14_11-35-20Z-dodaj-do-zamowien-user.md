@@ -353,10 +353,22 @@ Options:
 **Answer:** Tak, uruchom, Tak, commituj
 </details></tool-use>
 
-_**Agent (claude-sonnet-5-5 2026-12-14 11:38:39Z)**_
+_**Agent (claude-sonnet-5-5 2026-12-14 11:44:26Z)**_
 
 <tool-use data-tool-type="shell" data-tool-name="Bash"><details>
 <summary>Tool use: **Bash**</summary>
 
 `.venv/Scripts/python labs/01-fundamenty/tools_agent.py 2>&1 | grep -E '^\[tool\]|^User|^Agent|^\s+"name"|Error|Traceback' ; .venv/Scripts/python labs/01-fundamenty/tools_agent.py 2>&1 | sed -n '/^Agent:/,/^--- Elementy/p'`
+
+```text
+The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.
+
+Note: The user's next message may contain a correction or preference. Pay close attention — if they explain what went wrong or how they'd prefer you to work, consider saving that to memory for future sessions.
+```
 </details></tool-use>
+
+---
+
+_**User (2026-12-14 11:44:26Z)**_
+
+[Request interrupted by user for tool use]
