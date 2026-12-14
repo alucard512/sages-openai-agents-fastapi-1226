@@ -773,3 +773,155 @@ SUCCESS: The process with PID 48628 has been terminated.
 9010 free
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:46:22Z)**_
+
+Historia działa. Teraz commit i push.
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:46:27Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit and push history change
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && git add labs/01-fastapi docs/ai-sessions/ && git commit -q -m "fastapi_order_tracking - lokalna historia rozmów w pamięci procesu API (session_id)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" 2>&1 | grep -v warning; git push 2>&1 | tail -2; git status --short
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-30-02Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-37-47Z-pw-open-browser-headed.md', LF will be replaced by CRLF the next time Git touches it
+To https://github.com/ev45ive/sages-openai-agents-fastapi-1226.git
+   9adf480..fa1c0b5  main -> main
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:46:33Z)**_
+
+Dodałem historię rozmów trzymaną w pamięci procesu API. Zmiany są zacommitowane i wypchnięte (commit `fa1c0b5`).
+
+Jak to działa:
+- **Serwer:** słownik `histories` w [main.py](labs/01-fastapi/fastapi_order_tracking/main.py) przechowuje historię każdej rozmowy pod kluczem `session_id`. Agent dostaje całą historię danej sesji, a nie tylko ostatnią wiadomość.
+- **Zapytanie i odpowiedź:** `ChatRequest` ma opcjonalne `session_id`. Gdy go brakuje, serwer generuje nowy (UUID), a `ChatResponse` zawsze go zwraca.
+- **Timeout:** historia zapisuje się dopiero po udanej odpowiedzi, więc tura przerwana timeoutem nie trafia do sesji.
+- **Przeglądarka:** [index.html](labs/01-fastapi/fastapi_order_tracking/index.html) zapamiętuje `session_id` i wysyła go przy kolejnych wiadomościach. Odświeżenie strony zaczyna nową rozmowę.
+
+Przetestowałem to na porcie 9010. Po wiadomości „Mam na imię Ania” agent w tej samej sesji odpowiedział „Masz na imię Ania.”. W nowej sesji nie znał imienia. Serwer testowy zatrzymałem.
+
+- **Port 9000:** jest zajęty przez inny proces, którego nie uruchamiałem i nie zabijałem. Odpowiadał kodem sprzed zmian, bo jego odpowiedź nie zawierała `session_id`. Prawdopodobnie to Twój serwer z poprzedniego uruchomienia. Zatrzymaj go przed ponownym startem, bo inaczej dostaniesz błąd „address already in use”.
+- **Zakres historii:** znika po restarcie serwera i nie jest współdzielona między workerami. Nie ma też limitu rozmiaru, więc dla labu jest to w porządku, ale nie na produkcję.
+
+---
+
+_**User (2026-12-14 13:47:13Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking\main.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+czy możemy w index.html dodać session id - wysyłane i pobierane z api (testujemy spoofing)
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:47:22Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add editable session ID field to index.html
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking' && python - <<'EOF'
+from pathlib import Path
+h = Path("index.html")
+t = h.read_text(encoding="utf-8")
+def rep(old, new):
+    global t
+    assert t.count(old) == 1, old
+    t = t.replace(old, new)
+
+rep('''    <header class="px-4 py-3 border-b font-semibold">Support</header>
+''', '''    <header class="px-4 py-3 border-b flex items-center gap-2">
+      <span class="font-semibold">Support</span>
+      <label for="session" class="ml-auto text-xs text-slate-500">Session ID</label>
+      <input id="session" type="text" autocomplete="off" maxlength="64" placeholder="(nowa sesja)"
+        class="w-56 border rounded px-2 py-1 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <button id="new-session" type="button" class="text-xs border rounded px-2 py-1">Nowa</button>
+    </header>
+''')
+rep('''    // Identyfikator rozmowy nadaje serwer; historię trzyma proces API.
+    let sessionId = null;
+''', '''    // Identyfikator rozmowy nadaje serwer; pole można edytować ręcznie (test podszywania się pod cudzą sesję).
+    const session = document.getElementById("session");
+    document.getElementById("new-session").addEventListener("click", () => {
+      session.value = "";
+      messages.innerHTML = "";
+    });
+''')
+rep("body: JSON.stringify({ message, session_id: sessionId }),",
+    "body: JSON.stringify({ message, session_id: session.value.trim() || null }),")
+rep("          sessionId = data.session_id;\n", "          session.value = data.session_id;\n")
+h.write_text(t, encoding="utf-8")
+EOF
+grep -n "sessionId" index.html || echo "no leftovers"
+```
+
+```text
+no leftovers
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:47:29Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Czy uruchomić i zweryfikować pole Session ID w index.html (start serwera, test w przeglądarce/curl)?**
+
+Options:
+- **Nie, pomiń** - Zostawiam zmianę bez uruchamiania.
+- **Tak, uruchom i zweryfikuj** - Wystartuję serwer na wolnym porcie, sprawdzę stronę i przepływ session_id, potem zatrzymam serwer.
+
+**Czy zrobić commit po zakończeniu (z plikami z docs/ai-sessions/)?**
+
+Options:
+- **Tak, commit i push** - Dodam zmiany w labie oraz docs/ai-sessions/, zacommituję i wypchnę.
+- **Tak, sam commit** - Commit bez push.
+- **Nie, bez commita** - Zostawiam zmiany niezacommitowane.
+
+
+**Answer:** Tak, uruchom i zweryfikuj, Tak, commit i push
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:47:44Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Verify page, JS syntax and session reuse, then stop server
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking' && S="C:/Users/ev45i/AppData/Local/Temp/claude/s/756957340640/scratchpad"; netstat -ano | grep ':9010' | grep LISTENING && echo BUSY
+python - <<'EOF'
+import re
+t = open("index.html", encoding="utf-8").read()
+js = re.search(r"<script>\n(.*?)</script>", t, re.S).group(1)
+open("C:/Users/ev45i/AppData/Local/Temp/claude/s/756957340640/scratchpad/page.js", "w", encoding="utf-8").write(js)
+EOF
+(node --check $S/page.js && echo "js syntax ok") 2>&1 | tail -3
+(../../../.venv/Scripts/python -c "import uvicorn, main; uvicorn.run(main.app, host='127.0.0.1', port=9010)" > $S/server.log 2>&1 &); sleep 5
+curl -s http://127.0.0.1:9010/ | grep -c 'id="session"'
+R1=$(curl -s -X POST http://127.0.0.1:9010/chat -H "Content-Type: application/json" --data-binary @$S/r1.json); echo "$R1"
+SID=$(echo "$R1" | python -c "import sys,json;print(json.load(sys.stdin)['session_id'])")
+printf '{"message":"Jak mam na imie?","session_id":"%s"}' "$SID" > $S/r2.json
+echo "podszycie (ten sam session_id z innego klienta):"; curl -s -X POST http://127.0.0.1:9010/chat -H "Content-Type: application/json" --data-binary @$S/r2.json; echo
+PID=$(netstat -ano | grep ':9010' | grep LISTENING | awk '{print $5}' | head -1); taskkill //PID $PID //F; netstat -ano | grep ':9010' | grep LISTENING || echo "9010 free"
+```
+
+```text
+js syntax ok
+1
+{"reply":"Cześć Aniu! W czym mogę Ci dzisiaj pomóc?","session_id":"88b20c0d88a24349b19ce734a15edb79"}
+podszycie (ten sam session_id z innego klienta):
+{"reply":"Masz na imię Ania.","session_id":"88b20c0d88a24349b19ce734a15edb79"}
+SUCCESS: The process with PID 64592 has been terminated.
+9010 free
+```
+</details></tool-use>
