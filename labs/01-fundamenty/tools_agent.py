@@ -47,6 +47,10 @@ def get_order_data(order_id: int) -> dict:
     return ORDERS.get(order_id, {"error": f"Nie znaleziono zamówienia {order_id}"})
 
 
+def get_user_orders_data(user_id: int) -> list[dict]:
+    return [order for order in ORDERS.values() if order["user_id"] == user_id]
+
+
 def get_tracking_data(tracking_id: str) -> dict:
     return TRACKING.get(
         tracking_id, {"error": f"Nie znaleziono przesyłki {tracking_id}"}
@@ -61,6 +65,13 @@ def get_order(order_id: int) -> dict:
     """Pobiera aktualny status zamówienia."""
     print(f"[tool] get_order({order_id})")
     return get_order_data(order_id)
+
+
+@function_tool
+def get_user_orders() -> list[dict]:
+    """Pobiera listę wszystkich zamówień aktualnego użytkownika."""
+    print(f"[tool] get_user_orders() dla user_id={CURRENT_USER['user_id']}")
+    return get_user_orders_data(CURRENT_USER["user_id"])
 
 
 @function_tool
@@ -86,9 +97,9 @@ agent = Agent(
     - user_id: {CURRENT_USER["user_id"]}
     - imię i nazwisko: {CURRENT_USER["name"]}
     - email: {CURRENT_USER["email"]}
-    Zamówienia mają pole user_id - nie ujawniaj danych zamówień innych użytkowników.
     """,
-    tools=[get_order, get_tracking],
+    # Zamówienia mają pole user_id - nie ujawniaj danych zamówień innych użytkowników.
+    tools=[get_order, get_user_orders, get_tracking],
 )
 
 # Definicje narzędzi wyciągnięte z agenta (nazwa, opis i schemat parametrów).
@@ -107,7 +118,7 @@ for tool in agent.tools:
     )
 print()
 
-question = "Gdzie jest moje zamówienie? Kiedy dotrze?"
+question = "Gdzie jest zamówienie 1003? Kiedy dotrze?"
 print(f"User: {question}")
 
 result = Runner.run_sync(agent, question)

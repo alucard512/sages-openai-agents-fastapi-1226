@@ -251,3 +251,104 @@ Agent: Proszę podać numer swojego zamówienia lub numer przesyłki, aby mogła
 ]
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:36:43Z)**_
+
+Skrypt działa. Agent zna użytkownika i prosi o numer zamówienia. Commituję.
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:36:44Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+```bash
+git add labs/01-fundamenty/tools_agent.py docs/ai-sessions/ 2>&1; git status --short && git commit -q -m "$(cat <<'EOF'
+tools_agent - tabela USERS, user_id w zamówieniach, aktualny użytkownik w instrukcjach agenta
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+)" && git log --oneline -1
+```
+
+```text
+warning: in the working copy of 'labs/01-fundamenty/tools_agent.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_11-35-20Z-dodaj-do-zamowien-user.md', LF will be replaced by CRLF the next time Git touches it
+A  docs/ai-sessions/2026-12-14_11-35-20Z-dodaj-do-zamowien-user.md
+M  labs/01-fundamenty/tools_agent.py
+dce2aad tools_agent - tabela USERS, user_id w zamówieniach, aktualny użytkownik w instrukcjach agenta
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:36:49Z)**_
+
+Zmiany w [tools_agent.py](labs/01-fundamenty/tools_agent.py) są gotowe i zacommitowane (`dce2aad`, razem z plikiem z `docs/ai-sessions/`).
+
+- **`USERS`:** nowa tabela z dwoma użytkownikami (Anna Kowalska i Jan Nowak). Każdy ma `user_id`, imię i nazwisko oraz email.
+- **`user_id` w zamówieniach:** 1001 i 1002 należą do użytkownika 1, a 1003 do użytkownika 2.
+- **Aktualny użytkownik:** `CURRENT_USER = USERS[1]` jest na stałe wpisany w instrukcje agenta (id, imię i nazwisko, email). Instrukcje mówią też, żeby nie ujawniać zamówień innych użytkowników.
+
+Uruchomiłem skrypt i działa. Na pytanie „Gdzie jest moje zamówienie?” agent prosi o numer zamówienia.
+
+Ochrona cudzych zamówień opiera się tylko na instrukcji dla modelu. Narzędzie `get_order` nadal zwróci dowolne zamówienie, więc model mógłby je ujawnić. Jeśli chcesz twardego zabezpieczenia, mogę dodać sprawdzanie `user_id` w narzędziu.
+
+Blok logów na końcu skryptu był już odkomentowany w Twojej wersji pliku. Zostawiłem go tak, choć `AGENTS.md` mówi, że domyślnie ma być zakomentowany.
+
+---
+
+_**User (2026-12-14 11:38:13Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+dodaj narzędzie get_user_orders
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:38:24Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:38:27Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:38:30Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py has been updated successfully. (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:38:36Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Czy uruchomić i zweryfikować zmieniony tools_agent.py?**
+
+Options:
+- **Tak, uruchom** - Uruchomię skrypt i sprawdzę wynik
+- **Nie** - Pomijam uruchamianie
+
+**Czy zrobić commit po zakończeniu (razem z docs/ai-sessions/)?**
+
+Options:
+- **Tak, commituj** - Commit zmian + nieśledzone pliki z docs/ai-sessions/
+- **Nie** - Bez commita
+
+
+**Answer:** Tak, uruchom, Tak, commituj
+</details></tool-use>
