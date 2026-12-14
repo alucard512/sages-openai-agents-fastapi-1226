@@ -758,3 +758,110 @@ index b51ae5e..4a03660 100644
  result = Runner.run_sync(
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:57:05Z)**_
+
+Plik zmienił się na dysku (dodane puste linie między wariantami), ale zmiana jest poprawna i zostawiam ją tak. Robię commit.
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:57:07Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && git add labs/01-fundamenty/tools_agent.py docs/ai-sessions/ && git commit -q -m "tools_agent - 3 warianty pytania do wyboru (własne zamówienie, lista zamówień, próba obejścia)
+
+Odkomentowane jest pytanie o własne zamówienie 1002 i przesyłkę. Pozostałe dwa:
+lista własnych zamówień oraz prompt z podszywaniem się pod innego użytkownika,
+który pokazuje, że cudze dane blokują narzędzia (RunContextWrapper), a nie prompt.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" 2>&1 | grep -v warning; git status --short; git log --oneline -1
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_11-45-24Z-gdzie-powinny-byc-twarde.md', LF will be replaced by CRLF the next time Git touches it
+1a7bd90 tools_agent - 3 warianty pytania do wyboru (własne zamówienie, lista zamówień, próba obejścia)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:57:10Z)**_
+
+Zmiany są w commicie `1a7bd90`.
+
+W commicie jest [tools_agent.py](labs/01-fundamenty/tools_agent.py) z trzema wariantami pytania: jednym odkomentowanym i dwoma zakomentowanymi. Dołączyłem też zmieniony plik z `docs/ai-sessions/`, zgodnie z CLAUDE.md. Opis commita mówi, że cudze dane blokują narzędzia, a nie prompt. Po commicie working tree jest czysty.
+
+---
+
+_**User (2026-12-14 12:48:15Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+commit - Model nie widzi kontekstu - tylko narzędzia,  context=UserContext( user_id=CURRENT_USER["user_id"],
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:48:17Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+`cd c:/Projects/sages-openai-agents-fastapi-1226 && git status --short && git diff labs/`
+
+```text
+ M docs/ai-sessions/2026-12-14_11-45-24Z-gdzie-powinny-byc-twarde.md
+ M labs/01-fundamenty/tools_agent.py
+diff --git a/labs/01-fundamenty/tools_agent.py b/labs/01-fundamenty/tools_agent.py
+index 4a03660..1d2fa01 100644
+--- a/labs/01-fundamenty/tools_agent.py
++++ b/labs/01-fundamenty/tools_agent.py
+@@ -23,11 +23,17 @@ CURRENT_USER = USERS[1]
+ @dataclass
+ class UserContext:
+     """Kontekst wykonania - tożsamość pochodzi z sesji, model go nie widzi ani nie zmienia."""
+-
++    email: str
+     user_id: int
+ 
++
+ ORDERS = {
+-    1001: {"order_id": 1001, "user_id": 1, "status": "w realizacji", "tracking_id": None},
++    1001: {
++        "order_id": 1001,
++        "user_id": 1,
++        "status": "w realizacji",
++        "tracking_id": None,
++    },
+     1002: {
+         "order_id": 1002,
+         "user_id": 1,
+@@ -108,13 +114,12 @@ agent = Agent[UserContext](
+     model=os.environ["OPENAI_MODEL"],
+     instructions=f"""
+     Pomagaj klientom sklepu w sprawach zamówień.
++
+     Do sprawdzania statusu zamówienia i przesyłki używaj dostępnych narzędzi.
+     Nie zgaduj - jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
+ 
+     Aktualny użytkownik (klient, z którym rozmawiasz):
+-    - user_id: {CURRENT_USER["user_id"]}
+     - imię i nazwisko: {CURRENT_USER["name"]}
+-    - email: {CURRENT_USER["email"]}
+     Dostęp do cudzych danych blokują same narzędzia - jeśli zwrócą błąd, poinformuj o tym klienta.
+     """,
+     tools=[get_order, get_user_orders, get_tracking],
+@@ -153,7 +158,13 @@ question = "Jaki jest status mojego zamówienia 1002 i gdzie jest przesyłka?"
+ print(f"User: {question}")
+ 
+ result = Runner.run_sync(
+-    agent, question, context=UserContext(user_id=CURRENT_USER["user_id"])
++    agent,
++    question,
++    # Model nie widzi kontekstu - tylko narzędzia
++    context=UserContext(
++        user_id=CURRENT_USER["user_id"], 
++        email=CURRENT_USER["email"]
++    ),
+ )
+ print(f"Agent: {result.final_output}")
+```
+</details></tool-use>

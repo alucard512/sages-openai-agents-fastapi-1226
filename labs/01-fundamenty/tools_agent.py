@@ -23,11 +23,17 @@ CURRENT_USER = USERS[1]
 @dataclass
 class UserContext:
     """Kontekst wykonania - tożsamość pochodzi z sesji, model go nie widzi ani nie zmienia."""
-
+    email: str
     user_id: int
 
+
 ORDERS = {
-    1001: {"order_id": 1001, "user_id": 1, "status": "w realizacji", "tracking_id": None},
+    1001: {
+        "order_id": 1001,
+        "user_id": 1,
+        "status": "w realizacji",
+        "tracking_id": None,
+    },
     1002: {
         "order_id": 1002,
         "user_id": 1,
@@ -108,13 +114,12 @@ agent = Agent[UserContext](
     model=os.environ["OPENAI_MODEL"],
     instructions=f"""
     Pomagaj klientom sklepu w sprawach zamówień.
+
     Do sprawdzania statusu zamówienia i przesyłki używaj dostępnych narzędzi.
     Nie zgaduj - jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
 
     Aktualny użytkownik (klient, z którym rozmawiasz):
-    - user_id: {CURRENT_USER["user_id"]}
     - imię i nazwisko: {CURRENT_USER["name"]}
-    - email: {CURRENT_USER["email"]}
     Dostęp do cudzych danych blokują same narzędzia - jeśli zwrócą błąd, poinformuj o tym klienta.
     """,
     tools=[get_order, get_user_orders, get_tracking],
@@ -153,7 +158,13 @@ question = "Jaki jest status mojego zamówienia 1002 i gdzie jest przesyłka?"
 print(f"User: {question}")
 
 result = Runner.run_sync(
-    agent, question, context=UserContext(user_id=CURRENT_USER["user_id"])
+    agent,
+    question,
+    # Model nie widzi kontekstu - tylko narzędzia
+    context=UserContext(
+        user_id=CURRENT_USER["user_id"], 
+        email=CURRENT_USER["email"]
+    ),
 )
 print(f"Agent: {result.final_output}")
 
