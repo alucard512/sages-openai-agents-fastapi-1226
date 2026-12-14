@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+
+import asyncio
+import json  # noqa: F401 - używane po odkomentowaniu logów na końcu /chat
+import os
+from pathlib import Path
+
+import uvicorn
+from agents import Agent, Runner
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
+
+load_dotenv()
+
+CHAT_TIMEOUT_SECONDS = 30
+INDEX_HTML = Path(__file__).parent / "index.html"
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+
+
+def build_agent() -> Agent:
+    return Agent(
+        name="Support",
+        model=os.environ["OPENAI_MODEL"],
+        instructions="Pomagaj klientom sklepu.",
+    )
+
+
+app = FastAPI(title="Order tracking")
+agent = build_agent()
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    # Nieobsłużone błędy zwracamy jako JSON, bez ujawniania szczegółów klientowi.
+    print(f"Błąd w {request.method} {request.url.path}: {exc!r}")
+    return JSONResponse(status_code=500, content={"detail": "Wewnętrzny błąd serwera."})
+
+
+@app.get("/", include_in_schema=False)
+async def index() -> FileResponse:
+    return FileResponse(INDEX_HTML)
+
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat(request: ChatRequest) -> ChatResponse:
+    try:
+        result = await asyncio.wait_for(
+            Runner.run(agent, request.message),
+            timeout=CHAT_TIMEOUT_SECONDS,
+        )
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="Agent nie odpowiedział na czas.")
+
+    # Odkomentuj, aby zobaczyć logi całej rozmowy (wejście, wywołania narzędzi, odpowiedzi):
+    # print("\n--- Elementy rozmowy ---")
+    # print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))
+
+    return ChatResponse(reply=str(result.final_output))
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=9000)
