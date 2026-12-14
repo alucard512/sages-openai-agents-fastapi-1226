@@ -925,3 +925,212 @@ SUCCESS: The process with PID 64592 has been terminated.
 9010 free
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:47:50Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit and push session ID field
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && git add labs/01-fastapi docs/ai-sessions/ && git commit -q -m "fastapi_order_tracking - edytowalne pole Session ID w index.html (test spoofingu sesji)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" 2>&1 | grep -v warning; git push 2>&1 | tail -1; git status --short
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-30-02Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+   fa1c0b5..dc6b230  main -> main
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:47:55Z)**_
+
+W [index.html](labs/01-fastapi/fastapi_order_tracking/index.html) jest teraz edytowalne pole **Session ID** w nagłówku. Zmiana jest wypchnięta (commit `dc6b230`).
+
+- **Wysyłanie:** pole trafia do `/chat` jako `session_id`. Puste pole znaczy nowa sesja.
+- **Pobieranie:** po każdej odpowiedzi pole wypełnia się `session_id` zwróconym przez API.
+- **Podszywanie się:** możesz wpisać albo wkleić cudzy ID i wysłać wiadomość. Przycisk **Nowa** czyści pole i okno czatu.
+
+Przetestowałem to częściowo, a samej strony w przeglądarce nie otwierałem. Sprawdziłem, że skrypt w stronie przechodzi kontrolę składni w Node. Strona zawiera pole `session`. Serwer na porcie 9010 zwraca `session_id`. Wysłanie tego samego ID w osobnym zapytaniem `curl` dało dostęp do cudzej historii. Agent odpowiedział „Masz na imię Ania”.
+
+Serwer nie sprawdza, czy ID należy do wysyłającego. Każdy, kto zna albo odgadnie ID, czyta i dopisuje do cudzej rozmowy. ID z `uuid4().hex` trudno zgadnąć, ale trzeba je jeszcze powiązać z użytkownikiem (cookie, token albo logowanie), żeby spoofing przestał działać.
+
+Serwer testowy zatrzymałem.
+
+---
+
+_**User (2026-12-14 13:49:48Z)**_
+
+nie działa, jesli podam session id 'tajne' to nie pamieta rozmowy
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:49:56Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Identify the process listening on port 9000
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && S="C:/Users/ev45i/AppData/Local/Temp/claude/s/756957340640/scratchpad"; echo "9000:"; netstat -ano | grep ':9000' | grep LISTENING; PID=$(netstat -ano | grep ':9000' | grep LISTENING | awk '{print $5}' | head -1); [ -n "$PID" ] && tasklist //FI "PID eq $PID" //V //FO LIST | grep -E "Image|PID|Window"; powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\" | Select-Object -ExpandProperty CommandLine"
+curl -s -X POST http://127.0.0.1:9000/chat -H "Content-Type: application/json" --data-binary @$S/r1.json; echo
+```
+
+```text
+Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]. If you have other tasks that don't depend on this action, continue working on those. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, first try a safer method. Get as much of the rest of the task done as you can, then STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed. To allow this type of action in the future, the user can add a permission rule for Bash to their settings.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:50:13Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Test custom session id 'tajne' on own port, then stop
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking' && S="C:/Users/ev45i/AppData/Local/Temp/claude/s/756957340640/scratchpad"; netstat -ano | grep ':9010' | grep LISTENING && echo BUSY
+(../../../.venv/Scripts/python -c "import uvicorn, main; uvicorn.run(main.app, host='127.0.0.1', port=9010)" > $S/server.log 2>&1 &); sleep 5
+printf '{"message":"Mam na imie Ania. Odpowiedz krotko.","session_id":"tajne"}' > $S/t1.json
+printf '{"message":"Jak mam na imie?","session_id":"tajne"}' > $S/t2.json
+curl -s -X POST http://127.0.0.1:9010/chat -H "Content-Type: application/json" --data-binary @$S/t1.json; echo
+curl -s -X POST http://127.0.0.1:9010/chat -H "Content-Type: application/json" --data-binary @$S/t2.json; echo
+PID=$(netstat -ano | grep ':9010' | grep LISTENING | awk '{print $5}' | head -1); taskkill //PID $PID //F; netstat -ano | grep ':9010' | grep LISTENING || echo "9010 free"
+```
+
+```text
+{"reply":"Witam, Aniu! W czym mogę pomóc?","session_id":"tajne"}
+{"reply":"Masz na imię Ania.","session_id":"tajne"}
+SUCCESS: The process with PID 63808 has been terminated.
+9010 free
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:50:18Z)**_
+
+Nie udało mi się odtworzyć problemu. Z `session_id` równym `tajne` kod zapamiętuje rozmowę: odpowiedź na „Mam na imię Ania” brzmiała „Witam, Aniu!”, a na pytanie o imię „Masz na imię Ania.”. Test zrobiłem na własnym serwerze na porcie 9010 i już go zatrzymałem.
+
+Najpewniej uderzasz w starą instancję serwera na porcie 9000. Przy poprzednim teście ten port był zajęty przez proces, którego nie uruchamiałem, a jego odpowiedzi nie zawierały `session_id`. To oznacza kod sprzed dodania historii. Uvicorn uruchamiany przez `python main.py` nie przeładowuje kodu sam, więc po zmianach trzeba go zrestartować.
+
+Spróbuj tak:
+1. Zatrzymaj wszystkie serwery na porcie 9000, np. `netstat -ano | grep :9000`, a potem `taskkill //PID <pid> //F`.
+2. Uruchom `python labs/01-fastapi/fastapi_order_tracking/main.py`.
+3. Odśwież stronę i spróbuj ponownie z `tajne`.
+
+Pierwsza wiadomość z `tajne` nic jeszcze nie „przypomina”, bo to nowa historia. Pamięć widać dopiero od drugiej wiadomości z tym samym ID.
+
+Chciałem sprawdzić, który proces zajmuje port 9000, ale auto mode zablokował tę komendę. Nie obchodziłem blokady. Jeśli po restarcie nadal nie działa, daj znać, co zwraca `/chat` w zakładce Network przeglądarki, a przede wszystkim czy odpowiedź zawiera `session_id`.
+
+---
+
+_**User (2026-12-14 13:50:42Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking\main.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+zatrzymaj stary, restart
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:50:46Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Find process listening on port 9000
+
+`netstat -ano | grep ':9000' | grep LISTENING`
+
+```text
+  TCP    127.0.0.1:9000         0.0.0.0:0              LISTENING       39432
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:50:50Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show command line of process 39432
+
+`powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter 'ProcessId=39432' | Select-Object Name, CommandLine | Format-List"`
+
+```text
+Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]. If you have other tasks that don't depend on this action, continue working on those. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, first try a safer method. Get as much of the rest of the task done as you can, then STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed. To allow this type of action in the future, the user can add a permission rule for Bash to their settings.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:50:55Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show image name of process 39432
+
+`tasklist //FI "PID eq 39432"`
+
+```text
+Image Name                     PID Session Name        Session#    Mem Usage
+========================= ======== ================ =========== ============
+python.exe                   39432 Console                    1    112�356 K
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:51:02Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Stop the old server on port 9000
+
+`taskkill //PID 39432 //F; sleep 1; netstat -ano | grep ':9000' | grep LISTENING || echo "9000 free"`
+
+```text
+SUCCESS: The process with PID 39432 has been terminated.
+9000 free
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:51:11Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Start fresh server on port 9000
+
+`cd 'c:\Projects\sages-openai-agents-fastapi-1226' && S="C:/Users/ev45i/AppData/Local/Temp/claude/s/756957340640/scratchpad"; (.venv/Scripts/python labs/01-fastapi/fastapi_order_tracking/main.py > $S/server.log 2>&1 &); sleep 5; tail -3 $S/server.log; netstat -ano | grep ':9000' | grep LISTENING; curl -s -o /dev/null -w "GET / -> %{http_code}\n" http://127.0.0.1:9000/`
+
+```text
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:9000 (Press CTRL+C to quit)
+  TCP    127.0.0.1:9000         0.0.0.0:0              LISTENING       66132
+GET / -> 200
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:51:15Z)**_
+
+Stary serwer jest zatrzymany, a nowy działa na porcie 9000 z aktualnym kodem (`GET /` zwraca 200). Możesz odświeżyć stronę pod `http://127.0.0.1:9000` i spróbować z `tajne`.
+
+Stary proces to `python.exe` o PID 39432. Chciałem sprawdzić jego linię poleceń, ale auto mode zablokował tę komendę, więc potwierdziłem tylko nazwę procesu. Na podstawie tego, że słuchał na 9000 i odpowiadał kodem sprzed zmian, uznałem, że to Twoja stara instancja, i zatrzymałem go na Twoje polecenie.
+
+Nowy serwer (PID 66132) uruchomiłem ja i działa w tle. Zatrzymasz go przez `taskkill //PID 66132 //F`. Po kolejnych zmianach w `main.py` trzeba go znowu zrestartować.
+
+Nowego serwera nie przetestowałem pod kątem historii. Wcześniej ten sam kod działał z `tajne` na porcie 9010.
+
+---
+
+_**User (2026-12-14 13:53:01Z)**_
+
+działa, dzięki — zacommituj i wypchnij
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:53:04Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show pending changes
+
+`cd 'c:\Projects\sages-openai-agents-fastapi-1226' && git status --short`
+
+```text
+ M docs/ai-sessions/2026-12-14_13-30-02Z-w-katalogu-at-labs.md
+ M docs/ai-sessions/2026-12-14_13-37-47Z-pw-open-browser-headed.md
+```
+</details></tool-use>
