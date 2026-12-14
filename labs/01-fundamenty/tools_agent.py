@@ -47,7 +47,11 @@ def get_order(order_id: int) -> dict:
 
 @function_tool
 def get_tracking(tracking_id: str) -> dict:
-    """Pobiera informacje o przesyłce."""
+    """Pobiera informacje o przesyłce.
+
+    Args:
+        tracking_id: Numer śledzenia przesyłki w formacie "PL" + 9 cyfr, np. "PL123456789".
+    """
     print(f"[tool] get_tracking({tracking_id!r})")
     return get_tracking_data(tracking_id)
 
@@ -79,7 +83,7 @@ for tool in agent.tools:
     )
 print()
 
-question = "Gdzie jest moje zamówienie 1002? Kiedy dotrze?"
+question = "Gdzie jest moje zamówienie PL987654321? Kiedy dotrze?"
 print(f"User: {question}")
 
 result = Runner.run_sync(agent, question)
