@@ -9,10 +9,28 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Przykładowe dane - w prawdziwym systemie pochodziłyby z bazy lub API sklepu.
+USERS = {
+    1: {"user_id": 1, "name": "Anna Kowalska", "email": "anna.kowalska@example.com"},
+    2: {"user_id": 2, "name": "Jan Nowak", "email": "jan.nowak@example.com"},
+}
+
+# Aktualnie zalogowany użytkownik - na stałe ten sam dla każdej rozmowy.
+CURRENT_USER = USERS[1]
+
 ORDERS = {
-    1001: {"order_id": 1001, "status": "w realizacji", "tracking_id": None},
-    1002: {"order_id": 1002, "status": "wysłane", "tracking_id": "PL123456789"},
-    1003: {"order_id": 1003, "status": "dostarczone", "tracking_id": "PL987654321"},
+    1001: {"order_id": 1001, "user_id": 1, "status": "w realizacji", "tracking_id": None},
+    1002: {
+        "order_id": 1002,
+        "user_id": 1,
+        "status": "wysłane",
+        "tracking_id": "PL123456789",
+    },
+    1003: {
+        "order_id": 1003,
+        "user_id": 2,
+        "status": "dostarczone",
+        "tracking_id": "PL987654321",
+    },
 }
 
 TRACKING = {
@@ -59,10 +77,16 @@ def get_tracking(tracking_id: str) -> dict:
 agent = Agent(
     name="Orders",
     model=os.environ["OPENAI_MODEL"],
-    instructions="""
+    instructions=f"""
     Pomagaj klientom sklepu w sprawach zamówień.
     Do sprawdzania statusu zamówienia i przesyłki używaj dostępnych narzędzi.
     Nie zgaduj - jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
+
+    Aktualny użytkownik (klient, z którym rozmawiasz):
+    - user_id: {CURRENT_USER["user_id"]}
+    - imię i nazwisko: {CURRENT_USER["name"]}
+    - email: {CURRENT_USER["email"]}
+    Zamówienia mają pole user_id - nie ujawniaj danych zamówień innych użytkowników.
     """,
     tools=[get_order, get_tracking],
 )
@@ -83,7 +107,7 @@ for tool in agent.tools:
     )
 print()
 
-question = "Gdzie jest moje zamówienie PL987654321? Kiedy dotrze?"
+question = "Gdzie jest moje zamówienie? Kiedy dotrze?"
 print(f"User: {question}")
 
 result = Runner.run_sync(agent, question)
