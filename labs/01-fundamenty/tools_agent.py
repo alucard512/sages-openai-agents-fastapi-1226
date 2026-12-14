@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+
+import os
+
+from agents import Agent, Runner, function_tool
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Przykładowe dane - w prawdziwym systemie pochodziłyby z bazy lub API sklepu.
+ORDERS = {
+    1001: {"order_id": 1001, "status": "w realizacji", "tracking_id": None},
+    1002: {"order_id": 1002, "status": "wysłane", "tracking_id": "PL123456789"},
+    1003: {"order_id": 1003, "status": "dostarczone", "tracking_id": "PL987654321"},
+}
+
+TRACKING = {
+    "PL123456789": {"carrier": "InPost", "location": "Sortownia Warszawa", "eta": "jutro"},
+    "PL987654321": {"carrier": "DPD", "location": "Odbiorca", "eta": "dostarczone"},
+}
+
+
+def get_order_data(order_id: int) -> dict:
+    return ORDERS.get(order_id, {"error": f"Nie znaleziono zamówienia {order_id}"})
+
+
+def get_tracking_data(tracking_id: str) -> dict:
+    return TRACKING.get(tracking_id, {"error": f"Nie znaleziono przesyłki {tracking_id}"})
+
+##### ---- #### 
+
+@function_tool
+def get_order(order_id: int) -> dict:
+    """Pobiera aktualny status zamówienia."""
+    print(f"[tool] get_order({order_id})")
+    return get_order_data(order_id)
+
+
+@function_tool
+def get_tracking(tracking_id: str) -> dict:
+    """Pobiera informacje o przesyłce."""
+    print(f"[tool] get_tracking({tracking_id!r})")
+    return get_tracking_data(tracking_id)
+
+
+agent = Agent(
+    name="Orders",
+    model=os.environ["OPENAI_MODEL"],
+    instructions="""
+    Pomagaj klientom sklepu w sprawach zamówień.
+    Do sprawdzania statusu zamówienia i przesyłki używaj dostępnych narzędzi.
+    Nie zgaduj - jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
+    """,
+    tools=[get_order, get_tracking],
+)
+
+result = Runner.run_sync(agent, "Gdzie jest moje zamówienie 1002? Kiedy dotrze?")
+print(f"Agent: {result.final_output}")
