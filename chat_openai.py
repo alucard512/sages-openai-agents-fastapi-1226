@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import json
 import os
 
 from dotenv import load_dotenv
@@ -17,16 +18,19 @@ messages = [
     "Jakie informacje będą mi potrzebne w tym drugim przypadku?",
 ]
 
-previous_response_id = None
+history = []
 
 for message in messages:
+    history.append({"role": "user", "content": message})
     response = client.responses.create(
         model=model,
         instructions=instructions,
-        input=message,
-        previous_response_id=previous_response_id,
+        input=history,
+        store=False,
     )
     print(f"[Response ID]: {response.id}")
     print(f"Użytkownik: {message}")
     print(f"Asystent: {response.output_text}\n")
-    previous_response_id = response.id
+    history.append({"role": "assistant", "content": response.output_text})
+
+print(json.dumps(history, indent=2))
