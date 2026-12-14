@@ -1,66 +1,37 @@
 #!/usr/bin/env python3
 
 import asyncio
-import json  # noqa: F401 - używane po odkomentowaniu logów na końcu /chat
-import os
 import uuid
 from pathlib import Path
+from typing import Annotated
 
-from agents import Agent, Runner
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from services import USERS
-from tools import TOOLS, UserContext
+from agent import run_agent
+from schemas import ChatRequest, ChatResponse, ErrorResponse, Order, Tracking, User
+from services import USERS, get_order_data, get_tracking_data, get_user_orders_data
 
 load_dotenv()
 
 CHAT_TIMEOUT_SECONDS = 30
-INDEX_HTML = Path(__file__).parent / "index.html"
+PUBLIC_DIR = Path(__file__).parent / "public"
 
 # Aktualnie zalogowany użytkownik - na stałe ten sam dla każdej rozmowy.
 # W prawdziwym systemie pochodziłby z uwierzytelnionej sesji lub tokena.
 CURRENT_USER = USERS[1]
 
 
-class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=2000)
-    # Brak session_id oznacza nową rozmowę - serwer wygeneruje identyfikator.
-    session_id: str | None = Field(default=None, max_length=64)
+def get_current_user() -> dict:
+    return CURRENT_USER
 
 
-class ChatResponse(BaseModel):
-    reply: str
-    session_id: str
-
-
-def build_agent(user: dict) -> Agent[UserContext]:
-    return Agent[UserContext](
-        name="Support",
-        model=os.environ["OPENAI_MODEL"],
-        instructions=f"""
-        Pomagaj klientom sklepu.
-
-        Do sprawdzania statusu zamówienia i przesyłki używaj dostępnych narzędzi.
-        Nie zgaduj - jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
-
-        Nie zgaduj ani nie wymyślaj kodów, numerów i identyfikatorów (np. tracking_id), których nie
-        dostałeś w instrukcji ani jako wynik narzędzia. Jeśli potrzebujesz takiej wartości, najpierw
-        wywołaj narzędzie, które ją zwraca, poczekaj na jego wynik i dopiero wtedy użyj jej w kolejnym wywołaniu.
-
-        Aktualny użytkownik (klient, z którym rozmawiasz):
-        - imię i nazwisko: {user["name"]}
-
-        Dostęp do cudzych danych blokują same narzędzia - jeśli zwrócą błąd, poinformuj o tym klienta.
-        """,
-        tools=TOOLS,
-    )
+CurrentUser = Annotated[dict, Depends(get_current_user)]
 
 
 app = FastAPI(title="Order tracking")
-agent = build_agent(CURRENT_USER)
 
 # Lokalna historia rozmów w pamięci procesu API: session_id -> lista elementów wejścia.
 # Znika po restarcie serwera i nie jest współdzielona między procesami (np. workerami).
@@ -74,39 +45,70 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return JSONResponse(status_code=500, content={"detail": "Wewnętrzny błąd serwera."})
 
 
-@app.get("/", include_in_schema=False)
-async def index() -> FileResponse:
-    return FileResponse(INDEX_HTML)
+@app.get("/api/me", response_model=User, tags=["users"])
+async def get_me(user: CurrentUser) -> dict:
+    """Zwraca aktualnie zalogowanego użytkownika."""
+    return user
 
 
-@app.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
+@app.get("/api/orders", response_model=list[Order], tags=["orders"])
+async def list_orders(user: CurrentUser) -> list[dict]:
+    """Zwraca listę wszystkich zamówień aktualnego użytkownika."""
+    return get_user_orders_data(user["user_id"])
+
+
+@app.get(
+    "/api/orders/{order_id}",
+    response_model=Order,
+    responses={404: {"model": ErrorResponse}},
+    tags=["orders"],
+)
+async def get_order(order_id: int, user: CurrentUser) -> dict:
+    """Zwraca status zamówienia aktualnego użytkownika."""
+    data = get_order_data(order_id, user["user_id"])
+    if "error" in data:
+        raise HTTPException(status_code=404, detail=data["error"])
+    return data
+
+
+@app.get(
+    "/api/tracking/{tracking_id}",
+    response_model=Tracking,
+    responses={404: {"model": ErrorResponse}},
+    tags=["tracking"],
+)
+async def get_tracking(tracking_id: str, user: CurrentUser) -> dict:
+    """Zwraca informacje o przesyłce z zamówienia aktualnego użytkownika."""
+    data = get_tracking_data(tracking_id, user["user_id"])
+    if "error" in data:
+        raise HTTPException(status_code=404, detail=data["error"])
+    return data
+
+
+@app.post(
+    "/chat",
+    response_model=ChatResponse,
+    responses={504: {"model": ErrorResponse}},
+    tags=["chat"],
+)
+async def chat(request: ChatRequest, user: CurrentUser) -> ChatResponse:
     session_id = request.session_id or uuid.uuid4().hex
-    history = histories.get(session_id, [])
-    history = [*history, {"role": "user", "content": request.message}]
+    history = [*histories.get(session_id, []), {"role": "user", "content": request.message}]
 
     try:
-        result = await asyncio.wait_for(
-            Runner.run(
-                agent,
-                history,
-                # Model nie widzi kontekstu - tylko narzędzia.
-                context=UserContext(
-                    user_id=CURRENT_USER["user_id"],
-                    email=CURRENT_USER["email"],
-                ),
-            ),
+        reply, new_history = await asyncio.wait_for(
+            run_agent(user, history),
             timeout=CHAT_TIMEOUT_SECONDS,
         )
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Agent nie odpowiedział na czas.")
 
-    # Odkomentuj, aby zobaczyć logi całej rozmowy (wejście, wywołania narzędzi, odpowiedzi):
-    # print("\n--- Elementy rozmowy ---")
-    # print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))
-
     # Zapisz historię dopiero po udanej odpowiedzi (przy timeoucie tura nie trafia do historii).
-    histories[session_id] = result.to_input_list()
+    histories[session_id] = new_history
 
-    return ChatResponse(reply=str(result.final_output), session_id=session_id)
+    return ChatResponse(reply=reply, session_id=session_id)
 
+
+# Pliki statyczne montujemy na końcu - "/" łapie wszystko, co nie pasuje do powyższych tras
+# (m.in. /docs i /openapi.json zostają dostępne). html=True serwuje public/index.html pod "/".
+app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="public")

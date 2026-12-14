@@ -2456,3 +2456,117 @@ SUCCESS: The process with PID 70024 (child process of PID 18708) has been termin
   TCP    127.0.0.1:9000         0.0.0.0:0              LISTENING       66548
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:09:05Z)**_
+
+Weryfikacja przeszła, więc commit i push.
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:09:10Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit and push the refactor
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && git add labs/01-fastapi docs/ai-sessions/ && git status --short | grep -v "^M  docs\|^A  docs" ; git commit -q -m "fastapi_order_tracking - services/tools w osobnych modułach, app.py (FastAPI) oddzielone od main.py (uruchamianie bez reloadu main)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" 2>&1 | grep -v warning; git push 2>&1 | tail -1; git status --short
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-30-02Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/01-fastapi/fastapi_order_tracking/services.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/01-fastapi/fastapi_order_tracking/tools.py', LF will be replaced by CRLF the next time Git touches it
+A  labs/01-fastapi/fastapi_order_tracking/app.py
+M  labs/01-fastapi/fastapi_order_tracking/main.py
+A  labs/01-fastapi/fastapi_order_tracking/services.py
+A  labs/01-fastapi/fastapi_order_tracking/tools.py
+   97ad831..54c351c  main -> main
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:09:16Z)**_
+
+Rozdzieliłem aplikację na `app.py` i `main.py`, zweryfikowałem to i wypchnąłem (commit `54c351c`). Commit obejmuje też `services.py` i `tools.py` z poprzedniego kroku, które do tej pory nie były zacommitowane.
+
+- **[app.py](labs/01-fastapi/fastapi_order_tracking/app.py):** zawiera FastAPI, `/chat`, agenta i historię sesji.
+- **[main.py](labs/01-fastapi/fastapi_order_tracking/main.py):** tylko uruchamia `uvicorn.run("app:app", reload=True, ...)`. Z reloadu wyłączyłem `main.py` (`reload_excludes=["main.py"]`), a obserwowany jest tylko katalog labu.
+
+Przetestowałem to na osobnym porcie 9011 (czysty przebieg):
+- Serwer wystartował, `GET /` zwrócił 200, a `/chat` odpowiedział na pytanie o zamówienie 1002.
+- Zmiana `main.py` nie wywołała reloadu.
+- Zmiana `app.py` wywołała reload, po którym `GET /` nadal zwracał 200.
+- W logu nie było tracebacku.
+
+Pierwszy test wyszedł nieczysty: mój skrypt testowy nie miał bloku `if __name__ == "__main__"`, a zabicie procesu się nie udało. Na porcie 9011 został osierocony proces testowy (PID 8824). Zabiłem go, bo ten port był używany tylko przez moje testy. Potem powtórzyłem test na czysto. Skrypt testowy leży w katalogu scratchpad, a nie w repozytorium.
+
+Twój serwer na porcie 9000 (PID 66548) nie był ruszany. Działa jeszcze na starym układzie plików, więc zrestartuj go, żeby przejść na `app.py`.
+
+---
+
+_**User (2026-12-14 14:09:53Z)**_
+
+<ide_selection>The user selected the lines 86 to 102 from c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking\app.py:
+ory, {"role": "user", "content": request.message}]
+
+    try:
+        result = await asyncio.wait_for(
+            Runner.run(
+                agent,
+                history,
+                # Model nie widzi kontekstu - tylko narzędzia.
+                context=UserContext(
+                    user_id=CURRENT_USER["user_id"],
+                    email=CURRENT_USER["email"],
+                ),
+            ),
+            timeout=CHAT_TIMEOUT_SECONDS,
+        )
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="Agent nie odpowiedział na czas.")
+
+
+This may or may not be related to the current task.</ide_selection>
+
+zabij stary i restart
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:09:56Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Identify the old server on port 9000
+
+`netstat -ano | grep ':9000' | grep LISTENING; PID=$(netstat -ano | grep ':9000' | grep LISTENING | awk '{print $5}' | head -1); tasklist //FI "PID eq $PID" | tail -1`
+
+```text
+  TCP    127.0.0.1:9000         0.0.0.0:0              LISTENING       66548
+python.exe                   66548 Console                    1     91�248 K
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:10:12Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Kill old server and start fresh on 9000
+
+`cd 'c:\Projects\sages-openai-agents-fastapi-1226' && S="C:/Users/ev45i/AppData/Local/Temp/claude/s/756957340640/scratchpad"; taskkill //PID 66548 //T //F; sleep 1; netstat -ano | grep ':9000' | grep LISTENING || echo "9000 free"; (.venv/Scripts/python labs/01-fastapi/fastapi_order_tracking/main.py > $S/server.log 2>&1 &); sleep 7; grep -E "Started|Uvicorn|ERROR|Traceback" $S/server.log; netstat -ano | grep ':9000' | grep LISTENING; curl -s -o /dev/null -w "GET / -> %{http_code}\n" http://127.0.0.1:9000/`
+
+```text
+SUCCESS: The process with PID 66548 (child process of PID 61996) has been terminated.
+9000 free
+INFO:     Uvicorn running on http://127.0.0.1:9000 (Press CTRL+C to quit)
+INFO:     Started reloader process [48296] using WatchFiles
+INFO:     Started server process [61636]
+  TCP    127.0.0.1:9000         0.0.0.0:0              LISTENING       48296
+GET / -> 200
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:10:14Z)**_
+
+Zabiłem stary serwer (PID 66548) i uruchomiłem nowy na porcie 9000 z `main.py`, czyli z układem `app.py` i `main.py`. `GET /` zwraca 200. Logi startu są czyste, bez tracebacku.
+
+Nowy serwer to reloader o PID 48296 z procesem roboczym 61636. Zatrzymasz go przez `taskkill //PID 48296 //T //F`. Reload działa na zmiany w `app.py`, `services.py`, `tools.py` i `index.html`, a `main.py` jest wyłączony z obserwacji.
