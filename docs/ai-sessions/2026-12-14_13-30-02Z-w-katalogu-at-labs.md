@@ -502,3 +502,34 @@ main
 [This command modified 1 file you've previously read: labs\01-fastapi\fastapi_order_tracking\main.py. Call Read before editing.]
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:34:29Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit and push changes
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && git add labs/01-fastapi docs/ai-sessions/ && git commit -q -m "fastapi_order_tracking - serwer FastAPI z async POST /chat (timeout, exception handler), agent Support i prosty czat w index.html
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git push 2>&1 | tail -3; git status --short
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-00-27Z-stworz-structured-output-py.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-30-02Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/01-fastapi/fastapi_order_tracking/index.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/01-fastapi/fastapi_order_tracking/main.py', LF will be replaced by CRLF the next time Git touches it
+To https://github.com/ev45ive/sages-openai-agents-fastapi-1226.git
+   cefe7e5..4084634  main -> main
+?? .mcp.json
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:34:32Z)**_
+
+Zmieniłem port na 9000 w [main.py](labs/01-fastapi/fastapi_order_tracking/main.py), niczego już nie uruchamiałem, i wypchnąłem zmiany na `origin/main` (commit `4084634`).
+
+Commit zawiera `labs/01-fastapi/` oraz pliki z `docs/ai-sessions/`.
+
+Plik `.mcp.json` zostawiłem niezacommitowany. Nie jest częścią tego zadania i może zawierać lokalną konfigurację albo klucze. Jeśli ma trafić do repozytorium, daj znać.
