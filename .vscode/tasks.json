@@ -1,0 +1,14 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Check Python environment",
+			"type": "shell",
+			"command": "python",
+			"args": [
+				"check_env.py"
+			],
+			"isBackground": false
+		}
+	]
+}
