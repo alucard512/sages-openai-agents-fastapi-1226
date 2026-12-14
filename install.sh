@@ -1,6 +1,22 @@
-python -m venv .venv
-source .venv/bin/activate
-source .venv/Scripts/activate
+#!/usr/bin/env bash
+set -e
+
+# macOS/Linux mają zwykle "python3", Windows (Git Bash) – "python"
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON=python3
+else
+    PYTHON=python
+fi
+
+$PYTHON -m venv .venv
+
+# Windows: .venv/Scripts, macOS/Linux: .venv/bin
+if [ -f .venv/Scripts/activate ]; then
+    source .venv/Scripts/activate
+else
+    source .venv/bin/activate
+fi
+
 pip install -r requirements.txt
 
-cp .env.example .env 
+[ -f .env ] || cp .env.example .env
