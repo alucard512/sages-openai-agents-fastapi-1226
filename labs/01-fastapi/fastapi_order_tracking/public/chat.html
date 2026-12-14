@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Śledzenie zamówień - czat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-4xl space-y-4">
+    <div id="nav"></div>
+
+    <main class="bg-white rounded-lg shadow flex flex-col h-[70vh]">
+      <header class="px-4 py-3 border-b flex items-center gap-2">
+        <span class="font-semibold">Support</span>
+        <button id="new-session" type="button" class="ml-auto text-xs border rounded px-2 py-1">Nowa rozmowa</button>
+      </header>
+
+      <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
+
+      <form id="form" class="flex gap-2 p-3 border-t">
+        <input id="input" type="text" autocomplete="off" required placeholder="Napisz wiadomość..."
+          class="flex-1 border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <button id="send" type="submit"
+          class="bg-blue-600 text-white px-4 py-2 rounded disabled:opacity-50">Wyślij</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    const messages = document.getElementById("messages");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const send = document.getElementById("send");
+
+    initNav("/chat.html");
+
+    // Identyfikator rozmowy nadaje serwer; trzymamy go tylko w pamięci strony (użytkownik go nie edytuje).
+    let sessionId = null;
+    document.getElementById("new-session").addEventListener("click", () => {
+      sessionId = null;
+      messages.innerHTML = "";
+    });
+
+    function addMessage(text, who) {
+      const div = document.createElement("div");
+      const styles = {
+        user: "ml-auto bg-blue-600 text-white",
+        agent: "mr-auto bg-slate-200",
+        error: "mr-auto bg-red-100 text-red-700",
+      };
+      div.className = `max-w-[80%] w-fit rounded px-3 py-2 whitespace-pre-wrap ${styles[who]}`;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+
+      addMessage(message, "user");
+      input.value = "";
+      send.disabled = true;
+
+      try {
+        const data = await api("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message, session_id: sessionId }),
+        });
+        sessionId = data.session_id;
+        addMessage(data.reply, "agent");
+      } catch (err) {
+        addMessage(err.message, "error");
+      } finally {
+        send.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>

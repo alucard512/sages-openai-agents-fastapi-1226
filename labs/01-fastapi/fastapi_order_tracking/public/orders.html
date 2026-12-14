@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Śledzenie zamówień - zamówienia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-4xl space-y-4">
+    <div id="nav"></div>
+
+    <div class="bg-white rounded-lg shadow flex flex-col md:flex-row md:h-[70vh]">
+      <section class="md:w-72 flex flex-col border-b md:border-b-0 md:border-r max-h-[40vh] md:max-h-none">
+        <header class="px-4 py-3 border-b font-semibold">Moje zamówienia</header>
+        <ul id="orders" class="flex-1 overflow-y-auto p-2 space-y-1"></ul>
+      </section>
+      <section id="details" class="flex-1 p-4 text-sm space-y-1 whitespace-pre-wrap">Wybierz zamówienie z listy.</section>
+    </div>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    // --- REST: /api/orders, /api/orders/{id}, /api/tracking/{id} ---
+    const ordersList = document.getElementById("orders");
+    const details = document.getElementById("details");
+
+    function showDetails(lines) {
+      details.textContent = lines.join("\n");
+    }
+
+    async function showOrder(orderId) {
+      showDetails(["Ładowanie..."]);
+      try {
+        const order = await api(`/api/orders/${orderId}`);
+        const lines = [`Zamówienie ${order.order_id}`, `Status: ${order.status}`];
+        if (order.tracking_id) {
+          const tracking = await api(`/api/tracking/${encodeURIComponent(order.tracking_id)}`);
+          lines.push(`Przesyłka: ${order.tracking_id}`, `Przewoźnik: ${tracking.carrier}`,
+            `Lokalizacja: ${tracking.location}`, `Dostawa: ${tracking.eta}`);
+        } else {
+          lines.push("Brak numeru przesyłki.");
+        }
+        showDetails(lines);
+      } catch (err) {
+        showDetails([err.message]);
+      }
+    }
+
+    async function loadOrders() {
+      try {
+        await initNav("/orders.html");
+        const orders = await api("/api/orders");
+        for (const order of orders) {
+          const li = document.createElement("li");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "w-full text-left px-3 py-2 rounded hover:bg-slate-100 text-sm";
+          button.textContent = `#${order.order_id} - ${order.status}`;
+          button.addEventListener("click", () => showOrder(order.order_id));
+          li.appendChild(button);
+          ordersList.appendChild(li);
+        }
+        if (!orders.length) showDetails(["Brak zamówień."]);
+      } catch (err) {
+        showDetails([err.message]);
+      }
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>

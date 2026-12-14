@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Śledzenie zamówień - logowanie</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <form id="form" class="w-full max-w-sm bg-white rounded-lg shadow p-6 space-y-4">
+    <h1 class="font-semibold text-lg">Logowanie</h1>
+    <p class="text-xs text-slate-500">Logowanie szkoleniowe - bez hasła, wybierz użytkownika.</p>
+    <select id="user" required class="w-full border rounded px-3 py-2"></select>
+    <button type="submit" class="w-full bg-blue-600 text-white px-4 py-2 rounded disabled:opacity-50">Zaloguj</button>
+    <div id="error" class="text-sm text-red-700"></div>
+  </form>
+
+  <script src="/common.js"></script>
+  <script>
+    const select = document.getElementById("user");
+    const error = document.getElementById("error");
+
+    (async () => {
+      try {
+        const users = await api("/api/users");
+        for (const user of users) {
+          const option = document.createElement("option");
+          option.value = user.user_id;
+          option.textContent = `${user.name} (${user.email})`;
+          select.appendChild(option);
+        }
+      } catch (err) {
+        error.textContent = err.message;
+      }
+    })();
+
+    document.getElementById("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.textContent = "";
+      try {
+        await api("/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: Number(select.value) }),
+        });
+        window.location.href = "/chat.html";
+      } catch (err) {
+        error.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

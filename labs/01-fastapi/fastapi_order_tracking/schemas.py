@@ -14,6 +14,10 @@ class ChatResponse(BaseModel):
     session_id: str
 
 
+class LoginRequest(BaseModel):
+    user_id: int
+
+
 class User(BaseModel):
     user_id: int
     name: str
