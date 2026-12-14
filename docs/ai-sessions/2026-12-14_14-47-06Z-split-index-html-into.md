@@ -1230,3 +1230,55 @@ EOF
 [(1, 'abc'), (2, 'abc')]
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:54:29Z)**_
+
+Działa. Commituję.
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:54:31Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && git add labs/01-fastapi/fastapi_order_tracking docs/ai-sessions/ && git status --short && git commit -q -F - <<'EOF'
+fastapi_order_tracking - strony chat/orders/login, fałszywe logowanie (cookie), historia per user_id
+
+- index.html podzielony na chat.html, orders.html, login.html + wspólny common.js
+- POST /login (wybór użytkownika), POST /logout, GET /api/users; endpointy API wymagają ciasteczka sesji (401)
+- historie rozmów kluczowane (user_id, session_id); usunięta edycja Session ID w czacie
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -1
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_14-30-02Z-extract-agent-module-leave.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_14-47-06Z-split-index-html-into.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/01-fastapi/fastapi_order_tracking/public/common.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/01-fastapi/fastapi_order_tracking/public/login.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/01-fastapi/fastapi_order_tracking/public/orders.html', LF will be replaced by CRLF the next time Git touches it
+M  docs/ai-sessions/2026-12-14_14-30-02Z-extract-agent-module-leave.md
+A  docs/ai-sessions/2026-12-14_14-47-06Z-split-index-html-into.md
+M  labs/01-fastapi/fastapi_order_tracking/app.py
+A  labs/01-fastapi/fastapi_order_tracking/public/chat.html
+A  labs/01-fastapi/fastapi_order_tracking/public/common.js
+D  labs/01-fastapi/fastapi_order_tracking/public/index.html
+A  labs/01-fastapi/fastapi_order_tracking/public/login.html
+A  labs/01-fastapi/fastapi_order_tracking/public/orders.html
+M  labs/01-fastapi/fastapi_order_tracking/schemas.py
+788b476 fastapi_order_tracking - strony chat/orders/login, fałszywe logowanie (cookie), historia per user_id
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 14:54:35Z)**_
+
+Historie czatu są teraz przypisane do użytkownika, a z `chat.html` zniknęło pole Session ID. Całość jest w commicie `788b476`, razem z plikami z `docs/ai-sessions/`.
+
+- **Historia per użytkownik:** w [app.py](labs/01-fastapi/fastapi_order_tracking/app.py) historia jest zapisywana pod kluczem `(user_id, session_id)`. Znajomość cudzego `session_id` nie daje już dostępu do cudzej rozmowy.
+- **Test:** wywołałem `/chat` przez `TestClient` z podmienionym agentem. Anna i Jan użyli tego samego `session_id` "abc" i mieli osobne historie: Anna dostała w drugiej turze 3 elementy, Jan 1. Prawdziwego agenta nie uruchamiałem.
+- **`chat.html`:** pole Session ID jest usunięte. Identyfikator rozmowy trzymany jest tylko w zmiennej JS, a przycisk "Nowa rozmowa" czyści ekran i zaczyna nową sesję.
+- **Czego nie sprawdzałem:** `chat.html` nie był otwierany w przeglądarce.
+
+Po restarcie serwera historie znikają, tak jak wcześniej.
