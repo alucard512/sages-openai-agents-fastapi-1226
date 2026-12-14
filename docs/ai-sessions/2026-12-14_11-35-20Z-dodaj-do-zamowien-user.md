@@ -352,3 +352,11 @@ Options:
 
 **Answer:** Tak, uruchom, Tak, commituj
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 11:38:39Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+`.venv/Scripts/python labs/01-fundamenty/tools_agent.py 2>&1 | grep -E '^\[tool\]|^User|^Agent|^\s+"name"|Error|Traceback' ; .venv/Scripts/python labs/01-fundamenty/tools_agent.py 2>&1 | sed -n '/^Agent:/,/^--- Elementy/p'`
+</details></tool-use>
