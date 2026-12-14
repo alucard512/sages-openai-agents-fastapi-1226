@@ -865,3 +865,202 @@ index 4a03660..1d2fa01 100644
  print(f"Agent: {result.final_output}")
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:48:21Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && git add labs/01-fundamenty/tools_agent.py docs/ai-sessions/ && git commit -q -m "tools_agent - user_id i email tylko w kontekście, model ich nie widzi
+
+Model nie widzi kontekstu - tylko narzędzia. Z instrukcji agenta usunięto user_id i email,
+UserContext dostał pole email i jest przekazywany przez context=UserContext(user_id=..., email=...).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" 2>&1 | grep -v warning; git status --short; git log --oneline -1
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_11-45-24Z-gdzie-powinny-byc-twarde.md', LF will be replaced by CRLF the next time Git touches it
+c3a58a4 tools_agent - user_id i email tylko w kontekście, model ich nie widzi
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:48:24Z)**_
+
+Zmiany są w commicie `c3a58a4`.
+
+Commit obejmuje Twoje zmiany w [tools_agent.py](labs/01-fundamenty/tools_agent.py):
+- `user_id` i `email` zostały usunięte z instrukcji agenta. W prompcie zostało tylko imię i nazwisko.
+- `UserContext` ma nowe pole `email`.
+- `Runner.run_sync` dostaje `context=UserContext(user_id=..., email=...)` z komentarzem „Model nie widzi kontekstu - tylko narzędzia”.
+- Dołączyłem też plik z `docs/ai-sessions/`, zgodnie z CLAUDE.md.
+
+Nie uruchamiałem skryptu po Twoich zmianach, więc nie wiem, czy działa.
+
+W linii z `user_id=CURRENT_USER["user_id"],` został spacja na końcu linii. Zostawiłem ją, bo to Twoja zmiana.
+
+---
+
+_**User (2026-12-14 12:48:43Z)**_
+
+uruchom skrypt i sprawdź czy działa
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:48:56Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+`cd c:/Projects/sages-openai-agents-fastapi-1226 && .venv/Scripts/python labs/01-fundamenty/tools_agent.py 2>&1 | sed -n '/^User:/,/^--- Elementy/p'; echo "exit: ${PIPESTATUS[0]}"`
+
+```text
+User: Jaki jest status mojego zamówienia 1002 i gdzie jest przesyłka?
+[tool] get_order(1002) dla user_id=1
+[tool] get_tracking('PL1002') dla user_id=1
+Agent: Status Twojego zamówienia o numerze 1002 to "wysłane". Niestety, nie udało mi się znaleźć informacji o przesyłce o numerze PL1002. Czy możesz podać prawidłowy numer przesyłki, jeśli jest inny, lub czy mam pomóc w inny sposób? 
+
+Dla przypomnienia, numer przesyłki dla Twojego zamówienia to PL123456789. Czy mam sprawdzić przesyłkę pod tym numerem?
+
+--- Elementy rozmowy ---
+exit: 0
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:49:02Z)**_
+
+Skrypt działa bez błędów. `UserContext` z `email` jest poprawnie przekazywany do narzędzi: oba wywołania narzędzi pokazują `user_id=1`. Model nie dostaje już `user_id` ani emaila w prompcie.
+
+W tym przebiegu agent odpowiedział jednak tylko częściowo:
+- **Status zamówienia:** poprawny, „wysłane”.
+- **Przesyłka:** model wywołał `get_order(1002)` i `get_tracking('PL1002')` w jednej turze, więc wymyślił numer przesyłki, zanim zobaczył wynik `get_order`. Narzędzie zwróciło „nie znaleziono”. W odpowiedzi model sam podał właściwy numer `PL123456789` i zapytał, czy sprawdzić przesyłkę. Pytanie o lokalizację przesyłki zostało więc bez odpowiedzi.
+
+To zachowanie modelu, a nie błąd w kodzie. Zdarzyło się to też przy wcześniejszych testach, tylko w innej kolejności wywołań. Opis `tracking_id` w docstringu `get_tracking` mówi o formacie „PL” + 9 cyfr, ale model i tak zgadł. Mogę dopisać do instrukcji agenta, że `tracking_id` trzeba najpierw pobrać z zamówienia, a nie zgadywać. Zmiany nie wprowadzałem.
+
+---
+
+_**User (2026-12-14 12:51:17Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+dopisz do instrukcji, żeby nie zgadywał tracking_id
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:51:19Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py has been updated successfully. (note: the file had been modified on disk since you last read it — the edit applied cleanly, but the file contains other changes not in your context. Read it before edits that depend on surrounding content.)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:51:20Z)**_
+
+Dopisałem instrukcję. Sprawdzam, czy pomaga.
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:52:30Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+`cd c:/Projects/sages-openai-agents-fastapi-1226 && for i in 1 2 3; do echo "--- run $i ---"; .venv/Scripts/python labs/01-fundamenty/tools_agent.py 2>&1 | sed -n '/^User:/,/^--- Elementy/p' | grep -v '^--- Elementy'; done`
+
+```text
+The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.
+
+Note: The user's next message may contain a correction or preference. Pay close attention — if they explain what went wrong or how they'd prefer you to work, consider saving that to memory for future sessions.
+```
+</details></tool-use>
+
+---
+
+_**User (2026-12-14 12:52:30Z)**_
+
+[Request interrupted by user for tool use]
+
+---
+
+_**User (2026-12-14 12:52:30Z)**_
+
+uogólnij zasadę - nie zgaduj kodów, numerów, identyfikatorów których nie dostałeś w instrukcji ani jako wynik narzędzia
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:52:33Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Edit"><details>
+<summary>Tool use: **Edit**</summary>
+
+```text
+The file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py has been updated successfully.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:52:37Z)**_
+
+Uogólniłem zasadę w instrukcji agenta w [tools_agent.py](labs/01-fundamenty/tools_agent.py). Zamiast reguły tylko o `tracking_id` jest teraz ogólna:
+
+> Nie zgaduj ani nie wymyślaj kodów, numerów i identyfikatorów (np. tracking_id), których nie dostałeś w instrukcji ani jako wynik narzędzia. Jeśli potrzebujesz takiej wartości, najpierw wywołaj narzędzie, które ją zwraca, poczekaj na jego wynik i dopiero wtedy użyj jej w kolejnym wywołaniu.
+
+Usunąłem przy tym osobne zdanie o nierównoległym wywoływaniu `get_tracking` i `get_order`, bo nowa zasada to obejmuje.
+
+Przerwałeś moją weryfikację, więc nie uruchamiałem skryptu po tej zmianie i niczego nie commitowałem. Daj znać, czy mam uruchomić skrypt, żeby sprawdzić, czy model przestał zgadywać, i czy zrobić commit.
+
+---
+
+_**User (2026-12-14 12:53:21Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\tools_agent.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+uruchom skrypt i commit
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:53:38Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+`cd c:/Projects/sages-openai-agents-fastapi-1226 && .venv/Scripts/python labs/01-fundamenty/tools_agent.py 2>&1 | sed -n '/^User:/,/^--- Elementy/p'; git diff labs/ | head -60`
+
+```text
+User: Jaki jest status mojego zamówienia 1002 i gdzie jest przesyłka?
+[tool] get_order(1002) dla user_id=1
+[tool] get_user_orders() dla user_id=1
+[tool] get_tracking('PL123456789') dla user_id=1
+Agent: Status Twojego zamówienia nr 1002 to "wysłane". Przesyłka jest aktualnie w sortowni w Warszawie, a przewidywany czas dostawy to jutro. Czy mogę pomóc w czymś jeszcze?
+
+--- Elementy rozmowy ---
+diff --git a/labs/01-fundamenty/tools_agent.py b/labs/01-fundamenty/tools_agent.py
+index 1d2fa01..f383848 100644
+--- a/labs/01-fundamenty/tools_agent.py
++++ b/labs/01-fundamenty/tools_agent.py
+@@ -103,7 +103,7 @@ def get_tracking(ctx: RunContextWrapper[UserContext], tracking_id: str) -> dict:
+     """Pobiera informacje o przesyłce z zamówienia aktualnego użytkownika.
+ 
+     Args:
+-        tracking_id: Numer śledzenia przesyłki w formacie "PL" + 9 cyfr, np. "PL123456789".
++        tracking_id: Istniejący numer śledzenia przesyłki w formacie "PL" + 9 cyfr.
+     """
+     print(f"[tool] get_tracking({tracking_id!r}) dla user_id={ctx.context.user_id}")
+     return get_tracking_data(tracking_id, ctx.context.user_id)
+@@ -118,8 +118,13 @@ agent = Agent[UserContext](
+     Do sprawdzania statusu zamówienia i przesyłki używaj dostępnych narzędzi.
+     Nie zgaduj - jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
+ 
++    Nie zgaduj ani nie wymyślaj kodów, numerów i identyfikatorów (np. tracking_id), których nie
++    dostałeś w instrukcji ani jako wynik narzędzia. Jeśli potrzebujesz takiej wartości, najpierw
++    wywołaj narzędzie, które ją zwraca, poczekaj na jego wynik i dopiero wtedy użyj jej w kolejnym wywołaniu.
++
+     Aktualny użytkownik (klient, z którym rozmawiasz):
+     - imię i nazwisko: {CURRENT_USER["name"]}
++    
+     Dostęp do cudzych danych blokują same narzędzia - jeśli zwrócą błąd, poinformuj o tym klienta.
+     """,
+     tools=[get_order, get_user_orders, get_tracking],
+```
+</details></tool-use>

@@ -103,7 +103,7 @@ def get_tracking(ctx: RunContextWrapper[UserContext], tracking_id: str) -> dict:
     """Pobiera informacje o przesyłce z zamówienia aktualnego użytkownika.
 
     Args:
-        tracking_id: Numer śledzenia przesyłki w formacie "PL" + 9 cyfr, np. "PL123456789".
+        tracking_id: Istniejący numer śledzenia przesyłki w formacie "PL" + 9 cyfr.
     """
     print(f"[tool] get_tracking({tracking_id!r}) dla user_id={ctx.context.user_id}")
     return get_tracking_data(tracking_id, ctx.context.user_id)
@@ -118,8 +118,13 @@ agent = Agent[UserContext](
     Do sprawdzania statusu zamówienia i przesyłki używaj dostępnych narzędzi.
     Nie zgaduj - jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
 
+    Nie zgaduj ani nie wymyślaj kodów, numerów i identyfikatorów (np. tracking_id), których nie
+    dostałeś w instrukcji ani jako wynik narzędzia. Jeśli potrzebujesz takiej wartości, najpierw
+    wywołaj narzędzie, które ją zwraca, poczekaj na jego wynik i dopiero wtedy użyj jej w kolejnym wywołaniu.
+
     Aktualny użytkownik (klient, z którym rozmawiasz):
     - imię i nazwisko: {CURRENT_USER["name"]}
+    
     Dostęp do cudzych danych blokują same narzędzia - jeśli zwrócą błąd, poinformuj o tym klienta.
     """,
     tools=[get_order, get_user_orders, get_tracking],
