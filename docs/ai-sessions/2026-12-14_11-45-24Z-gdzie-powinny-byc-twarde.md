@@ -1064,3 +1064,40 @@ index 1d2fa01..f383848 100644
      tools=[get_order, get_user_orders, get_tracking],
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:53:39Z)**_
+
+Skrypt działa i tym razem model nie zgadł `tracking_id`. Robię commit.
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:53:41Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && git add labs/01-fundamenty/tools_agent.py docs/ai-sessions/ && git commit -q -m "tools_agent - instrukcja: nie zgaduj kodów, numerów i identyfikatorów
+
+Agent ma nie wymyślać wartości (np. tracking_id), których nie dostał w instrukcji ani jako wynik
+narzędzia - najpierw woła narzędzie, które je zwraca. W docstringu get_tracking usunięto przykładowy numer.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" 2>&1 | grep -v warning; git status --short; git log --oneline -1
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_11-45-24Z-gdzie-powinny-byc-twarde.md', LF will be replaced by CRLF the next time Git touches it
+8ad8fa5 tools_agent - instrukcja: nie zgaduj kodów, numerów i identyfikatorów
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 12:53:45Z)**_
+
+Skrypt działa, a zmiany są w commicie `8ad8fa5`.
+
+Przy pytaniu o zamówienie 1002 agent wywołał `get_order(1002)`, `get_user_orders()` i `get_tracking('PL123456789')`. Użył numeru, który dostał z narzędzia, i nie wymyślił `PL1002`. Odpowiedź jest pełna: status „wysłane”, przesyłka w sortowni w Warszawie, dostawa jutro. To jeden przebieg, więc nie jest to dowód, że model nigdy nie zgaduje. Poprzednio zgadł w pierwszym przebiegu, a wcześniej tego nie robił.
+
+W commicie jest:
+- **Instrukcja agenta:** ogólna zasada „nie zgaduj kodów, numerów i identyfikatorów”.
+- **Twoja zmiana w docstringu `get_tracking`:** usunęła przykładowy numer `PL123456789`. Dzięki temu model nie ma gotowego wzorca do skopiowania.
+- **Plik z `docs/ai-sessions/`:** dołączony zgodnie z CLAUDE.md.
+
+W instrukcji agenta została pusta linia z samymi spacjami przed „Dostęp do cudzych danych…”. Zostawiłem ją, bo to Twoja zmiana.
