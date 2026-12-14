@@ -20,6 +20,10 @@ Every script in `labs/` must:
    environment variable or creating an OpenAI client.
 3. Read config from the environment, never hardcode secrets:
    `OPENAI_API_KEY`, `OPENAI_MODEL` (use `os.environ["OPENAI_MODEL"]`).
+4. End with a step that prints the logs of the whole conversation (all items: user input,
+   tool calls and their outputs, assistant messages) with indent. It is **commented out by
+   default** so the user can uncomment it to see the logs. Add a Polish comment above it
+   explaining that.
 
 Template:
 
@@ -34,6 +38,16 @@ load_dotenv()
 
 model = os.environ["OPENAI_MODEL"]
 ```
+
+Logging step for Agents SDK scripts (add `import json` at the top):
+
+```python
+# Odkomentuj, aby zobaczyć logi całej rozmowy (wejście, wywołania narzędzi, odpowiedzi):
+# print("\n--- Elementy rozmowy ---")
+# print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))
+```
+
+For plain Responses API scripts, print the history list the same way (`json.dumps(history, ...)`).
 
 Reference scripts: `labs/01-fundamenty/chat_openai.py` (plain Responses API),
 `labs/01-fundamenty/simple_agent.py` (Agents SDK).

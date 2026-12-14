@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import json
 import os
 
 from agents import Agent, Runner, function_tool
@@ -15,7 +16,11 @@ ORDERS = {
 }
 
 TRACKING = {
-    "PL123456789": {"carrier": "InPost", "location": "Sortownia Warszawa", "eta": "jutro"},
+    "PL123456789": {
+        "carrier": "InPost",
+        "location": "Sortownia Warszawa",
+        "eta": "jutro",
+    },
     "PL987654321": {"carrier": "DPD", "location": "Odbiorca", "eta": "dostarczone"},
 }
 
@@ -25,9 +30,13 @@ def get_order_data(order_id: int) -> dict:
 
 
 def get_tracking_data(tracking_id: str) -> dict:
-    return TRACKING.get(tracking_id, {"error": f"Nie znaleziono przesyłki {tracking_id}"})
+    return TRACKING.get(
+        tracking_id, {"error": f"Nie znaleziono przesyłki {tracking_id}"}
+    )
 
-##### ---- #### 
+
+##### ---- ####
+
 
 @function_tool
 def get_order(order_id: int) -> dict:
@@ -54,5 +63,28 @@ agent = Agent(
     tools=[get_order, get_tracking],
 )
 
-result = Runner.run_sync(agent, "Gdzie jest moje zamówienie 1002? Kiedy dotrze?")
+# Definicje narzędzi wyciągnięte z agenta (nazwa, opis i schemat parametrów).
+print("--- Definicje narzędzi ---")
+for tool in agent.tools:
+    print(
+        json.dumps(
+            {
+                "name": tool.name,
+                "description": tool.description,
+                "parameters": tool.params_json_schema,
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+print()
+
+question = "Gdzie jest moje zamówienie 1002? Kiedy dotrze?"
+print(f"User: {question}")
+
+result = Runner.run_sync(agent, question)
 print(f"Agent: {result.final_output}")
+
+# Pełna rozmowa: wejście, wywołania narzędzi, ich wyniki i odpowiedź agenta.
+print("\n--- Elementy rozmowy ---")
+print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))
