@@ -4,10 +4,7 @@
 		{
 			"label": "Check Python environment",
 			"type": "shell",
-			"command": "python",
-			"args": [
-				"check_env.py"
-			],
+			"command": "source .venv/Scripts/activate && python check_env.py",
 			"isBackground": false
 		}
 	]
