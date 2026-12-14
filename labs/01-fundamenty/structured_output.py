@@ -1,14 +1,23 @@
 #!/usr/bin/env python3
 
 import json
+import logging
 import os
 from typing import Literal
 
-from agents import Agent, RunConfig, Runner
+# SDK domyślnie ukrywa treść błędów parsowania (dane modelu). Ustawiamy to PRZED importem agents,
+# żeby zobaczyć pełne komunikaty walidacji Pydantic. Zmienna jest czytana tylko przy imporcie.
+os.environ.setdefault("OPENAI_AGENTS_DONT_LOG_MODEL_DATA", "0")
+
+from agents import Agent, AgentOutputSchema, RunConfig, Runner
+from agents.exceptions import ModelBehaviorError
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
 load_dotenv()
+
+# Walidacja poza Runnerem nie ma aktywnego spana tracingu - wyciszamy zbędny komunikat SDK.
+logging.getLogger("openai.agents").setLevel(logging.CRITICAL)
 
 
 class Ticket(BaseModel):
@@ -63,8 +72,8 @@ agent = Agent(
 
     Kategorie:
     - orders: pytania o status, realizację, wysyłkę i dostawę zamówienia,
-    - claims: reklamacje - uszkodzony, wadliwy lub niedziałający produkt,
-    - faq: ogólne pytania o zasady sklepu (zwroty, płatności, dostawa), bez konkretnego zamówienia.
+    - tickets: reklamacje - uszkodzony, wadliwy lub niedziałający produkt,
+    - faqs: ogólne pytania o zasady sklepu (zwroty, płatności, dostawa), bez konkretnego zamówienia.
 
     Nie zgaduj numeru zamówienia - jeśli klient go nie podał, zwróć order_id = null.
     Priorytet "high" ustaw tylko wtedy, gdy zgłoszenie jest pilne lub blokuje klienta.
@@ -74,16 +83,45 @@ agent = Agent(
     output_type=Ticket,
 )
 
+# Reprezentacja Ticket, którą dostaje model: schemat JSON wysyłany w response_format
+# (to samo, co Agent buduje wewnętrznie z output_type=Ticket).
+output_schema = AgentOutputSchema(Ticket)
+print("--- Schemat wyjścia widziany przez model ---")
+print("Nazwa:", output_schema.name())
+print("Tryb strict:", output_schema.is_strict_json_schema())
+print(json.dumps(output_schema.json_schema(), indent=2, ensure_ascii=False))
+print()
+
+# Błędy parsowania: ten sam walidator, który Runner stosuje do odpowiedzi modelu.
+print("--- Przykładowe błędy parsowania ---")
+for bad_json in [
+    '{"category": "billing", "priority": "normal", "order_id": null, "description": "x"}',
+    '{"category": "faq", "priority": "normal", "order_id": "abc", "description": "x"}',
+    '{"category": "faq"}',
+    "to nie jest JSON",
+]:
+    try:
+        output_schema.validate_json(bad_json)
+    except ModelBehaviorError as error:
+        print(f"{bad_json}\n  -> {error}\n")
+
 for fixture in TICKETS:
     print(f"User: {fixture['text']}")
 
-    result = Runner.run_sync(
-        agent,
-        fixture["text"],
-        run_config=RunConfig(tracing_disabled=True),
-    )
+    try:
+        result = Runner.run_sync(
+            agent,
+            fixture["text"],
+            run_config=RunConfig(tracing_disabled=True),
+        )
+    except ModelBehaviorError as error:
+        # Model zwrócił odpowiedź niezgodną ze schematem Ticket.
+        print(f"Błąd parsowania: {error}\n")
+        continue
 
     ticket = result.final_output
+    # Surowy JSON zwrócony przez model, zanim Runner zamienił go na Ticket.
+    print("Surowa odpowiedź modelu:", result.raw_responses[-1].output[-1].content[0].text)
     print(f"Typ wyniku: {type(ticket).__name__}")
     print(ticket.model_dump_json(indent=2))
 
@@ -98,5 +136,5 @@ for fixture in TICKETS:
     print()
 
 # Odkomentuj, aby zobaczyć logi całej rozmowy (wejście, wywołania narzędzi, odpowiedzi) - ostatniego zgłoszenia:
-# print("\n--- Elementy rozmowy ---")
-# print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))
+print("\n--- Elementy rozmowy ---")
+print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))

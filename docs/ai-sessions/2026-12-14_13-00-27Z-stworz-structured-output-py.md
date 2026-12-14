@@ -547,3 +547,533 @@ _**User (2026-12-14 13:04:58Z)**_
 <ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\structured_output.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
 
 commit i push
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:05:02Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Stage lab script and ai-sessions, show status
+
+`cd c:/Projects/sages-openai-agents-fastapi-1226 && git add labs/01-fundamenty/structured_output.py docs/ai-sessions/ && git status --short && git remote -v`
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_11-45-24Z-gdzie-powinny-byc-twarde.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-00-27Z-stworz-structured-output-py.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/01-fundamenty/structured_output.py', LF will be replaced by CRLF the next time Git touches it
+M  docs/ai-sessions/2026-12-14_11-45-24Z-gdzie-powinny-byc-twarde.md
+A  docs/ai-sessions/2026-12-14_13-00-27Z-stworz-structured-output-py.md
+A  labs/01-fundamenty/structured_output.py
+origin	https://github.com/ev45ive/sages-openai-agents-fastapi-1226.git (fetch)
+origin	https://github.com/ev45ive/sages-openai-agents-fastapi-1226.git (push)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:05:08Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit and push to origin
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && git commit -q -m "structured_output - klasyfikacja zgłoszeń do obiektu Pydantic (Ticket) z fixturami zamówień i zgłoszeń
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git push 2>&1 | tail -5 && git log --oneline -1
+```
+
+```text
+To https://github.com/ev45ive/sages-openai-agents-fastapi-1226.git
+   8ad8fa5..c0e8235  main -> main
+c0e8235 structured_output - klasyfikacja zgłoszeń do obiektu Pydantic (Ticket) z fixturami zamówień i zgłoszeń
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:05:10Z)**_
+
+Wypchnąłem commit `c0e8235` na `origin/main`. Zawiera [structured_output.py](labs/01-fundamenty/structured_output.py) oraz pliki z `docs/ai-sessions/`: nowy plik tej sesji i zmieniony plik z wcześniejszej.
+
+---
+
+_**User (2026-12-14 13:17:41Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\structured_output.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+czy możemy podejrzeć reprezentacje Ticket jaką dostaje model, lub errory parsowania jeśli takie są
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:17:48Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Inspect AgentOutputSchema API in installed SDK
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && .venv/Scripts/python.exe -c "
+import agents, inspect
+from agents import AgentOutputSchema
+print([m for m in dir(AgentOutputSchema) if not m.startswith('_')])
+print(inspect.getsource(AgentOutputSchema.validate_json))
+from agents.exceptions import ModelBehaviorError; print(ModelBehaviorError.__mro__)
+"
+```
+
+```text
+['is_plain_text', 'is_strict_json_schema', 'json_schema', 'name', 'validate_json']
+    def validate_json(self, json_str: str) -> Any:
+        """Validate a JSON string against the output type. Returns the validated object, or raises
+        a `ModelBehaviorError` if the JSON is invalid.
+        """
+        redacted_error: ModelBehaviorError | None = None
+        # An object must match the advertised envelope, even when bare scalar or list JSON is valid.
+        bare_adapter = (
+            self._bare_root_adapter
+            if self._bare_root_adapter is not None and not json_str.lstrip().startswith("{")
+            else None
+        )
+        try:
+            validated = _json.validate_json(
+                json_str,
+                bare_adapter or self._type_adapter,
+                partial=False,
+                strict=True if self._strict_json_schema else None,
+            )
+        except ModelBehaviorError as error:
+            if not _is_error_data_redacted(error):
+                raise
+            _detach_data_redacted_error_traceback(error)
+            redacted_error = error
+
+        if redacted_error is not None:
+            self = cast(Any, None)
+            bare_adapter = None
+            json_str = "<redacted>"
+            _raise_data_redacted_error(redacted_error)
+        if self._is_wrapped and bare_adapter is None:
+            if not isinstance(validated, dict):
+                _error_tracing.attach_error_to_current_span(
+                    SpanError(
+                        message="Invalid JSON",
+                        data={"details": f"Expected a dict, got {type(validated)}"},
+                    )
+                )
+                raise ModelBehaviorError(
+                    f"Expected a dict, got {type(validated)} for JSON: {json_str}"
+                )
+
+            if _WRAPPER_DICT_KEY not in validated:
+                _error_tracing.attach_error_to_current_span(
+                    SpanError(
+                        message="Invalid JSON",
+                        data={"details": f"Could not find key {_WRAPPER_DICT_KEY} in JSON"},
+                    )
+                )
+                raise ModelBehaviorError(
+                    f"Could not find key {_WRAPPER_DICT_KEY} in JSON: {json_str}"
+                )
+            return validated[_WRAPPER_DICT_KEY]
+        return validated
+
+(<class 'agents.exceptions.ModelBehaviorError'>, <class 'agents.exceptions.AgentsException'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:18:07Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add schema/parse-error preview to script and run it
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && python - <<'EOF'
+p="labs/01-fundamenty/structured_output.py"
+s=open(p,encoding="utf-8",newline="").read()
+nl="\r\n" if "\r\n" in s else "\n"
+s=s.replace("\r\n","\n")
+s=s.replace("from agents import Agent, RunConfig, Runner\n","from agents import Agent, AgentOutputSchema, RunConfig, Runner\nfrom agents.exceptions import ModelBehaviorError\n")
+s=s.replace('''for fixture in TICKETS:''','''# Reprezentacja Ticket, którą dostaje model: schemat JSON wysyłany w response_format
+# (to samo, co Agent buduje wewnętrznie z output_type=Ticket).
+output_schema = AgentOutputSchema(Ticket)
+print("--- Schemat wyjścia widziany przez model ---")
+print("Nazwa:", output_schema.name())
+print("Tryb strict:", output_schema.is_strict_json_schema())
+print(json.dumps(output_schema.json_schema(), indent=2, ensure_ascii=False))
+print()
+
+# Błędy parsowania: ten sam walidator, który Runner stosuje do odpowiedzi modelu.
+print("--- Przykładowe błędy parsowania ---")
+for bad_json in [
+    '{"category": "billing", "priority": "normal", "order_id": null, "description": "x"}',
+    '{"category": "faq", "priority": "normal", "order_id": "abc", "description": "x"}',
+    '{"category": "faq"}',
+    "to nie jest JSON",
+]:
+    try:
+        output_schema.validate_json(bad_json)
+    except ModelBehaviorError as error:
+        print(f"{bad_json}\\n  -> {error}\\n")
+
+for fixture in TICKETS:''',1)
+s=s.replace('''    result = Runner.run_sync(
+        agent,
+        fixture["text"],
+        run_config=RunConfig(tracing_disabled=True),
+    )
+
+    ticket = result.final_output
+''','''    try:
+        result = Runner.run_sync(
+            agent,
+            fixture["text"],
+            run_config=RunConfig(tracing_disabled=True),
+        )
+    except ModelBehaviorError as error:
+        # Model zwrócił odpowiedź niezgodną ze schematem Ticket.
+        print(f"Błąd parsowania: {error}\\n")
+        continue
+
+    ticket = result.final_output
+    # Surowy JSON zwrócony przez model, zanim Runner zamienił go na Ticket.
+    print("Surowa odpowiedź modelu:", result.raw_responses[-1].output[-1].content[0].text)
+''',1)
+open(p,"w",encoding="utf-8",newline="").write(s.replace("\n",nl))
+EOF
+.venv/Scripts/python.exe labs/01-fundamenty/structured_output.py 2>&1 | head -90
+```
+
+```text
+No active span; trace error was not attached
+No active span; trace error was not attached
+No active span; trace error was not attached
+No active span; trace error was not attached
+--- Schemat wyjścia widziany przez model ---
+Nazwa: Ticket
+Tryb strict: True
+{
+  "properties": {
+    "category": {
+      "enum": [
+        "orders",
+        "claims",
+        "faq"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "priority": {
+      "enum": [
+        "normal",
+        "high"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "order_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Order Id"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    }
+  },
+  "required": [
+    "category",
+    "priority",
+    "order_id",
+    "description"
+  ],
+  "title": "Ticket",
+  "type": "object",
+  "additionalProperties": false
+}
+
+--- Przykładowe błędy parsowania ---
+{"category": "billing", "priority": "normal", "order_id": null, "description": "x"}
+  -> Invalid JSON when parsing model output
+
+{"category": "faq", "priority": "normal", "order_id": "abc", "description": "x"}
+  -> Invalid JSON when parsing model output
+
+{"category": "faq"}
+  -> Invalid JSON when parsing model output
+
+to nie jest JSON
+  -> Invalid JSON when parsing model output
+
+User: Monitor z zamówienia 123 ma pęknięty ekran.
+Surowa odpowiedź modelu: {"category":"claims","priority":"high","order_id":123,"description":"Uszkodzony ekran monitora z zamówienia 123."}
+Typ wyniku: Ticket
+{
+  "category": "claims",
+  "priority": "high",
+  "order_id": 123,
+  "description": "Uszkodzony ekran monitora z zamówienia 123."
+}
+Produkt z bazy: Monitor 27"
+Zgodność kategorii: True (oczekiwano: claims)
+Zgodność numeru: True
+
+User: Gdzie jest moja paczka z zamówienia 456? Czekam już tydzień.
+Surowa odpowiedź modelu: {"category":"orders","priority":"high","order_id":456,"description":"Zapytanie o status i lokalizację paczki z zamówienia 456, opóźnione oczekiwanie"}
+Typ wyniku: Ticket
+{
+  "category": "orders",
+  "priority": "high",
+  "order_id": 456,
+  "description": "Zapytanie o status i lokalizację paczki z zamówienia 456, opóźnione oczekiwanie"
+}
+Produkt z bazy: Słuchawki bezprzewodowe
+Zgodność kategorii: True (oczekiwano: orders)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:18:16Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Inspect how SDK redacts parse errors
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && .venv/Scripts/python.exe -c "
+import agents.agent_output as m, inspect
+src=inspect.getsource(m)
+import re
+for name in ['_is_error_data_redacted','_raise_data_redacted_error','_detach_data_redacted_error_traceback']:
+    print(inspect.getsource(getattr(m,name)))
+"; .venv/Scripts/python.exe -c "
+import agents._json as j, inspect; print(inspect.getsource(j.validate_json))" | head -60
+```
+
+```text
+def _is_error_data_redacted(error: BaseException) -> bool:
+    state = _base_exception_instance_dict(error)
+    return state is not None and _exact_string_state_value(state, _DATA_REDACTED_ATTR) is True
+
+def _raise_data_redacted_error(error: BaseException) -> NoReturn:
+    """Raise a detached redacted error from a frame that owns no payload data."""
+    try:
+        raise error from None
+    finally:
+        # Python attaches the caller's active exception even with ``from None``.
+        # Detach that link on our replacement, never on the caller's exception.
+        cast(Any, BaseException.__context__).__set__(error, None)
+
+def _detach_data_redacted_error_traceback(error: BaseException) -> None:
+    if _is_error_data_redacted(error):
+        for descriptor in (
+            cast(Any, BaseException.__traceback__),
+            cast(Any, BaseException.__cause__),
+            cast(Any, BaseException.__context__),
+        ):
+            descriptor.__set__(error, None)
+
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+ModuleNotFoundError: No module named 'agents._json'
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:18:22Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Find how redaction is toggled in SDK
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && .venv/Scripts/python.exe -c "
+import agents.util._json as j, inspect; print(inspect.getsource(j.validate_json))"; grep -rn "_DATA_REDACTED_ATTR\|REDACT" .venv/Lib/site-packages/agents/util/_json.py | head -20; pip_ver=$(.venv/Scripts/python.exe -c "import importlib.metadata as m;print(m.version('openai-agents'))"); echo $pip_ver
+```
+
+```text
+def validate_json(
+    json_str: str,
+    type_adapter: TypeAdapter[T],
+    partial: bool,
+    strict: bool | None = None,
+    *,
+    contains_tool_data: bool = False,
+) -> T:
+    should_redact = _debug.DONT_LOG_MODEL_DATA or (contains_tool_data and _debug.DONT_LOG_TOOL_DATA)
+    partial_setting: bool | Literal["off", "on", "trailing-strings"] = (
+        "trailing-strings" if partial else False
+    )
+    try:
+        kwargs: dict[str, Any] = {"experimental_allow_partial": partial_setting}
+        if strict is not None:
+            kwargs["strict"] = strict
+        validated = type_adapter.validate_json(json_str, **kwargs)
+        return validated
+    except ValidationError as e:
+        if not should_redact:
+            attach_error_to_current_span(
+                SpanError(
+                    message="Invalid JSON provided",
+                    data={},
+                )
+            )
+            raise ModelBehaviorError(
+                f"Invalid JSON when parsing {json_str} for {type_adapter}; {e}"
+            ) from e
+
+    # Clear the payload before creating the redacted traceback frame. Raising outside the except
+    # block also prevents the payload-bearing ValidationError from becoming the cause or context.
+    json_str = "<redacted>"
+    error = ModelBehaviorError("Invalid JSON when parsing model output")
+    _mark_error_data_redacted(error)
+    # Redacted error reporting is best-effort so tracing failures cannot replace the safe error.
+    try:
+        attach_error_to_current_span(
+            SpanError(
+                message="Invalid JSON provided",
+                data={},
+            )
+        )
+    except Exception:
+        pass
+    raise error
+
+0.27.0
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:18:25Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check env var names and SDK debug flag
+
+`cd c:/Projects/sages-openai-agents-fastapi-1226 && cat .env.example | sed 's/=.*/=…/'; grep -n "DONT_LOG_MODEL_DATA" .venv/Lib/site-packages/agents/_debug.py; grep -c "DONT_LOG" .env`
+
+```text
+MODEL_PROVIDER=…
+# OPENAI_API_KEY=…
+OPENAI_MODEL=…
+OPENAI_VECTOR_STORE_ID=…
+LOCAL_BASE_URL=…
+LOCAL_MODEL=…
+SHOP_API_URL=…
+ORDERS_MCP_URL=…
+OPENAI_AGENTS_DISABLE_TRACING=…
+13:    return _debug_flag_enabled("OPENAI_AGENTS_DONT_LOG_MODEL_DATA", default=True)
+20:DONT_LOG_MODEL_DATA = _load_dont_log_model_data()
+22:`OPENAI_AGENTS_DONT_LOG_MODEL_DATA` environment variable to `0`/`false` to enable logging them.
+0
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:18:33Z)**_
+
+Dodaję pokazanie szczegółów błędów parsowania. SDK domyślnie je ukrywa (`OPENAI_AGENTS_DONT_LOG_MODEL_DATA=1`), więc włączam ich pełny tekst w skrypcie. Potem uruchamiam go ponownie.
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:18:54Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Enable detailed parse errors and re-run script
+
+```bash
+cd c:/Projects/sages-openai-agents-fastapi-1226 && python - <<'EOF'
+p="labs/01-fundamenty/structured_output.py"
+s=open(p,encoding="utf-8",newline="").read()
+nl="\r\n" if "\r\n" in s else "\n"
+s=s.replace("\r\n","\n")
+s=s.replace("import os\nfrom typing import Literal\n\n","""import logging
+import os
+from typing import Literal
+
+# SDK domyślnie ukrywa treść błędów parsowania (dane modelu). Ustawiamy to PRZED importem agents,
+# żeby zobaczyć pełne komunikaty walidacji Pydantic. Zmienna jest czytana tylko przy imporcie.
+os.environ.setdefault("OPENAI_AGENTS_DONT_LOG_MODEL_DATA", "0")
+
+""",1)
+s=s.replace("load_dotenv()\n","load_dotenv()\n\n# Walidacja poza Runnerem nie ma aktywnego spana tracingu - wyciszamy zbędny komunikat SDK.\nlogging.getLogger(\"openai.agents\").setLevel(logging.CRITICAL)\n",1)
+open(p,"w",encoding="utf-8",newline="").write(s.replace("\n",nl))
+EOF
+.venv/Scripts/python.exe labs/01-fundamenty/structured_output.py 2>&1 | sed -n '1,3p;48,75p'; .venv/Scripts/python.exe labs/01-fundamenty/structured_output.py 2>&1 | grep -E "Błąd|Zgodność"
+```
+
+```text
+--- Schemat wyjścia widziany przez model ---
+Nazwa: Ticket
+Tryb strict: True
+}
+
+--- Przykładowe błędy parsowania ---
+{"category": "billing", "priority": "normal", "order_id": null, "description": "x"}
+  -> Invalid JSON when parsing {"category": "billing", "priority": "normal", "order_id": null, "description": "x"} for TypeAdapter(Ticket); 1 validation error for Ticket
+category
+  Input should be 'orders', 'claims' or 'faq' [type=literal_error, input_value='billing', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/literal_error
+
+{"category": "faq", "priority": "normal", "order_id": "abc", "description": "x"}
+  -> Invalid JSON when parsing {"category": "faq", "priority": "normal", "order_id": "abc", "description": "x"} for TypeAdapter(Ticket); 1 validation error for Ticket
+order_id
+  Input should be a valid integer [type=int_type, input_value='abc', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/int_type
+
+{"category": "faq"}
+  -> Invalid JSON when parsing {"category": "faq"} for TypeAdapter(Ticket); 3 validation errors for Ticket
+priority
+  Field required [type=missing, input_value={'category': 'faq'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+order_id
+  Field required [type=missing, input_value={'category': 'faq'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+description
+  Field required [type=missing, input_value={'category': 'faq'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+
+to nie jest JSON
+Zgodność kategorii: True (oczekiwano: claims)
+Zgodność numeru: True
+Zgodność kategorii: True (oczekiwano: orders)
+Zgodność numeru: True
+Zgodność kategorii: True (oczekiwano: claims)
+Zgodność numeru: True
+Zgodność kategorii: True (oczekiwano: faq)
+Zgodność numeru: True
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:19:02Z)**_
+
+Rozszerzyłem [structured_output.py](labs/01-fundamenty/structured_output.py) o podgląd tego, co widzi model, i o błędy parsowania. Skrypt przechodzi bez błędów, a wszystkie 4 zgłoszenia mają zgodną kategorię i numer. Zmian nie commitowałem.
+
+**Schemat, który dostaje model.** `AgentOutputSchema(Ticket)` daje ten sam schemat JSON, który Agent wysyła w `response_format`. Skrypt wypisuje go przed pętlą. Wynik:
+- tryb `strict` jest włączony;
+- `category` i `priority` to `enum` z wartościami z `Literal`;
+- `order_id` to `anyOf: [integer, null]`;
+- wszystkie 4 pola są w `required`, a `additionalProperties` ma wartość `false`.
+
+Pole `order_id: int | None` nie ma więc wartości domyślnej. Model musi je podać, a przy braku numeru zwraca `null`.
+
+**Błędy parsowania.** Skrypt pokazuje je na czterech złych JSON-ach przez `output_schema.validate_json(...)`. Dla każdego Pydantic podaje konkretny powód:
+- `category: "billing"` — wartość spoza `Literal`;
+- `order_id: "abc"` — to nie jest liczba całkowita;
+- `{"category": "faq"}` — brak 3 pól;
+- tekst, który nie jest JSON-em.
+
+W pętli `Runner.run_sync` jest opakowany w `try/except ModelBehaviorError`. Przy strict mode model praktycznie nie zwraca niezgodnej odpowiedzi, więc ta ścieżka na razie się nie uruchomiła.
+
+**Surowa odpowiedź modelu.** Przed obiektem `Ticket` skrypt wypisuje też JSON zwrócony przez model, czyli `result.raw_responses[-1]...text`.
+
+Ukrywanie szczegółów błędów: SDK domyślnie je ukrywa (`OPENAI_AGENTS_DONT_LOG_MODEL_DATA=1`). Bez zmiany dostajesz tylko `Invalid JSON when parsing model output`. Skrypt ustawia więc tę zmienną na `0` przed importem `agents`, bo SDK czyta ją tylko przy imporcie. To odstępstwo od konwencji z AGENTS.md, żeby `load_dotenv()` było zaraz po importach. Skrypt ustawia też poziom `CRITICAL` dla loggera `openai.agents`, żeby wyciszyć komunikat „No active span”, który SDK wypisuje przy walidacji poza `Runnerem`.
+
+Mam zrobić commit i push tej zmiany?
+
+---
+
+_**User (2026-12-14 13:21:06Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fundamenty\structured_output.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+commit i push
