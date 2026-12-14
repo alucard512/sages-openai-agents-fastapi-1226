@@ -3,7 +3,7 @@
 import json  # noqa: F401 - używane po odkomentowaniu logów na końcu AgentRunner.run
 from typing import Protocol
 
-from agents import Agent, Model, Runner
+from agents import Agent, Model, RunConfig, Runner
 from dotenv import load_dotenv
 
 from services import OrderService
@@ -56,6 +56,12 @@ class AgentRunner:
             # Model nie widzi kontekstu - tylko narzędzia.
             context=UserContext(
                 user_id=user["user_id"], email=user["email"], orders=self._orders
+            ),
+            # Tag użytkownika w śladzie - dziedziczą go wszystkie spany (też wywołania modelu),
+            # a centralny procesor z tracing.py odczytuje go z span.trace_metadata.
+            run_config=RunConfig(
+                workflow_name="Order support",
+                trace_metadata={"user_id": str(user["user_id"])},
             ),
         )
 

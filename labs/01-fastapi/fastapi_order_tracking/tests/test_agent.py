@@ -20,8 +20,8 @@ def test_agent_runner_passes_injected_dependencies(monkeypatch, orders):
         def to_input_list(self):
             return ["historia"]
 
-    async def fake_run(agent, history, context):
-        captured.update(agent=agent, history=history, context=context)
+    async def fake_run(agent, history, context, run_config):
+        captured.update(agent=agent, history=history, context=context, run_config=run_config)
         return FakeResult()
 
     monkeypatch.setattr("agent.Runner.run", fake_run)
@@ -36,3 +36,5 @@ def test_agent_runner_passes_injected_dependencies(monkeypatch, orders):
     assert captured["agent"].model == "test-model"
     assert captured["context"].orders is orders
     assert captured["context"].user_id == 1
+    # Tag użytkownika trafia do śladu - z niego korzysta centralny procesor (tracing.py).
+    assert captured["run_config"].trace_metadata == {"user_id": "1"}

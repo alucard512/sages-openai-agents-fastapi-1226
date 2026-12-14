@@ -28,6 +28,7 @@ from schemas import (
     Tracking,
     User,
 )
+from tracing import setup_tracing
 
 load_dotenv()
 
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
     """Fabryka aplikacji. Trasy zależą wyłącznie od providerów z deps.py (Depends),
     więc w testach wystarczy app.dependency_overrides - bez monkeypatchingu i globalnego stanu."""
     app = FastAPI(title="Order tracking")
+    setup_tracing()
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
