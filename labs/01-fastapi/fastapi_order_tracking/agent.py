@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 
-import json  # noqa: F401 - używane po odkomentowaniu logów na końcu run_agent
-import os
+import json  # noqa: F401 - używane po odkomentowaniu logów na końcu AgentRunner.run
+from typing import Protocol
 
 from agents import Agent, Runner
 from dotenv import load_dotenv
 
+from services import OrderService
 from tools import TOOLS, UserContext
 
 load_dotenv()
 
 
-def build_agent(user: dict) -> Agent[UserContext]:
+class ChatAgent(Protocol):
+    """Interfejs, od którego zależy API - w testach wystarczy podstawić fałszywą implementację."""
+
+    async def run(self, user: dict, history: list) -> tuple[str, list]: ...
+
+
+def build_agent(user: dict, model: str) -> Agent[UserContext]:
     return Agent[UserContext](
         name="Support",
-        model=os.environ["OPENAI_MODEL"],
+        model=model,
         instructions=f"""
         Pomagaj klientom sklepu.
 
@@ -34,17 +41,26 @@ def build_agent(user: dict) -> Agent[UserContext]:
     )
 
 
-async def run_agent(user: dict, history: list) -> tuple[str, list]:
-    """Uruchamia agenta dla użytkownika i zwraca (odpowiedź, zaktualizowana historia)."""
-    result = await Runner.run(
-        build_agent(user),
-        history,
-        # Model nie widzi kontekstu - tylko narzędzia.
-        context=UserContext(user_id=user["user_id"], email=user["email"]),
-    )
+class AgentRunner:
+    """Prawdziwy agent (OpenAI Agents SDK). Model i serwisy dostaje z zewnątrz (konstruktor)."""
 
-    # Odkomentuj, aby zobaczyć logi całej rozmowy (wejście, wywołania narzędzi, odpowiedzi):
-    # print("\n--- Elementy rozmowy ---")
-    # print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))
+    def __init__(self, model: str, orders: OrderService) -> None:
+        self._model = model
+        self._orders = orders
 
-    return str(result.final_output), result.to_input_list()
+    async def run(self, user: dict, history: list) -> tuple[str, list]:
+        """Uruchamia agenta dla użytkownika i zwraca (odpowiedź, zaktualizowana historia)."""
+        result = await Runner.run(
+            build_agent(user, self._model),
+            history,
+            # Model nie widzi kontekstu - tylko narzędzia.
+            context=UserContext(
+                user_id=user["user_id"], email=user["email"], orders=self._orders
+            ),
+        )
+
+        # Odkomentuj, aby zobaczyć logi całej rozmowy (wejście, wywołania narzędzi, odpowiedzi):
+        # print("\n--- Elementy rozmowy ---")
+        # print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))
+
+        return str(result.final_output), result.to_input_list()

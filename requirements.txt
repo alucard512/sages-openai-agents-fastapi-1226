@@ -2,3 +2,4 @@ openai
 openai-agents
 python-dotenv
 fastapi[standard]
+pytest
