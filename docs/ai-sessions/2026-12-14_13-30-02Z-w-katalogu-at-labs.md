@@ -533,3 +533,243 @@ Zmieniłem port na 9000 w [main.py](labs/01-fastapi/fastapi_order_tracking/main.
 Commit zawiera `labs/01-fastapi/` oraz pliki z `docs/ai-sessions/`.
 
 Plik `.mcp.json` zostawiłem niezacommitowany. Nie jest częścią tego zadania i może zawierać lokalną konfigurację albo klucze. Jeśli ma trafić do repozytorium, daj znać.
+
+---
+
+_**User (2026-12-14 13:44:49Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking\main.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+dodaj lokalną historie w procesie api
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:44:53Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./labs/01-fastapi/fastapi_order_tracking/main.py`
+
+```text
+1	#!/usr/bin/env python3
+2	
+3	import asyncio
+4	import json  # noqa: F401 - używane po odkomentowaniu logów na końcu /chat
+5	import os
+6	from pathlib import Path
+7	
+8	import uvicorn
+9	from agents import Agent, Runner
+10	from dotenv import load_dotenv
+11	from fastapi import FastAPI, HTTPException, Request
+12	from fastapi.responses import FileResponse, JSONResponse
+13	from pydantic import BaseModel, Field
+14	
+15	load_dotenv()
+16	
+17	CHAT_TIMEOUT_SECONDS = 30
+18	INDEX_HTML = Path(__file__).parent / "index.html"
+19	
+20	
+21	class ChatRequest(BaseModel):
+22	    message: str = Field(min_length=1, max_length=2000)
+23	
+24	
+25	class ChatResponse(BaseModel):
+26	    reply: str
+27	
+28	
+29	def build_agent() -> Agent:
+30	    return Agent(
+31	        name="Support",
+32	        model=os.environ["OPENAI_MODEL"],
+33	        instructions="Pomagaj klientom sklepu.",
+34	    )
+35	
+36	
+37	app = FastAPI(title="Order tracking")
+38	agent = build_agent()
+39	
+40
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:45:00Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add in-memory session history to API and UI
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking' && python - <<'EOF'
+from pathlib import Path
+p = Path("main.py")
+s = p.read_text(encoding="utf-8")
+
+def rep(old, new):
+    global s
+    assert s.count(old) == 1, old
+    s = s.replace(old, new)
+
+rep("import os\nfrom pathlib", "import os\nimport uuid\nfrom pathlib")
+rep('''class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+''', '''class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    # Brak session_id oznacza nową rozmowę - serwer wygeneruje identyfikator.
+    session_id: str | None = Field(default=None, max_length=64)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    session_id: str
+''')
+rep('''app = FastAPI(title="Order tracking")
+agent = build_agent()
+''', '''app = FastAPI(title="Order tracking")
+agent = build_agent()
+
+# Lokalna historia rozmów w pamięci procesu API: session_id -> lista elementów wejścia.
+# Znika po restarcie serwera i nie jest współdzielona między procesami (np. workerami).
+histories: dict[str, list] = {}
+''')
+rep('''    try:
+        result = await asyncio.wait_for(
+            Runner.run(agent, request.message),
+            timeout=CHAT_TIMEOUT_SECONDS,
+        )
+''', '''    session_id = request.session_id or uuid.uuid4().hex
+    history = histories.get(session_id, [])
+    history = [*history, {"role": "user", "content": request.message}]
+
+    try:
+        result = await asyncio.wait_for(
+            Runner.run(agent, history),
+            timeout=CHAT_TIMEOUT_SECONDS,
+        )
+''')
+rep('''    return ChatResponse(reply=str(result.final_output))''', '''    # Zapisz historię dopiero po udanej odpowiedzi (przy timeoucie tura nie trafia do historii).
+    histories[session_id] = result.to_input_list()
+
+    return ChatResponse(reply=str(result.final_output), session_id=session_id)''')
+p.write_text(s, encoding="utf-8")
+
+h = Path("index.html")
+t = h.read_text(encoding="utf-8")
+def reph(old, new):
+    global t
+    assert t.count(old) == 1, old
+    t = t.replace(old, new)
+reph('''    const send = document.getElementById("send");
+''', '''    const send = document.getElementById("send");
+
+    // Identyfikator rozmowy nadaje serwer; historię trzyma proces API.
+    let sessionId = null;
+''')
+reph("body: JSON.stringify({ message }),", "body: JSON.stringify({ message, session_id: sessionId }),")
+reph('''          addMessage(data.reply, "agent");''', '''          sessionId = data.session_id;
+          addMessage(data.reply, "agent");''')
+h.write_text(t, encoding="utf-8")
+EOF
+git diff --stat; python -c "import ast;ast.parse(open('main.py',encoding='utf-8').read())" && echo syntax ok
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-30-02Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_13-37-47Z-pw-open-browser-headed.md', LF will be replaced by CRLF the next time Git touches it
+ .../2026-12-14_13-30-02Z-w-katalogu-at-labs.md     | 60 ++++++++++++++++++++++
+ .../2026-12-14_13-37-47Z-pw-open-browser-headed.md | 42 +++++++++++++++
+ labs/01-fastapi/fastapi_order_tracking/index.html  |  6 ++-
+ labs/01-fastapi/fastapi_order_tracking/main.py     | 19 ++++++-
+ 4 files changed, 124 insertions(+), 3 deletions(-)
+syntax ok
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:45:52Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Czy uruchomić i zweryfikować historię rozmów w fastapi_order_tracking (dwie wiadomości w jednej sesji przez POST /chat)?**
+
+Options:
+- **Nie, pomiń** - Zostawiam zmiany bez uruchamiania.
+- **Tak, uruchom i zweryfikuj** - Wystartuję serwer na porcie 9000, sprawdzę czy agent pamięta kontekst w jednej sesji, i zatrzymam serwer.
+
+**Czy zrobić commit po zakończeniu (z plikami z docs/ai-sessions/)?**
+
+Options:
+- **Tak, commit i push** - Dodam zmiany w labie oraz docs/ai-sessions/, zacommituję i wypchnę.
+- **Tak, sam commit** - Commit bez push.
+- **Nie, bez commita** - Zostawiam zmiany niezacommitowane.
+
+
+**Answer:** Tak, uruchom i zweryfikuj, Tak, commit i push
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:46:06Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Start server on 9000 and test session history
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && S="C:/Users/ev45i/AppData/Local/Temp/claude/s/756957340640/scratchpad"; netstat -ano | grep ':9000' | grep LISTENING && echo "PORT 9000 BUSY"; (.venv/Scripts/python labs/01-fastapi/fastapi_order_tracking/main.py > $S/server.log 2>&1 &); sleep 5
+printf '{"message":"Mam na imie Ania. Odpowiedz krotko."}' > $S/r1.json
+R1=$(curl -s -X POST http://127.0.0.1:9000/chat -H "Content-Type: application/json" --data-binary @$S/r1.json); echo "$R1"
+SID=$(echo "$R1" | python -c "import sys,json;print(json.load(sys.stdin)['session_id'])")
+printf '{"message":"Jak mam na imie?","session_id":"%s"}' "$SID" > $S/r2.json
+curl -s -X POST http://127.0.0.1:9000/chat -H "Content-Type: application/json" --data-binary @$S/r2.json; echo
+printf '{"message":"Jak mam na imie?"}' > $S/r3.json
+echo "nowa sesja:"; curl -s -X POST http://127.0.0.1:9000/chat -H "Content-Type: application/json" --data-binary @$S/r3.json; echo
+tail -5 $S/server.log
+```
+
+```text
+  TCP    127.0.0.1:9000         0.0.0.0:0              LISTENING       39432
+PORT 9000 BUSY
+{"reply":"Cześć Aniu! Jak mogę Ci pomóc?"}
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+KeyError: 'session_id'
+{"reply":"Nie widzę informacji o Twoim imieniu w rozmowie. Jak się nazywasz? Chętnie pomogę!"}
+nowa sesja:
+{"reply":"Nie podałeś swojego imienia. Jak się nazywasz? Chętnie pomogę!"}
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+ERROR:    [Errno 10048] error while attempting to bind on address ('127.0.0.1', 9000): [winerror 10048] tylko jedno użycie każdego adresu gniazda (protokół/adres sieciowy/port) jest normalnie dozwolone
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 13:46:21Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Test session history on port 9010, then stop it
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226\labs\01-fastapi\fastapi_order_tracking' && S="C:/Users/ev45i/AppData/Local/Temp/claude/s/756957340640/scratchpad"; (../../../.venv/Scripts/python -c "import uvicorn, main; uvicorn.run(main.app, host='127.0.0.1', port=9010)" > $S/server.log 2>&1 &); sleep 5
+R1=$(curl -s -X POST http://127.0.0.1:9010/chat -H "Content-Type: application/json" --data-binary @$S/r1.json); echo "$R1"
+SID=$(echo "$R1" | python -c "import sys,json;print(json.load(sys.stdin)['session_id'])")
+printf '{"message":"Jak mam na imie?","session_id":"%s"}' "$SID" > $S/r2.json
+echo "ta sama sesja:"; curl -s -X POST http://127.0.0.1:9010/chat -H "Content-Type: application/json" --data-binary @$S/r2.json; echo
+echo "nowa sesja:"; curl -s -X POST http://127.0.0.1:9010/chat -H "Content-Type: application/json" --data-binary @$S/r3.json; echo
+PID=$(netstat -ano | grep ':9010' | grep LISTENING | awk '{print $5}' | head -1); taskkill //PID $PID //F; netstat -ano | grep ':9010' | grep LISTENING || echo "9010 free"
+```
+
+```text
+{"reply":"Cześć Aniu! W czym mogę Ci pomóc?","session_id":"f50b5902bb68449d82a639ca161866fc"}
+ta sama sesja:
+{"reply":"Masz na imię Ania.","session_id":"f50b5902bb68449d82a639ca161866fc"}
+nowa sesja:
+{"reply":"Nie znam Twojego imienia. Jeśli chcesz, możesz mi je podać! Jak mogę Ci pomóc w sklepie?","session_id":"98ba0ab9b3cb4d7c8d7dede822cbdbb2"}
+SUCCESS: The process with PID 48628 has been terminated.
+9010 free
+```
+</details></tool-use>

@@ -3,6 +3,7 @@
 import asyncio
 import json  # noqa: F401 - używane po odkomentowaniu logów na końcu /chat
 import os
+import uuid
 from pathlib import Path
 
 import uvicorn
@@ -20,10 +21,13 @@ INDEX_HTML = Path(__file__).parent / "index.html"
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
+    # Brak session_id oznacza nową rozmowę - serwer wygeneruje identyfikator.
+    session_id: str | None = Field(default=None, max_length=64)
 
 
 class ChatResponse(BaseModel):
     reply: str
+    session_id: str
 
 
 def build_agent() -> Agent:
@@ -36,6 +40,10 @@ def build_agent() -> Agent:
 
 app = FastAPI(title="Order tracking")
 agent = build_agent()
+
+# Lokalna historia rozmów w pamięci procesu API: session_id -> lista elementów wejścia.
+# Znika po restarcie serwera i nie jest współdzielona między procesami (np. workerami).
+histories: dict[str, list] = {}
 
 
 @app.exception_handler(Exception)
@@ -52,9 +60,13 @@ async def index() -> FileResponse:
 
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest) -> ChatResponse:
+    session_id = request.session_id or uuid.uuid4().hex
+    history = histories.get(session_id, [])
+    history = [*history, {"role": "user", "content": request.message}]
+
     try:
         result = await asyncio.wait_for(
-            Runner.run(agent, request.message),
+            Runner.run(agent, history),
             timeout=CHAT_TIMEOUT_SECONDS,
         )
     except asyncio.TimeoutError:
@@ -64,7 +76,10 @@ async def chat(request: ChatRequest) -> ChatResponse:
     # print("\n--- Elementy rozmowy ---")
     # print(json.dumps(result.to_input_list(), indent=2, ensure_ascii=False))
 
-    return ChatResponse(reply=str(result.final_output))
+    # Zapisz historię dopiero po udanej odpowiedzi (przy timeoucie tura nie trafia do historii).
+    histories[session_id] = result.to_input_list()
+
+    return ChatResponse(reply=str(result.final_output), session_id=session_id)
 
 
 if __name__ == "__main__":

@@ -26,6 +26,9 @@
     const input = document.getElementById("input");
     const send = document.getElementById("send");
 
+    // Identyfikator rozmowy nadaje serwer; historię trzyma proces API.
+    let sessionId = null;
+
     function addMessage(text, who) {
       const div = document.createElement("div");
       const styles = {
@@ -52,10 +55,11 @@
         const response = await fetch("/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message }),
+          body: JSON.stringify({ message, session_id: sessionId }),
         });
         const data = await response.json();
         if (response.ok) {
+          sessionId = data.session_id;
           addMessage(data.reply, "agent");
         } else {
           addMessage(typeof data.detail === "string" ? data.detail : "Niepoprawne zapytanie.", "error");
