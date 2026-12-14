@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -e
 
+# Windows: UTF-8 w konsoli Pythona (polskie znaki); działa po otwarciu nowego terminala
+if command -v setx >/dev/null 2>&1; then
+    setx PYTHONUTF8 1
+fi
+export PYTHONUTF8=1
+
 # macOS/Linux mają zwykle "python3", Windows (Git Bash) – "python"
 if command -v python3 >/dev/null 2>&1; then
     PYTHON=python3
