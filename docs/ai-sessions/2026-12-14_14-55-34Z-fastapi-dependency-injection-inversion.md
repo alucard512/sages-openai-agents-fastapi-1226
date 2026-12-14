@@ -2108,3 +2108,57 @@ plan-fastapi-dependency-injection.md
 docs/plan-fastapi-dependency-injection.md
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 15:13:53Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit all staged changes including ai-sessions
+
+```bash
+git add docs/ai-sessions/ && git commit -q -F - <<'EOF'
+fastapi_order_tracking - DI/IoC: deps.py (Depends), session.py, klasy serwisów, AgentRunner, testy pytest
+
+- services: UserRepository i OrderService z danymi przez konstruktor
+- session: AuthSessionStore i HistoryStore zamiast globalnych słowników
+- tools: zależności wstrzykiwane przez UserContext (ctx.context.orders)
+- agent: AgentRunner (model i serwisy z zewnątrz) + Protocol ChatAgent
+- deps.py: providery Depends, get_current_user; app.py: create_app()
+- tests/: 31 testów z dependency_overrides i fake'ami (bez sieci i .env)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -1; git status --short
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-14_14-55-34Z-fastapi-dependency-injection-inversion.md', LF will be replaced by CRLF the next time Git touches it
+ba11668 fastapi_order_tracking - DI/IoC: deps.py (Depends), session.py, klasy serwisów, AgentRunner, testy pytest
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-14 15:14:01Z)**_
+
+Refaktor DI/IoC jest gotowy i zacommitowany (`ba11668`).
+
+**Weryfikacja**
+- **Testy:** 31 testów pytest przechodzi bez `.env`, bez klucza API i bez sieci (uruchamiane z `env -u` na `OPENAI_MODEL` i `OPENAI_API_KEY`).
+- **Serwer:** uruchomiłem go na prawdziwych providerach. `/docs` zwraca 200, `/api/me` bez logowania 401, a po loginie `/api/orders` zwraca zamówienia użytkownika. Cudze zamówienie daje 404. Prawdziwy agent odpowiedział przez `/chat` o statusie i przesyłce zamówienia 1002, więc narzędzia działają przez wstrzyknięte `OrderService`.
+
+**Co się zmieniło** (w `labs/01-fastapi/fastapi_order_tracking/`)
+- **`session.py`:** klasy `AuthSessionStore` i `HistoryStore` zastąpiły globalne słowniki z `app.py`.
+- **`services.py`:** `UserRepository` i `OrderService` dostają dane przez konstruktor. Domyślnie są to dotychczasowe dane przykładowe.
+- **`tools.py`:** `UserContext` ma teraz pole `orders`, a narzędzia wołają `ctx.context.orders`.
+- **`agent.py`:** `AgentRunner(model, orders)` z metodą `run`, plus `Protocol ChatAgent`.
+- **`deps.py`:** providery `Depends`, aliasy `Annotated` i `get_current_user`.
+- **`app.py`:** `create_app()` i `app = create_app()`, więc `main.py` nadal używa `"app:app"`.
+- **`tests/`, `pytest.ini`, `requirements.txt`:** testy z `dependency_overrides`, `pytest.ini` z `pythonpath` i dopisany `pytest`.
+
+**Zmiany względem planu**
+- `get_agent_runner` nie ma `@lru_cache`. Runner jest bezstanowy, a bez cache podmiana `get_order_service` działa też na agenta.
+- `UserContext` w `tools.py` ma teraz pole `orders`, więc każdy inny kod, który go tworzy, musi je podać.
+
+**Do wiedzy**
+- **Port 9000:** po zatrzymaniu mojego serwera port 9000 nadal nasłuchuje (PID 68288). To nie mój proces, więc go nie ruszałem. Prawdopodobnie to Twój własny serwer.
+- **Wcześniejsze zmiany:** `schemas.py`, `public/` i plan w `docs/` trafiły do repozytorium już wcześniej, w commitach `788b476` i `7e907a0`. Commit `ba11668` dodał refaktor, testy i `docs/ai-sessions/`.
+- **Context7:** nie dało się go użyć z powodu przekroczonego limitu. API FastAPI i Agents SDK sprawdziłem testami, a sygnaturę `ToolContext` odczytałem z zainstalowanej biblioteki.

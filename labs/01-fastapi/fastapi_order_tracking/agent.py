@@ -3,7 +3,7 @@
 import json  # noqa: F401 - używane po odkomentowaniu logów na końcu AgentRunner.run
 from typing import Protocol
 
-from agents import Agent, Runner
+from agents import Agent, Model, Runner
 from dotenv import load_dotenv
 
 from services import OrderService
@@ -18,7 +18,7 @@ class ChatAgent(Protocol):
     async def run(self, user: dict, history: list) -> tuple[str, list]: ...
 
 
-def build_agent(user: dict, model: str) -> Agent[UserContext]:
+def build_agent(user: dict, model: str | Model) -> Agent[UserContext]:
     return Agent[UserContext](
         name="Support",
         model=model,
@@ -44,7 +44,7 @@ def build_agent(user: dict, model: str) -> Agent[UserContext]:
 class AgentRunner:
     """Prawdziwy agent (OpenAI Agents SDK). Model i serwisy dostaje z zewnątrz (konstruktor)."""
 
-    def __init__(self, model: str, orders: OrderService) -> None:
+    def __init__(self, model: str | Model, orders: OrderService) -> None:
         self._model = model
         self._orders = orders
 
