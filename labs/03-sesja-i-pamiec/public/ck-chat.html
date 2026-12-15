@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asystent sklepu - ChatKit (klient)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.platform.openai.com/deployments/chatkit/chatkit.js" async></script>
+</head>
+<body class="bg-slate-100 h-screen flex flex-col">
+  <header class="flex items-center gap-3 px-4 h-12 bg-white border-b text-sm shrink-0">
+    <b>Asystent sklepu</b>
+    <span class="text-xs px-2 py-0.5 rounded bg-violet-100 text-violet-800">ChatKit</span>
+    <span id="who" class="text-slate-500"></span>
+    <span class="flex-1"></span>
+    <a class="text-slate-500 hover:underline" href="/chat.html">wersja Preact</a>
+    <button id="logout" class="text-slate-500 hover:underline">Wyloguj</button>
+  </header>
+  <div id="error" hidden class="bg-red-50 text-red-700 text-sm px-4 py-2"></div>
+  <main class="flex-1 min-h-0 p-3">
+    <openai-chatkit id="chat" class="block h-full w-full max-w-3xl mx-auto rounded-lg overflow-hidden shadow bg-white"></openai-chatkit>
+  </main>
+  <script type="module">
+    import { start } from "/js/ck-common.js";
+    start({
+      role: "customer",
+      title: "Asystent sklepu",
+      greeting: "W czym mogę pomóc?",
+      placeholder: "Zapytaj o zamówienia, zgłoszenia lub zasady sklepu",
+      prompts: [
+        { label: "Pokaż moje zamówienia", prompt: "Pokaż moje zamówienia", icon: "cube" },
+        { label: "Chcę zgłosić zwrot lub reklamację", prompt: "Chcę zgłosić zwrot lub reklamację", icon: "lifesaver" },
+        { label: "Status moich zgłoszeń", prompt: "Jaki jest status moich zgłoszeń?", icon: "clock" },
+        { label: "Zmień moje preferencje", prompt: "Chcę zmienić moje preferencje", icon: "settings-slider" },
+        { label: "Co ustaliliśmy wcześniej?", prompt: "Przeszukaj moje wcześniejsze rozmowy o paczce", icon: "search" },
+      ],
+    });
+  </script>
+</body>
+</html>

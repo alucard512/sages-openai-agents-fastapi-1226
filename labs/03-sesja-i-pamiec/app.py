@@ -234,6 +234,11 @@ def create_app() -> FastAPI:
         """FTS po rozmowach. Klient: własne; pracownik (chats:read_all): wszystkie lub wskazanego klienta."""
         return svc.chats.search(actor, q, user_id=user_id, limit=limit, offset=offset)
 
+    # Wersja ChatKit obok /api/*: jeden endpoint POST /ck/chatkit (chatkit_app/).
+    from chatkit_app.router import build_router as build_chatkit_router
+
+    app.include_router(build_chatkit_router())
+
     # Strony statyczne (login.html, chat.html, staff.html + js/) montujemy na końcu - "/" łapie wszystko,
     # co nie pasuje do tras powyżej (/docs i /openapi.json zostają dostępne). Chronione jest API, nie HTML.
     app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="public")

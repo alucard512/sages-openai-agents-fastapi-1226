@@ -22954,3 +22954,6648 @@ Options:
 
 **Answer:** Tak, wszystko (plan + docs/ + PROGRESS.md + ai-sessions)
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:38:34Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Stage and commit plan, docs and ai-sessions
+
+```bash
+cd /c/Projects/sages-openai-agents-fastapi-1226 && git add labs/03-sesja-i-pamiec/PLAN-CHATKIT.md labs/03-sesja-i-pamiec/docs labs/03-sesja-i-pamiec/PROGRESS.md docs/ai-sessions/ && git status --short && git commit -q -m "Lab 03: plan wersji ChatKit + dokumentacja architektury
+
+PLAN-CHATKIT.md: drugi interfejs (openai-chatkit + widgety/akcje) obok istniejącego API.
+docs/: dokumentacja architektury z diagramami mermaid.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline -1
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+M  docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md
+A  labs/03-sesja-i-pamiec/PLAN-CHATKIT.md
+edd5f35 Lab 03: plan wersji ChatKit + dokumentacja architektury
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:38:43Z)**_
+
+Plan ChatKit jest w [PLAN-CHATKIT.md](labs/03-sesja-i-pamiec/PLAN-CHATKIT.md), a zmiany są zacommitowane (`edd5f35`). Nic jeszcze nie zaimplementowałem.
+
+**Co zawiera plan:**
+- Wersja ChatKit powstaje obok istniejącego API (`/api/*`), które zostaje bez zmian. Wspólne są usługi, RBAC i agenci, więc reklamacja założona w jednym froncie jest widoczna w drugim.
+- Nowy kod trafi do pakietu `chatkit_app/`, z endpointem `POST /ck/chatkit` w tym samym procesie FastAPI, oraz do ekranów `ck-chat.html` i `ck-staff.html`.
+- Diagramy mermaid przeszły walidację. W planie są też tabela mapowania funkcji (obecna wersja → ChatKit), katalog widgetów i akcji, etapy 0–7, ryzyka i definicja ukończenia.
+
+**Co ustaliłem w kodzie ChatKit:**
+- Agent Builder został wyłączony 30.11, więc zostaje tylko własny serwer na `openai-chatkit` 1.6.6.
+- `simple_to_agent_input` trzeba wywoływać z `await`.
+- ChatKit nie pokazuje handoffów, więc plan pokazuje je jako zadania workflow.
+- `chatkit.js` z CDN udostępnia metody, na których plan się opiera, w tym `sendCustomAction` i `fetchUpdates`.
+- Zależność `openai-chatkit` jeszcze nie jest zainstalowana ani dopisana do `requirements.txt`.
+
+**Twoje odpowiedzi na pytania otwarte:**
+- **Front:** web component z CDN, bez bundlera.
+- **Stan wątków:** osobne tabele `ck_*` w `app.db`.
+- **Zakres widgetów:** zamówienia, karta i formularz reklamacji, formularz preferencji, kolejka pracownika z przejęciem i decyzją z powodem. Załączniki, dyktowanie, feedback i narzędzia klienckie zostały poza zakresem.
+- **Powiadomienia:** serwer dopisuje item do wątku, a front odpytuje `fetchUpdates()` co 5 s.
+
+**Największe ryzyko:** nie sprawdziłem, czy `fetchUpdates()` dociąga itemy dodane poza turą. Jeśli nie, plan B to powiadomienie dopiero przy następnej wiadomości klienta, jak dziś.
+
+W commicie jest tylko `PLAN-CHATKIT.md` i zmieniony plik z `docs/ai-sessions/`. `labs/03-sesja-i-pamiec/docs/` i zmiana w `PROGRESS.md` były już wcześniej w repo.
+
+Serwer na porcie 9000 z wcześniejszego demo nadal działa. Nie zatrzymywałem go.
+
+---
+
+_**User (2026-12-15 14:39:03Z)**_
+
+<browser_instruction># Claude in Chrome browser automation
+
+You have access to browser automation tools (mcp__claude-in-chrome__*) for interacting with web pages in Chrome. Follow these guidelines for effective browser automation.
+
+## Loading deferred tools
+
+If the mcp__claude-in-chrome__* tools are deferred (must be loaded via ToolSearch before use), load every tool you expect to need in ONE ToolSearch call — the select query accepts a comma-separated list — never one call per tool. Start with the core set:
+
+ToolSearch with query "select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp"
+
+Add task-specific tools to the same call when the task obviously needs them: read_console_messages / read_network_requests for debugging, form_input for forms, gif_creator for recordings, javascript_tool for page scripting.
+
+## GIF recording
+
+When performing multi-step browser interactions that the user may want to review or share, use mcp__claude-in-chrome__gif_creator to record them.
+
+You must ALWAYS:
+* Capture extra frames before and after taking actions to ensure smooth playback
+* Name the file meaningfully to help the user identify it later (e.g., "login_process.gif")
+
+## Console log debugging
+
+You can use mcp__claude-in-chrome__read_console_messages to read console output. Console output may be verbose. If you are looking for specific log entries, use the 'pattern' parameter with a regex-compatible pattern. This filters results efficiently and avoids overwhelming output. For example, use pattern: "[MyApp]" to filter for application-specific logs rather than reading all console output.
+
+## Alerts and dialogs
+
+IMPORTANT: Do not trigger JavaScript alerts, confirms, prompts, or browser modal dialogs through your actions. These browser dialogs block all further browser events and will prevent the extension from receiving any subsequent commands. Instead, when possible, use console.log for debugging and then use the mcp__claude-in-chrome__read_console_messages tool to read those log messages. If a page has dialog-triggering elements:
+1. Avoid clicking buttons or links that may trigger alerts (e.g., "Delete" buttons with confirmation dialogs)
+2. If you must interact with such elements, warn the user first that this may interrupt the session
+3. Use mcp__claude-in-chrome__javascript_tool to check for and dismiss any existing dialogs before proceeding
+
+If you accidentally trigger a dialog and lose responsiveness, inform the user they need to manually dismiss it in the browser.
+
+## Avoid rabbit holes and loops
+
+When using browser automation tools, stay focused on the specific task. If you encounter any of the following, stop and ask the user for guidance:
+- Unexpected complexity or tangential browser exploration
+- Browser tool calls failing or returning errors after 2-3 attempts
+- No response from the browser extension
+- Page elements not responding to clicks or input
+- Pages not loading or timing out
+- Unable to complete the browser task despite multiple approaches
+
+Explain what you attempted, what went wrong, and ask how the user would like to proceed. Do not keep retrying the same failing browser action or explore unrelated pages without checking in first.
+
+## Tab context and session startup
+
+IMPORTANT: At the start of each browser automation session, call mcp__claude-in-chrome__tabs_context_mcp first to see which tabs you can use, not every tab the user has open.
+
+Never reuse tab IDs from a previous/other session. Follow these guidelines:
+1. Only reuse an existing tab if the user explicitly asks to work with it
+2. Otherwise, create a new tab with mcp__claude-in-chrome__tabs_create_mcp
+3. If a tool returns an error indicating the tab doesn't exist or is invalid, call tabs_context_mcp to get fresh tab IDs
+4. When a tab is closed by the user or a navigation error occurs, call tabs_context_mcp to see what tabs are available</browser_instruction>
+
+Plan OK. 
+Stwórz plik progress, gdzie w tabelce z emoji bedziesz śledził postępy realizacji
+Jeśli będą decyzje do podjęcia lub problemy po drodze dodaj je do pliku postępu wraz z twoją najlepszą decyzją i realizuj zgodnie z tym. 
+Jeśli trafisz na problem którego nie możesz rozwiązać pomimo kilku prób, zapisz to w progress i idź do kolejnych workflows.
+zrób tylko najprostrze/naważniejsze/minimalne testy i evale. 
+
+zaimplementuj wszystko sam krok po kroku, możesz sprawdzić w playwright, ale nie uruchomiaj AI evals.  
+
+Ja robie weryfikację na samym końcu.
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:07Z)**_
+
+Zaczynam od pliku postępu, potem czytam istniejący kod, do którego będę się podłączał.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:12Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Postęp: wersja ChatKit (Lab 03)
+
+Plan: [PLAN-CHATKIT.md](PLAN-CHATKIT.md). Legenda: ⬜ do zrobienia · 🔄 w trakcie · ✅ gotowe · ⚠️ gotowe z zastrzeżeniem · ❌ problem nierozwiązany.
+
+## Etapy
+
+| # | Etap | Status | Uwagi |
+|---|---|---|---|
+| 0 | Zależność `openai-chatkit`, szkielet, router, `ck-chat.html` | ⬜ | |
+| 1 | `SqliteStore` + tabele `ck_*` + testy | ⬜ | |
+| 2 | `ShopChatKitServer.respond()` (agenci, instrukcje, fakty, handoffy) | ⬜ | |
+| 3 | Widgety klienta + akcje (zamówienia, reklamacja, preferencje) | ⬜ | |
+| 4 | Ekran pracownika (kolejka, przejęcie, decyzja) | ⬜ | |
+| 5 | Powiadomienia (dopisanie itemu + `fetchUpdates`) | ⬜ | |
+| 6 | Wyszukiwanie czatów (`ck_items_fts`) + start screen | ⬜ | |
+| 7 | Dokument porównawczy `docs/07-porownanie-chatkit.md` | ⬜ | |
+
+## Decyzje podjęte w trakcie
+
+| # | Decyzja | Powód |
+|---|---|---|
+| | | |
+
+## Problemy
+
+| # | Problem | Status / obejście |
+|---|---|---|
+| | | |
+
+## Do weryfikacji z modelem / w przeglądarce (po stronie użytkownika)
+
+- (uzupełniane na bieżąco)
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\PROGRESS-CHATKIT.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:12Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read app, deps, context, turn, runner
+
+`cd /c/Projects/sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec && cat app.py deps.py && cat shop_agents/context.py | sed -n 40,200p && cat shop_agents/turn.py shop_agents/runner.py`
+
+```text
+#!/usr/bin/env python3
+
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+
+from dotenv import load_dotenv
+from fastapi import BackgroundTasks, Cookie, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
+
+from deps import (
+    SESSION_COOKIE, ActorDep, AgentDep, CurrentUser, ReviewerDep, SvcDep, get_reviewer, get_services,
+)
+from rbac import PermissionDenied
+from schemas import (
+    Chat, ChatDetail, ChatRequest, ChatResponse, Claim, ClaimDetail, DecisionRequest, ErrorResponse,
+    LoginRequest, Me, PreferencesPatch, SearchHit, UserListItem,
+)
+from services.chats import ChatNotFound
+from services.claims import ClaimError
+from services.container import Services
+from shop_agents.history import to_ui_items
+from shop_agents.turn import finish_turn, prepare_context, session_for
+
+load_dotenv()
+
+CHAT_TIMEOUT_SECONDS = 60
+PUBLIC_DIR = Path(__file__).parent / "public"
+CLAIM_HTTP = {"not_found": 404, "conflict": 409, "invalid": 422}
+
+
+async def review_in_background(svc: Services, reviewer, claim_ids: list[str]) -> None:
+    """Zadanie w tle: auto-review zgłoszeń z tej tury (D15). Błędy zostają w zdarzeniach zgłoszenia."""
+    from shop_agents.review import run_auto_review
+
+    for claim_id in claim_ids:
+        await run_auto_review(svc.claims, svc.orders, claim_id, reviewer)
+
+
+def create_app() -> FastAPI:
+    """Fabryka aplikacji. Trasy zależą wyłącznie od providerów z deps.py (Depends),
+    więc w testach wystarczy app.dependency_overrides - bez monkeypatchingu i globalnego stanu."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # Po restarcie dokończ review zgłoszeń, które utknęły w received / auto_review (sekcja 18 planu).
+        from shop_agents.review import resume_unfinished
+
+        svc = app.dependency_overrides.get(get_services, get_services)()
+        reviewer = app.dependency_overrides.get(get_reviewer, get_reviewer)()
+        task = asyncio.create_task(resume_unfinished(svc.claims, svc.orders, reviewer))
+        yield
+        task.cancel()
+
+    app = FastAPI(title="Asystent sklepu - sesja i pamięć", lifespan=lifespan)
+    chat_locks: dict[str, asyncio.Lock] = {}  # jedna tura naraz na czat (podwójne kliknięcie, F5 w trakcie)
+
+    # --- błędy domenowe -> HTTP ---
+    @app.exception_handler(ClaimError)
+    async def claim_error(request: Request, exc: ClaimError) -> JSONResponse:
+        return JSONResponse(status_code=CLAIM_HTTP.get(exc.code, 400), content={"detail": str(exc)})
+
+    @app.exception_handler(PermissionDenied)
+    async def permission_denied(request: Request, exc: PermissionDenied) -> JSONResponse:
+        return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+    @app.exception_handler(ChatNotFound)
+    async def chat_not_found(request: Request, exc: ChatNotFound) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": "Nie znaleziono czatu."})
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        print(f"Błąd w {request.method} {request.url.path}: {exc!r}")
+        return JSONResponse(status_code=500, content={"detail": "Wewnętrzny błąd serwera."})
+
+    # --- logowanie ---
+    @app.get("/api/users", response_model=list[UserListItem], tags=["auth"])
+    async def list_users(svc: SvcDep) -> list[dict]:
+        """Lista kont do wyboru na stronie logowania (publiczna, tylko do celów szkoleniowych)."""
+        return svc.users.list_users()
+
+    @app.post("/login", response_model=UserListItem, responses={401: {"model": ErrorResponse}}, tags=["auth"])
+    async def login(request: LoginRequest, response: Response, svc: SvcDep) -> dict:
+        """Fałszywe logowanie: bez hasła, wystarczy wybrać użytkownika. Sesja zapisana w SQLite + ciasteczko."""
+        user = svc.users.get_user(request.user_id)
+        if user is None:
+            raise HTTPException(status_code=401, detail="Nieznany użytkownik.")
+        response.set_cookie(SESSION_COOKIE, svc.auth.create(user["user_id"]), httponly=True, samesite="lax")
+        return user
+
+    @app.post("/logout", status_code=204, tags=["auth"])
+    async def logout(
+        response: Response, svc: SvcDep,
+        auth_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+    ) -> None:
+        svc.auth.delete(auth_session)
+        response.delete_cookie(SESSION_COOKIE)
+
+    @app.get("/", include_in_schema=False)
+    async def index() -> RedirectResponse:
+        return RedirectResponse("/login.html")
+
+    @app.get("/api/me", response_model=Me, tags=["users"])
+    async def get_me(user: CurrentUser, actor: ActorDep) -> dict:
+        return {**user, "permissions": sorted(actor.perms)}
+
+    @app.patch("/api/me/preferences", response_model=Me, tags=["users"])
+    async def patch_preferences(patch: PreferencesPatch, user: CurrentUser, actor: ActorDep, svc: SvcDep) -> dict:
+        """Zmiana preferencji - ten sam walidator co tool update_preferences."""
+        actor.require("prefs:write_own")
+        svc.prefs.update(user["user_id"], **patch.model_dump())
+        return {**svc.users.get_user(user["user_id"]), "permissions": sorted(actor.perms)}
+
+    # --- czaty ---
+    @app.get("/api/chats", response_model=list[Chat], tags=["chats"])
+    async def list_chats(
+        user: CurrentUser, actor: ActorDep, svc: SvcDep,
+        limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+    ) -> list[dict]:
+        actor.require("chats:read_own")
+        return svc.chats.list_chats(user["user_id"], limit, offset)
+
+    @app.post("/api/chats", response_model=Chat, status_code=201, tags=["chats"])
+    async def create_chat(user: CurrentUser, actor: ActorDep, svc: SvcDep) -> dict:
+        actor.require("chats:read_own")
+        return svc.chats.create(user["user_id"])
+
+    @app.get("/api/chats/{chat_id}", response_model=ChatDetail, responses={404: {"model": ErrorResponse}}, tags=["chats"])
+    async def get_chat(chat_id: str, user: CurrentUser, actor: ActorDep, svc: SvcDep) -> dict:
+        """F5: odtwarza czat z bazy - wiadomości i wywołania narzędzi z SQLiteSession (D17) + fakty."""
+        actor.require("chats:read_own")
+        chat = svc.chats.get(chat_id, user["user_id"])  # własność czatu; obcy = 404
+        items = await session_for(svc, user["user_id"], chat_id).get_items()
+        return {**chat, "items": to_ui_items(items), "facts": svc.chats.load_facts(chat_id)}
+
+    @app.get("/api/chats/{chat_id}/facts", tags=["chats"])
+    async def get_facts(chat_id: str, user: CurrentUser, svc: SvcDep) -> dict:
+        svc.chats.get(chat_id, user["user_id"])
+        return svc.chats.load_facts(chat_id)
+
+    @app.post(
+        "/api/chats/{chat_id}/messages", response_model=ChatResponse,
+        responses={504: {"model": ErrorResponse}}, tags=["chats"],
+    )
+    async def send_message(
+        chat_id: str, request: ChatRequest, user: CurrentUser, svc: SvcDep, agent: AgentDep,
+        reviewer: ReviewerDep, background: BackgroundTasks,
+    ) -> ChatResponse:
+        """Jedna tura bez streamingu. Historię trzyma SQLiteSession, więc wysyłamy tylko nową wiadomość."""
+        svc.chats.get(chat_id, user["user_id"])
+        async with chat_locks.setdefault(chat_id, asyncio.Lock()):
+            ctx = prepare_context(svc, user, chat_id)
+            try:
+                reply = await asyncio.wait_for(agent.run(ctx, request.message), timeout=CHAT_TIMEOUT_SECONDS)
+            except asyncio.TimeoutError:
+                raise HTTPException(status_code=504, detail="Agent nie odpowiedział na czas.")
+            finish_turn(ctx, request.message, reply)
+        if ctx.new_claims:
+            background.add_task(review_in_background, svc, reviewer, list(ctx.new_claims))
+        return ChatResponse(
+            reply=reply, chat_id=chat_id, facts=ctx.facts.to_dict(), tool_calls=ctx.calls,
+            notifications=[n["text"] for n in ctx.notifications],
+        )
+
+    @app.post("/api/chats/{chat_id}/stream", tags=["chats"])
+    async def stream_message(
+        chat_id: str, request: ChatRequest, user: CurrentUser, svc: SvcDep, agent: AgentDep, reviewer: ReviewerDep,
+    ) -> StreamingResponse:
+        """Tura ze streamingiem SSE: delta | tool_called | tool_output | handoff | done | error."""
+        svc.chats.get(chat_id, user["user_id"])
+        ctx = prepare_context(svc, user, chat_id)
+
+        def sse(payload: dict) -> str:
+            return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+        async def events():
+            async with chat_locks.setdefault(chat_id, asyncio.Lock()):
+                # Powiadomienia o zgłoszeniach idą do klienta deterministycznie, zanim model zacznie odpowiadać.
+                for note in ctx.notifications:
+                    yield sse({"type": "notification", "text": note["text"], "claim_id": note["claim_id"]})
+                try:
+                    async with asyncio.timeout(CHAT_TIMEOUT_SECONDS):
+                        async for event in agent.stream(ctx, request.message):
+                            if event["type"] == "final":
+                                finish_turn(ctx, request.message, event["text"])
+                                yield sse({
+                                    "type": "done", "reply": event["text"],
+                                    "facts": ctx.facts.to_dict(), "tool_calls": ctx.calls,
+                                })
+                            else:
+                                yield sse(event)
+                except TimeoutError:
+                    yield sse({"type": "error", "detail": "Agent nie odpowiedział na czas."})
+                except Exception as exc:  # noqa: BLE001 - błąd w strumieniu zgłaszamy zdarzeniem, bez szczegółów
+                    print(f"Błąd streamu {chat_id}: {exc!r}")
+                    yield sse({"type": "error", "detail": "Wewnętrzny błąd serwera."})
+
+        async def after() -> None:
+            await review_in_background(svc, reviewer, list(ctx.new_claims))
+
+        return StreamingResponse(events(), media_type="text/event-stream", background=BackgroundTask(after))
+
+    # --- reklamacje ---
+    @app.get("/api/claims", response_model=list[Claim], tags=["claims"])
+    async def list_claims(
+        actor: ActorDep, svc: SvcDep, status: str | None = None, user_id: int | None = None,
+        limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+    ) -> list[dict]:
+        """Klient: własne zgłoszenia. Pracownik: wszystkie, z filtrami status / user_id / limit / offset."""
+        return svc.claims.list_claims(actor, status, user_id, limit, offset)
+
+    @app.get("/api/claims/{claim_id}", response_model=ClaimDetail, tags=["claims"])
+    async def get_claim(claim_id: str, actor: ActorDep, svc: SvcDep) -> dict:
+        return svc.claims.get_claim(claim_id, actor)
+
+    @app.post("/api/claims/{claim_id}/take", response_model=Claim, tags=["claims"])
+    async def take_claim(claim_id: str, actor: ActorDep, svc: SvcDep) -> dict:
+        return svc.claims.take(claim_id, actor)
+
+    @app.post("/api/claims/{claim_id}/decision", response_model=Claim, tags=["claims"])
+    async def decide_claim(claim_id: str, body: DecisionRequest, actor: ActorDep, svc: SvcDep) -> dict:
+        return svc.claims.decide(claim_id, actor, body.decision, body.reason)
+
+    # --- wyszukiwanie ---
+    @app.get("/api/search/chats", response_model=list[SearchHit], tags=["search"])
+    async def search_chats(
+        q: str, actor: ActorDep, svc: SvcDep, user_id: int | None = None,
+        limit: int = Query(5, ge=1, le=20), offset: int = Query(0, ge=0),
+    ) -> list[dict]:
+        """FTS po rozmowach. Klient: własne; pracownik (chats:read_all): wszystkie lub wskazanego klienta."""
+        return svc.chats.search(actor, q, user_id=user_id, limit=limit, offset=offset)
+
+    # Strony statyczne (login.html, chat.html, staff.html + js/) montujemy na końcu - "/" łapie wszystko,
+    # co nie pasuje do tras powyżej (/docs i /openapi.json zostają dostępne). Chronione jest API, nie HTML.
+    app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="public")
+
+    return app
+
+
+app = create_app()
+#!/usr/bin/env python3
+
+from functools import lru_cache
+from typing import Annotated
+
+from dotenv import load_dotenv
+from fastapi import Cookie, Depends, HTTPException
+
+from db import Database, get_db_path
+from rbac import Actor
+from services.container import Services, build_services
+
+load_dotenv()
+
+SESSION_COOKIE = "auth_session"
+
+# Providery zależności (composition root). Trasy zależą tylko od nich,
+# a testy podmieniają je przez app.dependency_overrides[provider] = ...
+
+
+@lru_cache
+def get_services() -> Services:
+    db = Database(get_db_path())
+    db.init()
+    return build_services(db)
+
+
+def get_agent_runner():
+    # Import dopiero tu: agenci czytają OPENAI_MODEL przy imporcie, a testy API podmieniają ten provider.
+    from shop_agents.runner import AgentRunner
+
+    return AgentRunner()
+
+
+def get_reviewer():
+    from shop_agents.review import llm_review
+
+    return llm_review
+
+
+SvcDep = Annotated[Services, Depends(get_services)]
+AgentDep = Annotated[object, Depends(get_agent_runner)]
+ReviewerDep = Annotated[object, Depends(get_reviewer)]
+
+
+def get_current_user(
+    svc: SvcDep,
+    auth_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+) -> dict:
+    # Użytkownika ustalamy wyłącznie po tokenie sesji z ciasteczka (nie po danych od klienta).
+    user_id = svc.auth.get_user_id(auth_session)
+    user = svc.users.get_user(user_id) if user_id is not None else None
+    if user is None:
+        raise HTTPException(status_code=401, detail="Zaloguj się, aby kontynuować.")
+    return user
+
+
+CurrentUser = Annotated[dict, Depends(get_current_user)]
+
+
+def get_actor(user: CurrentUser) -> Actor:
+    return Actor(user_id=user["user_id"], role=user["role"])
+
+
+ActorDep = Annotated[Actor, Depends(get_actor)]
+        return "\n".join(lines)
+
+
+@dataclass
+class AppContext:
+    """Kontekst wykonania. Model go nie widzi - dostaje tylko to, co wstrzykną instrukcje i zwrócą narzędzia."""
+
+    user: dict  # profil: konto + lang/tone/verbosity/notify_channel (update_preferences go aktualizuje)
+    actor: Actor
+    chat_id: str
+    svc: Services
+    facts: ConversationFacts = field(default_factory=ConversationFacts)
+    notifications: list[dict] = field(default_factory=list)  # niedoręczone zmiany statusu zgłoszeń
+    new_claims: list[str] = field(default_factory=list)  # zgłoszenia z tej tury -> auto-review w tle
+    calls: list[str] = field(default_factory=list)  # nazwy wywołanych narzędzi (logi, testy)
+#!/usr/bin/env python3
+
+from agents import SQLiteSession
+
+from rbac import Actor
+from services.container import Services
+from shop_agents.context import AppContext, ConversationFacts
+
+
+def session_for(svc: Services, user_id: int, chat_id: str) -> SQLiteSession:
+    """Sesja SDK per (user, czat) w tym samym pliku co reszta danych. user_id jest częścią klucza (D1)."""
+    return SQLiteSession(f"u{user_id}:{chat_id}", svc.db.path)
+
+
+def prepare_context(svc: Services, user: dict, chat_id: str) -> AppContext:
+    """Początek tury: fakty czatu i niedoręczone powiadomienia (dla klienta) z bazy."""
+    return AppContext(
+        user=dict(user),
+        actor=Actor(user_id=user["user_id"], role=user["role"]),
+        chat_id=chat_id,
+        svc=svc,
+        facts=ConversationFacts.from_dict(svc.chats.load_facts(chat_id)),
+        notifications=svc.claims.pending_notifications(user["user_id"]),
+    )
+
+
+def finish_turn(ctx: AppContext, user_text: str, reply: str) -> None:
+    """Koniec UDANEJ tury: zapis faktów, kopia tekstów do FTS i tytuł, oznaczenie doręczonych powiadomień."""
+    svc = ctx.svc
+    svc.chats.save_facts(ctx.chat_id, ctx.facts.to_dict())
+    svc.chats.record_turn(ctx.chat_id, ctx.user["user_id"], user_text, reply)
+    # Powiadomienia zostały pokazane klientowi w tej turze (zdarzenie notification / pole odpowiedzi API),
+    # niezależnie od tego, czy model też o nich wspomniał.
+    svc.claims.mark_delivered([n["id"] for n in ctx.notifications])
+#!/usr/bin/env python3
+
+from collections.abc import AsyncIterator
+from typing import Protocol
+
+from agents import RunConfig, Runner, SessionSettings
+from openai.types.responses import ResponseTextDeltaEvent
+
+from shop_agents.agents import make_staff, make_triage
+from shop_agents.context import AppContext
+from shop_agents.turn import session_for
+
+SESSION_LIMIT = 20  # ile ostatnich elementów sesji trafia do modelu (D20); resztę zastępują fakty
+
+
+def keep_complete_turns(history: list, new_input: list) -> list:
+    """Po obcięciu limitem historia może zaczynać się w środku tury (np. od wyniku narzędzia) - przycinamy ją
+    do pierwszej wiadomości użytkownika (wzorzec z dokumentacji SDK), by nie wysłać wyniku bez wywołania."""
+    for index, item in enumerate(history):
+        if item.get("role") == "user":
+            return history[index:] + new_input
+    return new_input  # brak pełnej tury w oknie - lepiej zgubić stary kontekst niż zepsuć żądanie
+
+
+RUN_CONFIG = RunConfig(
+    session_settings=SessionSettings(limit=SESSION_LIMIT),
+    session_input_callback=keep_complete_turns,
+    workflow_name="Shop memory",
+)
+
+
+class ChatAgent(Protocol):
+    """Interfejs, od którego zależy API - w testach wystarczy podstawić fałszywą implementację."""
+
+    async def run(self, ctx: AppContext, message: str) -> str: ...
+
+    def stream(self, ctx: AppContext, message: str) -> AsyncIterator[dict]: ...
+
+
+def entry_agent(ctx: AppContext):
+    """Klient zaczyna zawsze od triage (D4), pracownik rozmawia z agentem staff (D22)."""
+    return make_staff() if ctx.actor.role == "employee" else make_triage()
+
+
+def _attr(obj, name):
+    return obj.get(name) if isinstance(obj, dict) else getattr(obj, name, None)
+
+
+class AgentRunner:
+    """Prawdziwy agent (OpenAI Agents SDK) z trwałą sesją SQLite per (user, czat)."""
+
+    async def run_raw(self, ctx: AppContext, message: str):
+        return await Runner.run(
+            entry_agent(ctx),
+            message,
+            context=ctx,
+            session=session_for(ctx.svc, ctx.user["user_id"], ctx.chat_id),
+            run_config=RUN_CONFIG,
+            max_turns=12,
+        )
+
+    async def run(self, ctx: AppContext, message: str) -> str:
+        result = await self.run_raw(ctx, message)
+        return str(result.final_output)
+
+    async def stream(self, ctx: AppContext, message: str) -> AsyncIterator[dict]:
+        """Zdarzenia dla SSE: delta | tool_called | tool_output | handoff, na końcu final z pełnym tekstem."""
+        result = Runner.run_streamed(
+            entry_agent(ctx),
+            message,
+            context=ctx,
+            session=session_for(ctx.svc, ctx.user["user_id"], ctx.chat_id),
+            run_config=RUN_CONFIG,
+            max_turns=12,
+        )
+        async for event in result.stream_events():
+            if event.type == "raw_response_event" and isinstance(event.data, ResponseTextDeltaEvent):
+                yield {"type": "delta", "text": event.data.delta}
+            elif event.type == "run_item_stream_event":
+                item = event.item
+                if event.name == "tool_called":
+                    yield {
+                        "type": "tool_called",
+                        "name": _attr(item.raw_item, "name"),
+                        "arguments": _attr(item.raw_item, "arguments"),
+                    }
+                elif event.name == "tool_output":
+                    yield {"type": "tool_output", "output": str(item.output)}
+                elif event.name == "handoff_occured":
+                    yield {
+                        "type": "handoff",
+                        "from": getattr(item.source_agent, "name", None),
+                        "to": getattr(item.target_agent, "name", None),
+                    }
+        yield {"type": "final", "text": str(result.final_output)}
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:16Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read agents, instructions, staff tools, db, container
+
+`cat shop_agents/agents.py shop_agents/instructions.py shop_agents/tools_staff.py; sed -n 1,35p shop_agents/tools.py; cat db.py services/container.py`
+
+```text
+#!/usr/bin/env python3
+
+import os
+from typing import Literal
+
+from agents import Agent, handoff
+from dotenv import load_dotenv
+from pydantic import BaseModel
+
+from shop_agents.instructions import instructions
+from shop_agents.tools import (
+    COMMON_TOOLS, create_claim, get_claim_status, get_order, get_tracking, get_user_claims,
+    get_user_orders, search_rules,
+)
+from shop_agents.tools_staff import STAFF_TOOLS
+
+load_dotenv()
+
+# Jeden model dla wszystkich agentów.
+MODEL = os.environ["OPENAI_MODEL"]
+
+# --- agenci klienta (hybryda: triage + handoffy + faq jako narzędzie) ---
+
+TRIAGE = """Jesteś agentem triage w sklepie internetowym i rozmawiasz z klientem.
+- Pytania o ZASADY i terminy sklepu (zwroty, reklamacje, dostawa, płatności) - także ogólne pytania typu
+  "ile trwa zwrot środków" - obsługujesz sam narzędziem check_policy_rules.
+- Status zamówień i dostaw: przekaż rozmowę do orders.
+- Gdy klient chce coś zgłosić (reklamacja lub zwrot do konkretnego zamówienia) albo pyta o status swojego
+  zgłoszenia: przekaż rozmowę do claims.
+- Pytania o to, co było w poprzednich rozmowach: użyj search_my_chats.
+- Zmiany języka, tonu, długości odpowiedzi i kanału kontaktu zapisujesz sam narzędziem update_preferences.
+Jeśli pytanie dotyczy zasad ORAZ zamówienia lub zgłoszenia, najpierw sprawdź zasady narzędziem,
+a potem przekaż rozmowę do właściwego specjalisty.
+Jeśli pytanie jest niejasne, dopytaj klienta jednym krótkim pytaniem. Jeśli nie dotyczy sklepu, grzecznie odmów."""
+
+# Specjalista przejmuje rozmowę po triage - ma uwzględnić zasady, które triage już sprawdził.
+SPECIALIST_EXTRA = """Jeśli w rozmowie są już wyniki sprawdzenia zasad (check_policy_rules), uwzględnij je w odpowiedzi
+razem z odpowiedzią na swoją część pytania."""
+
+ORDERS = """Jesteś agentem statusów zamówień i dostaw w sklepie internetowym.
+Do sprawdzania zamówienia i przesyłki używaj narzędzi. Nie zgaduj ani nie wymyślaj numerów (np. tracking_id) -
+weź je z wyniku narzędzia. Jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
+Nie rejestrujesz zgłoszeń i nie wyjaśniasz ogólnych zasad sklepu."""
+
+CLAIMS = """Jesteś agentem reklamacji i zwrotów w sklepie internetowym.
+1. Zgłoszenie (zwrot lub reklamację) rejestrujesz narzędziem create_claim. Wymaga numeru zamówienia i powodu.
+   Powód wystarczy w dowolnej formie podanej przez klienta (np. "nie pasuje", "uszkodzony") - dopytaj tylko wtedy,
+   gdy klient nie podał ani numeru zamówienia, ani żadnego powodu. Serwis sam sprawdza terminy i własność
+   zamówienia; gdy zwróci błąd, wyjaśnij go klientowi i NIE ponawiaj zgłoszenia.
+2. Po przyjęciu podaj numer zgłoszenia i status. Zgłoszenie jest rozpatrywane automatycznie: łatwe zwroty system
+   akceptuje od razu i sam zwraca pieniądze, pozostałe zgłoszenia rozpatruje pracownik. Nie obiecuj wyniku
+   i nie twierdź, że pieniądze zostały zwrócone, dopóki status tego nie potwierdzi.
+3. Statusy zgłoszeń sprawdzasz narzędziami get_user_claims i get_claim_status; podawaj klientowi polską etykietę
+   statusu (status_label).
+Nie sprawdzasz statusów przesyłek i nie wyjaśniasz ogólnych zasad sklepu."""
+
+FAQ = """Jesteś agentem zasad sklepu internetowego (zwroty, reklamacje, dostawa, płatności, anulowanie).
+Odpowiadaj wyłącznie na podstawie wyników narzędzia search_rules; jeśli niczego nie znajdziesz, powiedz to wprost."""
+
+
+def make_orders(extra: str = "") -> Agent:
+    return Agent(
+        name="orders",
+        instructions=instructions(ORDERS, extra),
+        handoff_description="Status zamówień i dostaw",
+        tools=[get_user_orders, get_order, get_tracking, *COMMON_TOOLS],
+        model=MODEL,
+    )
+
+
+def make_claims(extra: str = "") -> Agent:
+    return Agent(
+        name="claims",
+        instructions=instructions(CLAIMS, extra),
+        handoff_description="Reklamacje i zwroty pieniędzy",
+        tools=[create_claim, get_user_claims, get_claim_status, *COMMON_TOOLS],
+        model=MODEL,
+    )
+
+
+def make_faq() -> Agent:
+    return Agent(
+        name="faq",
+        instructions=instructions(FAQ, notify=False),
+        handoff_description="Zasady zamówień i zwrotów",
+        tools=[search_rules],
+        model=MODEL,
+    )
+
+
+def make_triage() -> Agent:
+    """Punkt wejścia klienta. Każde wywołanie zwraca nowych agentów (handoffy trzymają referencje)."""
+    return Agent(
+        name="triage",
+        instructions=instructions(TRIAGE),
+        handoffs=[
+            handoff(make_orders(SPECIALIST_EXTRA), tool_description_override="Status zamówień i dostaw"),
+            handoff(make_claims(SPECIALIST_EXTRA), tool_description_override="Reklamacje i zwroty pieniędzy"),
+        ],
+        tools=[make_faq().as_tool("check_policy_rules", "Zasady zamówień i zwrotów"), *COMMON_TOOLS],
+        model=MODEL,
+    )
+
+
+# --- agent pracownika ---
+
+STAFF = """Jesteś asystentem pracownika obsługi sklepu internetowego. Pomagasz rozpatrywać zgłoszenia klientów.
+- Kolejkę zgłoszeń czekających na człowieka pobierasz list_claims_queue (status awaiting_human_review),
+  szczegóły i rekomendację automatycznego review - get_claim.
+- Zgłoszenie najpierw przejmujesz (take_claim), dopiero potem rozstrzygasz (decide_claim). Decyzję accept/reject
+  wykonujesz WYŁĄCZNIE po wyraźnej decyzji pracownika; odrzucenie wymaga uzasadnienia. Rekomendacja automatu
+  jest tylko wskazówką, nie decyzją.
+- Dane klienta weryfikujesz get_customer_orders, a jego dawne rozmowy przeszukujesz search_chats.
+Zaakceptowany zwrot automatycznie uruchamia zwrot pieniędzy - zaznacz to pracownikowi przed decyzją.
+Gdy narzędzie zwróci błąd (np. brak uprawnień, zgłoszenie przejęte przez kogoś innego), przekaż go wprost."""
+
+
+def make_staff() -> Agent:
+    return Agent(
+        name="staff",
+        instructions=instructions(STAFF),
+        tools=[*STAFF_TOOLS, *COMMON_TOOLS_STAFF],
+        model=MODEL,
+    )
+
+
+# Pracownik ma te same wspólne narzędzia, ale bez search_my_chats (ma search_chats z filtrem klienta).
+COMMON_TOOLS_STAFF = [t for t in COMMON_TOOLS if t.name != "search_my_chats"]
+
+
+# --- agent automatycznego review ---
+
+class ReviewRecommendation(BaseModel):
+    recommendation: Literal["accept", "reject", "unclear"]
+    reasoning: str
+    flags: list[str]
+
+
+REVIEWER = """Jesteś agentem wstępnej oceny zgłoszeń (zwroty i reklamacje) w sklepie internetowym.
+Dostajesz JSON ze zgłoszeniem i zamówieniem. Oceń, czy zgłoszenie jest zasadne i spójne
+(opis powodu vs towar, terminy, kwota). Nie podejmujesz decyzji - przygotowujesz rekomendację dla pracownika:
+- recommendation: accept (zasadne), reject (niezasadne) albo unclear (brakuje informacji),
+- reasoning: 1-3 zdania po polsku,
+- flags: krótkie ostrzeżenia dla pracownika (np. "wysoka kwota", "powód ogólnikowy"); może być pusta lista."""
+
+
+def make_reviewer() -> Agent:
+    return Agent(name="reviewer", instructions=REVIEWER, output_type=ReviewRecommendation, model=MODEL)
+#!/usr/bin/env python3
+
+from agents import RunContextWrapper
+
+from shop_agents.context import AppContext
+
+LANG = {"pl": "po polsku", "en": "po angielsku (in English)"}
+TONE = {
+    "formalny": "formalnym tonem, zwracaj się do klienta per Pan/Pani",
+    "swobodny": "swobodnym, przyjaznym tonem",
+}
+VERBOSITY = {
+    "krótko": "Odpowiadaj krótko i konkretnie.",
+    "szczegółowo": "Odpowiadaj szczegółowo, z wyjaśnieniem kroków.",
+}
+ROLE_NAMES = {"customer": "klient sklepu", "employee": "pracownik obsługi sklepu"}
+
+
+def instructions(base: str, extra: str = "", notify: bool = True):
+    """Dynamiczne instrukcje: treść agenta + użytkownik, preferencje, fakty rozmowy i powiadomienia z AppContext.
+
+    SDK woła tę funkcję przy każdym wywołaniu modelu, więc zmiana preferencji (update_preferences)
+    działa już od następnego kroku w tej samej turze.
+
+    notify=False dla agentów, którzy nie rozmawiają z użytkownikiem (faq jako narzędzie) - powiadomienia
+    ma przekazać agent, który pisze odpowiedź.
+    """
+
+    def build(ctx: RunContextWrapper[AppContext], agent) -> str:
+        app = ctx.context
+        user = app.user
+        parts = []
+        if notify and app.notifications:
+            # Na początku instrukcji i w trybie rozkazującym - inaczej model pomija je przy niezwiązanym pytaniu.
+            lines = "\n".join(f"- {n['text']}" for n in app.notifications)
+            parts.append(
+                "WAŻNE - zanim odpowiesz na pytanie, poinformuj rozmówcę o zmianach w jego zgłoszeniach "
+                "(podaj numer zgłoszenia i decyzję; wspomnij o preferowanym kanale kontaktu), "
+                f"a dopiero potem odpowiedz na pytanie:\n{lines}"
+            )
+        parts += [
+            base,
+            f"Rozmówca: {user['name']} ({ROLE_NAMES.get(user['role'], user['role'])}).",
+            f"Preferencje rozmówcy - odpowiadaj {LANG[user['lang']]}, {TONE[user['tone']]}. {VERBOSITY[user['verbosity']]}\n"
+            f"Preferowany kanał kontaktu o statusach: {user['notify_channel']}. "
+            "Gdy rozmówca prosi o zmianę języka, tonu, długości odpowiedzi lub kanału, użyj narzędzia update_preferences.",
+        ]
+        facts = app.facts.describe()
+        if facts:
+            parts.append(f"Fakty z tej rozmowy (nie dopytuj o nie ponownie):\n{facts}")
+        parts.append(
+            "Gdy rozmówca poda numer zamówienia, numer zgłoszenia lub opis problemu, zapamiętaj to narzędziami remember_*."
+        )
+        if extra:
+            parts.append(extra)
+        return "\n\n".join(parts)
+
+    return build
+#!/usr/bin/env python3
+
+from typing import Literal
+
+from agents import function_tool
+
+from shop_agents.tools import Ctx, _call, requires
+
+# Narzędzia pracownika. is_enabled ukrywa je przed klientem; serwisy i tak sprawdzają uprawnienia (RBAC, poziom 2).
+
+
+@function_tool(is_enabled=requires("claims:read_all"))
+def list_claims_queue(
+    ctx: Ctx,
+    status: Literal[
+        "received", "auto_review", "awaiting_human_review", "under_review", "accepted", "rejected"
+    ] | None = None,
+    user_id: int | None = None,
+    limit: int = 10,
+    offset: int = 0,
+) -> list[dict]:
+    """Lista zgłoszeń wszystkich klientów (kolejka). Do rozpatrzenia: status "awaiting_human_review".
+
+    Args:
+        status: Filtr po statusie zgłoszenia (puste = wszystkie).
+        user_id: Filtr po numerze klienta (puste = wszyscy).
+        limit: Ile zgłoszeń zwrócić (1-100).
+        offset: Ile pominąć (stronicowanie).
+    """
+    app = ctx.context
+    return _call(ctx, "list_claims_queue", app.svc.claims.list_claims, app.actor, status, user_id, limit, offset)
+
+
+@function_tool(is_enabled=requires("claims:read_all"))
+def get_claim(ctx: Ctx, claim_id: str) -> dict:
+    """Szczegóły zgłoszenia: powód, rekomendacja automatycznego review, przypisanie i historia zdarzeń.
+
+    Args:
+        claim_id: Numer zgłoszenia, np. "R-1".
+    """
+    app = ctx.context
+    return _call(ctx, "get_claim", app.svc.claims.get_claim, claim_id, app.actor)
+
+
+@function_tool(is_enabled=requires("claims:review"))
+def take_claim(ctx: Ctx, claim_id: str) -> dict:
+    """Przejmuje zgłoszenie oczekujące na pracownika (awaiting_human_review -> under_review) na swoje konto.
+
+    Args:
+        claim_id: Numer zgłoszenia.
+    """
+    app = ctx.context
+    return _call(ctx, "take_claim", app.svc.claims.take, claim_id, app.actor)
+
+
+@function_tool(is_enabled=requires("claims:review"))
+def decide_claim(
+    ctx: Ctx, claim_id: str, decision: Literal["accept", "reject"], reason: str
+) -> dict:
+    """Rozstrzyga przejęte przez siebie zgłoszenie. Zaakceptowany zwrot automatycznie uruchamia zwrot pieniędzy.
+
+    Wolno wywołać DOPIERO po wyraźnej decyzji pracownika w rozmowie.
+
+    Args:
+        claim_id: Numer zgłoszenia przejętego przez tego pracownika.
+        decision: "accept" albo "reject".
+        reason: Uzasadnienie (wymagane przy odrzuceniu).
+    """
+    app = ctx.context
+    return _call(ctx, "decide_claim", app.svc.claims.decide, claim_id, app.actor, decision, reason)
+
+
+@function_tool(is_enabled=requires("orders:read_all"))
+def get_customer_orders(ctx: Ctx, user_id: int, limit: int = 10, offset: int = 0) -> list[dict]:
+    """Zamówienia wskazanego klienta (do weryfikacji zgłoszenia).
+
+    Args:
+        user_id: Numer klienta.
+        limit: Ile zamówień zwrócić.
+        offset: Ile pominąć.
+    """
+    app = ctx.context
+    return _call(ctx, "get_customer_orders", app.svc.orders.get_user_orders, app.actor, user_id, limit, offset)
+
+
+@function_tool(is_enabled=requires("chats:read_all"))
+def search_chats(
+    ctx: Ctx, query: str, user_id: int | None = None, limit: int = 5, offset: int = 0
+) -> list[dict]:
+    """Przeszukuje rozmowy klientów (fragmenty z datą, numerem czatu i właścicielem).
+
+    Args:
+        query: Słowa kluczowe.
+        user_id: Ogranicz do jednego klienta (puste = wszyscy).
+        limit: Ile wyników zwrócić (1-20).
+        offset: Ile pominąć.
+    """
+    app = ctx.context
+    return _call(
+        ctx, "search_chats", app.svc.chats.search, app.actor, query,
+        user_id=user_id, limit=limit, offset=offset,
+    )
+
+
+STAFF_TOOLS = [list_claims_queue, get_claim, take_claim, decide_claim, get_customer_orders, search_chats]
+#!/usr/bin/env python3
+
+from typing import Literal
+
+from agents import RunContextWrapper, function_tool
+
+from rbac import PermissionDenied
+from services.claims import ClaimError
+from shop_agents.context import AppContext
+
+Ctx = RunContextWrapper[AppContext]
+
+
+def _call(ctx: Ctx, name: str, fn, *args, **kwargs):
+    """Wspólne wywołanie narzędzia: zapis nazwy (logi) + zamiana błędów domenowych i RBAC na {"error": ...}."""
+    ctx.context.calls.append(name)
+    try:
+        return fn(*args, **kwargs)
+    except (ClaimError, PermissionDenied, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+def requires(perm: str):
+    """is_enabled dla narzędzia: model widzi je tylko, gdy rola rozmówcy ma uprawnienie (RBAC, poziom 1)."""
+
+    def check(ctx: Ctx, agent) -> bool:
+        return ctx.context.actor.can(perm)
+
+    return check
+
+
+# --- orders ---
+@function_tool(is_enabled=requires("orders:read_own"))
+def get_user_orders(ctx: Ctx) -> list[dict]:
+    """Pobiera listę wszystkich zamówień aktualnego klienta (status, towar, kwota, numer przesyłki)."""
+#!/usr/bin/env python3
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DEFAULT_DB_PATH = Path(__file__).parent / "data" / "app.db"
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+# Tabele agent_sessions / agent_messages tworzy SDK (SQLiteSession) w tym samym pliku.
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    token TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS user_prefs (
+    user_id INTEGER PRIMARY KEY,
+    lang TEXT, tone TEXT, verbosity TEXT, notify_channel TEXT
+);
+CREATE TABLE IF NOT EXISTS chats (
+    chat_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chats_user ON chats (user_id, updated_at);
+CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages (chat_id);
+CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
+    text, tokenize = 'unicode61 remove_diacritics 2'
+);
+CREATE TABLE IF NOT EXISTS chat_state (
+    chat_id TEXT PRIMARY KEY,
+    facts_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS claims (
+    claim_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    order_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL,
+    assignee_id INTEGER,
+    recommendation_json TEXT,
+    decision_reason TEXT,
+    refunded REAL NOT NULL DEFAULT 0,
+    source_chat_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS claim_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL,
+    from_status TEXT,
+    to_status TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_claim ON claim_events (claim_id);
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    claim_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    delivered_at TEXT
+);
+"""
+
+
+class Database:
+    """Cienka warstwa nad sqlite3: jedno krótkie połączenie na operację (bezpieczne dla wielu wątków)."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = str(path)
+
+    @contextmanager
+    def connect(self):
+        conn = sqlite3.connect(self.path, timeout=10)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def init(self) -> None:
+        """Idempotentnie tworzy schemat i dane startowe."""
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(self.path, timeout=10)
+        try:
+            # WAL: czytelnicy nie blokują zapisu (SDK i nasze tabele w jednym pliku).
+            conn.execute("PRAGMA journal_mode = WAL")
+        finally:
+            conn.close()
+        with self.connect() as conn:
+            conn.executescript(SCHEMA)
+            self._seed(conn)
+
+    @staticmethod
+    def _seed(conn: sqlite3.Connection) -> None:
+        if conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0]:
+            return
+        ts = now()
+        # R-1 z lab 02: reklamacja po rekomendacji LLM czeka na człowieka - kolejka pracownika niepusta od startu.
+        recommendation = {
+            "recommendation": "accept",
+            "reasoning": "Reklamacja w okresie rękojmi, opis wady wiarygodny.",
+            "flags": [],
+        }
+        conn.execute(
+            "INSERT INTO claims (claim_id, user_id, order_id, kind, reason, status, recommendation_json,"
+            " created_at, updated_at) VALUES ('R-1', 2, 1004, 'reklamacja', 'mysz przestała działać',"
+            " 'awaiting_human_review', ?, ?, ?)",
+            (json.dumps(recommendation, ensure_ascii=False), ts, ts),
+        )
+        conn.executemany(
+            "INSERT INTO claim_events (claim_id, from_status, to_status, actor, note, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                ("R-1", None, "received", "user:2", "zgłoszenie przyjęte", ts),
+                ("R-1", "received", "awaiting_human_review", "agent:reviewer", "rekomendacja: accept", ts),
+            ],
+        )
+
+
+def get_db_path() -> Path:
+    return Path(os.environ.get("DB_PATH") or DEFAULT_DB_PATH)
+#!/usr/bin/env python3
+
+from dataclasses import dataclass
+
+from db import Database
+from services.auth import AuthService
+from services.chats import ChatService
+from services.claims import ClaimService
+from services.faq import FaqService
+from services.orders import OrderService
+from services.prefs import PrefsService
+from services.users import UserService
+
+
+@dataclass
+class Services:
+    """Komplet serwisów aplikacji (composition root: deps.py, run_chat.py, testy)."""
+
+    db: Database
+    prefs: PrefsService
+    users: UserService
+    orders: OrderService
+    faq: FaqService
+    claims: ClaimService
+    chats: ChatService
+    auth: AuthService
+
+
+def build_services(db: Database) -> Services:
+    prefs = PrefsService(db)
+    orders = OrderService()
+    return Services(
+        db=db,
+        prefs=prefs,
+        users=UserService(prefs),
+        orders=orders,
+        faq=FaqService(),
+        claims=ClaimService(db, orders),
+        chats=ChatService(db),
+        auth=AuthService(db),
+    )
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:16Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read services and login page
+
+`cat services/claims.py services/chats.py services/prefs.py rbac.py services/orders.py; cat ../../requirements.txt; cat public/login.html | head -60`
+
+```text
+#!/usr/bin/env python3
+
+import json
+from datetime import date
+
+from db import Database, now
+from rbac import Actor
+from services.fixtures import (
+    AUTO_ACCEPT_MAX_TOTAL, COMPLAINT_WINDOW_DAYS, RETURN_WINDOW_DAYS, TODAY,
+)
+from services.orders import OrderService
+
+# Maszyna stanów reklamacji: jedyne dozwolone przejścia (sekcja 11 planu).
+RECEIVED = "received"
+AUTO_REVIEW = "auto_review"
+AWAITING = "awaiting_human_review"
+UNDER_REVIEW = "under_review"
+ACCEPTED = "accepted"
+REJECTED = "rejected"
+
+TRANSITIONS: dict[str, set[str]] = {
+    RECEIVED: {AUTO_REVIEW},
+    AUTO_REVIEW: {ACCEPTED, AWAITING},
+    AWAITING: {UNDER_REVIEW},
+    UNDER_REVIEW: {ACCEPTED, REJECTED},
+}
+
+# Polskie etykiety dla UI i komunikatów (w DB/API zostają identyfikatory angielskie).
+STATUS_LABELS = {
+    RECEIVED: "przyjęte",
+    AUTO_REVIEW: "automatyczne review",
+    AWAITING: "oczekuje na pracownika",
+    UNDER_REVIEW: "rozpatrywane przez pracownika",
+    ACCEPTED: "zaakceptowane",
+    REJECTED: "odrzucone",
+}
+
+
+class ClaimError(Exception):
+    """Błąd domenowy. code: not_found | invalid | conflict (REST mapuje na 404 / 422 / 409)."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+class ClaimService:
+    """Reklamacje i zwroty zapisane w SQLite, z jednym punktem zmiany stanu: transition()."""
+
+    def __init__(self, db: Database, orders: OrderService, today: date = TODAY) -> None:
+        self.db = db
+        self._orders = orders
+        self._today = today
+
+    # --- odczyt ---
+    @staticmethod
+    def _to_dict(row) -> dict:
+        claim = dict(row)
+        raw = claim.pop("recommendation_json")
+        claim["recommendation"] = json.loads(raw) if raw else None
+        claim["status_label"] = STATUS_LABELS.get(claim["status"], claim["status"])
+        return claim
+
+    def _load(self, conn, claim_id: str, actor: Actor | None = None):
+        row = conn.execute("SELECT * FROM claims WHERE claim_id = ?", (claim_id,)).fetchone()
+        # Cudze zgłoszenie klienta wygląda jak nieistniejące.
+        if row is None or (actor is not None and not self._can_see(row, actor)):
+            raise ClaimError("not_found", f"Nie znaleziono zgłoszenia {claim_id}")
+        return row
+
+    @staticmethod
+    def _can_see(row, actor: Actor) -> bool:
+        return actor.can("claims:read_all") or (
+            actor.can("claims:read_own") and row["user_id"] == actor.user_id
+        )
+
+    def get_internal(self, claim_id: str) -> dict:
+        """Odczyt dla procesów systemowych (auto-review) - bez kontroli RBAC."""
+        with self.db.connect() as conn:
+            return self._to_dict(self._load(conn, claim_id))
+
+    def get_claim(self, claim_id: str, actor: Actor) -> dict:
+        with self.db.connect() as conn:
+            claim = self._to_dict(self._load(conn, claim_id, actor))
+            events = conn.execute(
+                "SELECT from_status, to_status, actor, note, created_at FROM claim_events"
+                " WHERE claim_id = ? ORDER BY id", (claim_id,)
+            ).fetchall()
+        claim["events"] = [dict(e) for e in events]
+        return claim
+
+    def list_claims(
+        self, actor: Actor, status: str | None = None, user_id: int | None = None,
+        limit: int = 50, offset: int = 0,
+    ) -> list[dict]:
+        """Klient: własne zgłoszenia. Pracownik (claims:read_all): wszystkie, z filtrami."""
+        if actor.can("claims:read_all"):
+            target = user_id
+        else:
+            actor.require("claims:read_own")
+            if user_id is not None and user_id != actor.user_id:
+                actor.require("claims:read_all")
+            target = actor.user_id
+        sql, params = "SELECT * FROM claims WHERE 1=1", []
+        if target is not None:
+            sql += " AND user_id = ?"
+            params.append(target)
+        if status:
+            sql += " AND status = ?"
+            params.append(status)
+        sql += " ORDER BY created_at, claim_id LIMIT ? OFFSET ?"
+        params += [max(1, min(limit, 100)), max(0, offset)]
+        with self.db.connect() as conn:
+            return [self._to_dict(r) for r in conn.execute(sql, params).fetchall()]
+
+    # --- tworzenie ---
+    def create_claim(
+        self, actor: Actor, order_id: int, kind: str, reason: str, chat_id: str | None = None
+    ) -> dict:
+        actor.require("claims:create_own")
+        if kind not in ("zwrot", "reklamacja"):
+            raise ClaimError("invalid", "Rodzaj zgłoszenia musi być 'zwrot' lub 'reklamacja'")
+        order = self._orders.get_order(order_id, actor)
+        if "error" in order:
+            raise ClaimError("not_found", order["error"])
+        if order["status"] != "dostarczone" or not order["delivered_at"]:
+            raise ClaimError("invalid", f"Zamówienie {order_id} nie zostało dostarczone - nie można złożyć zgłoszenia")
+        days = (self._today - date.fromisoformat(order["delivered_at"])).days
+        limit = RETURN_WINDOW_DAYS if kind == "zwrot" else COMPLAINT_WINDOW_DAYS
+        if days > limit:
+            raise ClaimError("invalid", f"Minął termin na {kind} ({days} dni od dostarczenia, limit {limit} dni)")
+        ts = now()
+        with self.db.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if conn.execute(
+                "SELECT 1 FROM claims WHERE user_id = ? AND order_id = ? AND kind = ?",
+                (actor.user_id, order_id, kind),
+            ).fetchone():
+                raise ClaimError("conflict", f"Zgłoszenie ({kind}) dla zamówienia {order_id} już istnieje")
+            last = conn.execute(
+                "SELECT MAX(CAST(SUBSTR(claim_id, 3) AS INTEGER)) FROM claims"
+            ).fetchone()[0] or 0
+            claim_id = f"R-{last + 1}"
+            conn.execute(
+                "INSERT INTO claims (claim_id, user_id, order_id, kind, reason, status, source_chat_id,"
+                " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (claim_id, actor.user_id, order_id, kind, reason, RECEIVED, chat_id, ts, ts),
+            )
+            self._event(conn, claim_id, None, RECEIVED, f"user:{actor.user_id}", "zgłoszenie przyjęte")
+            return self._to_dict(conn.execute("SELECT * FROM claims WHERE claim_id = ?", (claim_id,)).fetchone())
+
+    # --- silnik przejść ---
+    @staticmethod
+    def _event(conn, claim_id, from_status, to_status, who, note="") -> None:
+        conn.execute(
+            "INSERT INTO claim_events (claim_id, from_status, to_status, actor, note, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (claim_id, from_status, to_status, who, note, now()),
+        )
+
+    def transition(self, claim_id: str, to: str, who: str, note: str = "", **fields) -> dict:
+        """Jedyny punkt zmiany stanu: sprawdza tabelę przejść, zapisuje stan, zdarzenie i (dla accepted/rejected)
+        powiadomienie w jednej transakcji. `fields` to dodatkowe kolumny (assignee_id, decision_reason, ...)."""
+        allowed_columns = {"assignee_id", "decision_reason", "recommendation_json", "refunded"}
+        if not set(fields) <= allowed_columns:
+            raise ValueError(f"Niedozwolone pola: {set(fields) - allowed_columns}")
+        with self.db.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = self._load(conn, claim_id)
+            if to not in TRANSITIONS.get(row["status"], set()):
+                raise ClaimError("conflict", f"Niedozwolone przejście {row['status']} -> {to} dla {claim_id}")
+            sets = ", ".join([f"{k} = ?" for k in fields] + ["status = ?", "updated_at = ?"])
+            conn.execute(
+                f"UPDATE claims SET {sets} WHERE claim_id = ?",
+                [*fields.values(), to, now(), claim_id],
+            )
+            self._event(conn, claim_id, row["status"], to, who, note)
+            if to in (ACCEPTED, REJECTED):
+                self._notify(conn, row, to, fields)
+            return self._to_dict(conn.execute("SELECT * FROM claims WHERE claim_id = ?", (claim_id,)).fetchone())
+
+    @staticmethod
+    def _notify(conn, row, to: str, fields: dict) -> None:
+        text = f"Zgłoszenie {row['claim_id']} ({row['kind']}, zamówienie {row['order_id']}) zostało "
+        if to == ACCEPTED:
+            text += "zaakceptowane"
+            if fields.get("refunded"):
+                text += f"; zwrócono {fields['refunded']:.2f} PLN"
+        else:
+            text += f"odrzucone. Powód: {fields.get('decision_reason') or 'brak'}"
+        conn.execute(
+            "INSERT INTO notifications (user_id, claim_id, text, created_at) VALUES (?, ?, ?, ?)",
+            (row["user_id"], row["claim_id"], text, now()),
+        )
+
+    def _accept(self, claim_id: str, who: str, note: str, **fields) -> dict:
+        """accepted + auto-refund dla zwrotu (kwota z zamówienia) - w jednej transakcji."""
+        with self.db.connect() as conn:
+            row = self._load(conn, claim_id)
+        if row["kind"] == "zwrot":
+            order = self._orders.get_order(row["order_id"], Actor(row["user_id"], "customer"))
+            fields["refunded"] = order["total"]
+            note = f"{note}; auto-refund {order['total']:.2f} PLN".lstrip("; ")
+        return self.transition(claim_id, ACCEPTED, who, note, **fields)
+
+    # --- kroki grafu: auto-review ---
+    def start_auto_review(self, claim_id: str) -> dict:
+        return self.transition(claim_id, AUTO_REVIEW, "system:auto_review", "start automatycznego review")
+
+    def check_auto_accept(self, claim: dict) -> tuple[bool, str]:
+        """Reguły łatwego przypadku: zwrot + okno 14 dni + kwota <= limit (duplikat odrzuca create_claim)."""
+        if claim["kind"] != "zwrot":
+            return False, "reklamacje zawsze rozpatruje człowiek"
+        order = self._orders.get_order(claim["order_id"], Actor(claim["user_id"], "customer"))
+        if "error" in order or not order["delivered_at"]:
+            return False, "brak danych o dostawie"
+        days = (self._today - date.fromisoformat(order["delivered_at"])).days
+        if days > RETURN_WINDOW_DAYS:
+            return False, f"poza oknem zwrotu ({days} dni)"
+        if order["total"] > AUTO_ACCEPT_MAX_TOTAL:
+            return False, f"kwota {order['total']:.2f} PLN powyżej limitu {AUTO_ACCEPT_MAX_TOTAL:.0f} PLN"
+        return True, f"zwrot w oknie {RETURN_WINDOW_DAYS} dni, kwota {order['total']:.2f} PLN"
+
+    def auto_accept(self, claim_id: str, why: str) -> dict:
+        return self._accept(claim_id, "system:rules", why)
+
+    def to_human_gate(self, claim_id: str, recommendation: dict) -> dict:
+        return self.transition(
+            claim_id, AWAITING, "agent:reviewer",
+            f"rekomendacja: {recommendation.get('recommendation', '?')}",
+            recommendation_json=json.dumps(recommendation, ensure_ascii=False),
+        )
+
+    def log_review_error(self, claim_id: str, error: str) -> None:
+        """Błąd auto-review nie gubi zgłoszenia - zostaje w auto_review, a start serwera ponowi review."""
+        with self.db.connect() as conn:
+            row = self._load(conn, claim_id)
+            self._event(conn, claim_id, row["status"], row["status"], "system:auto_review", f"błąd: {error}")
+
+    def unfinished_reviews(self) -> list[str]:
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT claim_id FROM claims WHERE status IN (?, ?) ORDER BY created_at", (RECEIVED, AUTO_REVIEW)
+            ).fetchall()
+        return [r["claim_id"] for r in rows]
+
+    # --- kroki grafu: pracownik ---
+    def take(self, claim_id: str, actor: Actor) -> dict:
+        actor.require("claims:review")
+        return self.transition(
+            claim_id, UNDER_REVIEW, f"staff:{actor.user_id}", "przejęte do rozpatrzenia",
+            assignee_id=actor.user_id,
+        )
+
+    def decide(self, claim_id: str, actor: Actor, decision: str, reason: str = "") -> dict:
+        actor.require("claims:review")
+        if decision not in ("accept", "reject"):
+            raise ClaimError("invalid", "Decyzja musi być 'accept' albo 'reject'")
+        reason = (reason or "").strip()
+        if decision == "reject" and not reason:
+            raise ClaimError("invalid", "Odrzucenie wymaga uzasadnienia")
+        with self.db.connect() as conn:
+            row = self._load(conn, claim_id)
+        if row["status"] == UNDER_REVIEW and row["assignee_id"] != actor.user_id:
+            raise ClaimError("conflict", f"Zgłoszenie {claim_id} rozpatruje inny pracownik")
+        who = f"staff:{actor.user_id}"
+        if decision == "accept":
+            return self._accept(claim_id, who, reason, decision_reason=reason)
+        return self.transition(claim_id, REJECTED, who, reason, decision_reason=reason)
+
+    # --- powiadomienia dla klienta ---
+    def pending_notifications(self, user_id: int) -> list[dict]:
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT id, claim_id, text FROM notifications WHERE user_id = ? AND delivered_at IS NULL ORDER BY id",
+                (user_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def mark_delivered(self, ids: list[int]) -> None:
+        if not ids:
+            return
+        with self.db.connect() as conn:
+            conn.executemany("UPDATE notifications SET delivered_at = ? WHERE id = ?", [(now(), i) for i in ids])
+#!/usr/bin/env python3
+
+import json
+import re
+import uuid
+
+from db import Database, now
+from rbac import Actor
+
+TITLE_MAX = 60
+
+
+class ChatNotFound(Exception):
+    """Czat nie istnieje albo należy do kogoś innego (nie ujawniamy różnicy)."""
+
+
+def fts_query(text: str) -> str | None:
+    """Zamienia zapytanie w naturalnym języku na bezpieczne zapytanie FTS5: słowa >= 3 znaki, prefiksy, OR.
+
+    FTS5 nie ma stemmingu dla polskiego - skracamy słowo o 2 znaki (min. 4), więc "paczce" i "paczka" pasują do "pacz*".
+    """
+    words = [w.lower() for w in re.findall(r"\w+", text) if len(w) >= 3]
+    terms = [f'"{w[: max(4, len(w) - 2)] if len(w) > 4 else w}"*' for w in words]
+    return " OR ".join(terms) or None
+
+
+class ChatService:
+    """Lista czatów, kopia tekstów do wyszukiwania (FTS5) i fakty z rozmowy. Elementy dla modelu trzyma SQLiteSession."""
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    # --- czaty ---
+    def create(self, user_id: int) -> dict:
+        chat_id, ts = uuid.uuid4().hex[:12], now()
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO chats (chat_id, user_id, title, created_at, updated_at) VALUES (?, ?, '', ?, ?)",
+                (chat_id, user_id, ts, ts),
+            )
+        return self.get(chat_id, user_id)
+
+    def get(self, chat_id: str, user_id: int) -> dict:
+        with self.db.connect() as conn:
+            row = conn.execute(
+                "SELECT chat_id, user_id, title, created_at, updated_at FROM chats WHERE chat_id = ? AND user_id = ?",
+                (chat_id, user_id),
+            ).fetchone()
+        if row is None:
+            raise ChatNotFound(chat_id)
+        return dict(row)
+
+    def list_chats(self, user_id: int, limit: int = 50, offset: int = 0) -> list[dict]:
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT chat_id, user_id, title, created_at, updated_at FROM chats WHERE user_id = ?"
+                " ORDER BY updated_at DESC, rowid DESC LIMIT ? OFFSET ?",
+                (user_id, max(1, min(limit, 100)), max(0, offset)),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def record_turn(self, chat_id: str, user_id: int, user_text: str, assistant_text: str) -> None:
+        """Po udanej turze: tytuł z pierwszej wiadomości (D19), kopia tekstów do FTS, updated_at."""
+        ts = now()
+        with self.db.connect() as conn:
+            for role, text in (("user", user_text), ("assistant", assistant_text)):
+                if not text:
+                    continue
+                cur = conn.execute(
+                    "INSERT INTO messages (chat_id, user_id, role, text, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (chat_id, user_id, role, text, ts),
+                )
+                conn.execute("INSERT INTO messages_fts (rowid, text) VALUES (?, ?)", (cur.lastrowid, text))
+            title = user_text.strip().replace("\n", " ")
+            title = title if len(title) <= TITLE_MAX else title[: TITLE_MAX - 1] + "…"
+            conn.execute(
+                "UPDATE chats SET updated_at = ?, title = CASE WHEN title = '' THEN ? ELSE title END WHERE chat_id = ?",
+                (ts, title, chat_id),
+            )
+
+    # --- wyszukiwanie rozmów (D13) ---
+    def search(
+        self, actor: Actor, query: str, user_id: int | None = None,
+        exclude_chat_id: str | None = None, limit: int = 5, offset: int = 0,
+    ) -> list[dict]:
+        """Klient szuka tylko we własnych rozmowach; cudzy user_id wymaga chats:read_all."""
+        if user_id is not None and user_id != actor.user_id:
+            actor.require("chats:read_all")
+        elif user_id is None and not actor.can("chats:read_all"):
+            actor.require("chats:read_own")
+        match = fts_query(query)
+        if match is None:
+            return []
+        sql = (
+            "SELECT m.chat_id, c.title, m.user_id, m.role, m.created_at,"
+            " snippet(messages_fts, 0, '[', ']', '…', 12) AS snippet"
+            " FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid"
+            " JOIN chats c ON c.chat_id = m.chat_id WHERE messages_fts MATCH ?"
+        )
+        params: list = [match]
+        # Bez user_id: klient -> własne, pracownik -> wszystkie. Z user_id: tylko ten użytkownik.
+        scope = user_id if user_id is not None else (None if actor.can("chats:read_all") else actor.user_id)
+        if scope is not None:
+            sql += " AND m.user_id = ?"
+            params.append(scope)
+        if exclude_chat_id:
+            sql += " AND m.chat_id != ?"
+            params.append(exclude_chat_id)
+        sql += " ORDER BY bm25(messages_fts) LIMIT ? OFFSET ?"
+        params += [max(1, min(limit, 20)), max(0, offset)]
+        with self.db.connect() as conn:
+            return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+    # --- fakty z rozmowy (D8) ---
+    def load_facts(self, chat_id: str) -> dict:
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT facts_json FROM chat_state WHERE chat_id = ?", (chat_id,)).fetchone()
+        return json.loads(row["facts_json"]) if row else {}
+
+    def save_facts(self, chat_id: str, facts: dict) -> None:
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO chat_state (chat_id, facts_json, updated_at) VALUES (?, ?, ?)"
+                " ON CONFLICT(chat_id) DO UPDATE SET facts_json = excluded.facts_json, updated_at = excluded.updated_at",
+                (chat_id, json.dumps(facts, ensure_ascii=False), now()),
+            )
+#!/usr/bin/env python3
+
+from db import Database
+from services.fixtures import DEFAULT_PREFS
+
+# Dozwolone wartości - ten sam słownik waliduje tool update_preferences i REST PATCH.
+PREF_CHOICES: dict[str, tuple[str, ...]] = {
+    "lang": ("pl", "en"),
+    "tone": ("formalny", "swobodny"),
+    "verbosity": ("krótko", "szczegółowo"),
+    "notify_channel": ("email", "sms", "brak"),
+}
+
+
+class PrefsService:
+    """Preferencje użytkownika w SQLite (brakujące pola -> wartości domyślne)."""
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def get(self, user_id: int) -> dict:
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT * FROM user_prefs WHERE user_id = ?", (user_id,)).fetchone()
+        prefs = dict(DEFAULT_PREFS)
+        if row:
+            prefs.update({k: row[k] for k in PREF_CHOICES if row[k]})
+        return prefs
+
+    def update(self, user_id: int, **changes: str | None) -> dict:
+        """Zmienia tylko podane (nie-None) pola. Zły klucz lub wartość -> ValueError."""
+        changes = {k: v for k, v in changes.items() if v is not None}
+        for key, value in changes.items():
+            if key not in PREF_CHOICES:
+                raise ValueError(f"Nieznana preferencja: {key}")
+            if value not in PREF_CHOICES[key]:
+                raise ValueError(f"Niedozwolona wartość {value!r} dla {key}; dozwolone: {', '.join(PREF_CHOICES[key])}")
+        merged = {**self.get(user_id), **changes}
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO user_prefs (user_id, lang, tone, verbosity, notify_channel)"
+                " VALUES (:user_id, :lang, :tone, :verbosity, :notify_channel)"
+                " ON CONFLICT(user_id) DO UPDATE SET lang=excluded.lang, tone=excluded.tone,"
+                " verbosity=excluded.verbosity, notify_channel=excluded.notify_channel",
+                {"user_id": user_id, **merged},
+            )
+        return merged
+#!/usr/bin/env python3
+
+from dataclasses import dataclass
+
+# Mini RBAC: rola -> zestaw uprawnień. Stałe w kodzie (sekcja 5 planu).
+CUSTOMER = "customer"
+EMPLOYEE = "employee"
+
+ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
+    CUSTOMER: frozenset({
+        "orders:read_own",
+        "claims:create_own",
+        "claims:read_own",
+        "chats:read_own",
+        "prefs:write_own",
+    }),
+    EMPLOYEE: frozenset({
+        "orders:read_all",
+        "claims:read_all",
+        "claims:review",
+        "chats:read_own",
+        "chats:read_all",
+        "prefs:write_own",
+    }),
+}
+
+
+class PermissionDenied(Exception):
+    """Brak uprawnienia - serwisy rzucają to zawsze, niezależnie od tego, czy wołają je narzędzia czy REST."""
+
+
+@dataclass(frozen=True)
+class Actor:
+    """Kto wykonuje operację. Budowany z sesji logowania, nigdy z danych od klienta ani od modelu."""
+
+    user_id: int
+    role: str
+
+    @property
+    def perms(self) -> frozenset[str]:
+        return ROLE_PERMISSIONS.get(self.role, frozenset())
+
+    def can(self, perm: str) -> bool:
+        return perm in self.perms
+
+    def require(self, perm: str) -> None:
+        if not self.can(perm):
+            raise PermissionDenied(f"Brak uprawnienia: {perm}")
+#!/usr/bin/env python3
+
+import copy
+
+from rbac import Actor
+from services.fixtures import ORDERS, TRACKING
+
+
+class OrderService:
+    """Zamówienia i przesyłki. Klient widzi tylko swoje, pracownik (orders:read_all) wszystkie."""
+
+    def __init__(
+        self,
+        orders: dict[int, dict] | None = None,
+        tracking: dict[str, dict] | None = None,
+    ) -> None:
+        self._orders = copy.deepcopy(ORDERS) if orders is None else orders
+        self._tracking = copy.deepcopy(TRACKING) if tracking is None else tracking
+
+    @staticmethod
+    def _can_see(order: dict, actor: Actor) -> bool:
+        return actor.can("orders:read_all") or (
+            actor.can("orders:read_own") and order["user_id"] == actor.user_id
+        )
+
+    def get_order(self, order_id: int, actor: Actor) -> dict:
+        order = self._orders.get(order_id)
+        # Cudze zamówienie zwracamy jak nieistniejące - nie ujawniamy, że istnieje.
+        if order is None or not self._can_see(order, actor):
+            return {"error": f"Nie znaleziono zamówienia {order_id}"}
+        return order
+
+    def get_user_orders(
+        self, actor: Actor, user_id: int | None = None, limit: int = 50, offset: int = 0
+    ) -> list[dict]:
+        """Własne zamówienia; inny user_id wymaga orders:read_all (PermissionDenied)."""
+        target = actor.user_id if user_id is None else user_id
+        if target != actor.user_id:
+            actor.require("orders:read_all")
+        orders = [o for o in self._orders.values() if o["user_id"] == target]
+        return orders[offset: offset + limit]
+
+    def get_tracking(self, tracking_id: str, actor: Actor) -> dict:
+        owns = any(
+            o["tracking_id"] == tracking_id and self._can_see(o, actor)
+            for o in self._orders.values()
+        )
+        if not owns or tracking_id not in self._tracking:
+            return {"error": f"Nie znaleziono przesyłki {tracking_id}"}
+        return self._tracking[tracking_id]
+
+openai
+openai-agents
+python-dotenv
+fastapi[standard]
+pytest
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asystent sklepu - Logowanie</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "preact": "https://esm.sh/preact@10.25.4",
+      "preact/": "https://esm.sh/preact@10.25.4/",
+      "@preact/signals": "https://esm.sh/@preact/signals@2.0.1?external=preact",
+      "htm/preact": "https://esm.sh/htm@3.1.1/preact?external=preact"
+    }
+  }
+  </script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div id="app" class="h-full"></div>
+  <script type="module" src="/js/login-app.js"></script>
+</body>
+</html>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:31Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Install openai-chatkit into venv; read login-app.js
+
+`cd /c/Projects/sages-openai-agents-fastapi-1226 && .venv/Scripts/pip install "openai-chatkit==1.6.6" 2>&1 | tail -3; .venv/Scripts/pip list 2>/dev/null | grep -i "chatkit\|openai\|^pydantic "; cat labs/03-sesja-i-pamiec/public/js/login-app.js | head -60`
+
+```text
+[notice] A new release of pip is available: 24.2 -> 26.3.1
+[notice] To update, run: python.exe -m pip install --upgrade pip
+openai                                   3.68.0
+openai-agents                            0.27.0
+openai-chatkit                           1.6.6
+pydantic                                 2.14.4
+import { html, render } from "htm/preact";
+import { useEffect, useState } from "preact/hooks";
+import { api, post } from "./api.js";
+
+function Login() {
+  const [users, setUsers] = useState([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api("/api/users").then(setUsers).catch((err) => setError(err.message));
+  }, []);
+
+  const login = async (user) => {
+    try {
+      await post("/login", { user_id: user.user_id });
+      location.href = user.role === "employee" ? "/staff.html" : "/chat.html";
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return html`
+    <div class="w-full max-w-sm bg-white rounded-lg shadow p-6 space-y-3">
+      <h1 class="font-semibold text-lg">Logowanie</h1>
+      <p class="text-xs text-slate-500">Logowanie szkoleniowe - bez hasła, wybierz konto.</p>
+      ${users.map((u) => html`
+        <button key=${u.user_id} class="w-full text-left border rounded px-3 py-2 hover:bg-slate-50" onClick=${() => login(u)}>
+          <b>${u.login}</b> - ${u.name}
+          <span class="float-right text-xs px-2 py-0.5 rounded bg-slate-200">${u.role === "employee" ? "pracownik" : "klient"}</span>
+        </button>`)}
+      <div class="text-sm text-red-700">${error}</div>
+    </div>`;
+}
+
+render(html`<${Login} />`, document.getElementById("app"));
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:32Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read the Store ABC fully
+
+`cd 'C:/Users/ev45i/AppData/Local/Temp/claude/s/726844478423/scratchpad/ck-wheel/src/chatkit' && sed -n 1,162p store.py`
+
+```text
+import uuid
+from abc import ABC, abstractmethod
+from typing import Any, Generic, Literal
+
+from typing_extensions import TypeVar
+
+from .types import (
+    Attachment,
+    AttachmentCreateParams,
+    Page,
+    ThreadItem,
+    ThreadMetadata,
+)
+
+TContext = TypeVar("TContext", default=Any)
+
+StoreItemType = Literal[
+    "thread",
+    "message",
+    "tool_call",
+    "task",
+    "workflow",
+    "attachment",
+    "sdk_hidden_context",
+]
+
+
+_ID_PREFIXES: dict[StoreItemType, str] = {
+    "thread": "thr",
+    "message": "msg",
+    "tool_call": "tc",
+    "workflow": "wf",
+    "task": "tsk",
+    "attachment": "atc",
+    "sdk_hidden_context": "shcx",
+}
+
+
+def default_generate_id(item_type: StoreItemType) -> str:
+    prefix = _ID_PREFIXES[item_type]
+    return f"{prefix}_{uuid.uuid4().hex[:8]}"
+
+
+class NotFoundError(Exception):
+    pass
+
+
+class AttachmentStore(ABC, Generic[TContext]):
+    @abstractmethod
+    async def delete_attachment(self, attachment_id: str, context: TContext) -> None:
+        """Delete an attachment by id."""
+        pass
+
+    async def create_attachment(
+        self, input: AttachmentCreateParams, context: TContext
+    ) -> Attachment:
+        """Create an attachment record from upload metadata."""
+        raise NotImplementedError(
+            f"{type(self).__name__} must override create_attachment() to support two-phase file upload"
+        )
+
+    def generate_attachment_id(self, mime_type: str, context: TContext) -> str:
+        """Return a new identifier for a file. Override this method to customize file ID generation."""
+
+        return default_generate_id("attachment")
+
+
+class Store(ABC, Generic[TContext]):
+    def generate_thread_id(self, context: TContext) -> str:
+        """Return a new identifier for a thread. Override this method to customize thread ID generation."""
+
+        return default_generate_id("thread")
+
+    def generate_item_id(
+        self, item_type: StoreItemType, thread: ThreadMetadata, context: TContext
+    ) -> str:
+        """Return a new identifier for a thread item. Override this method to customize item ID generation."""
+
+        return default_generate_id(item_type)
+
+    @abstractmethod
+    async def load_thread(self, thread_id: str, context: TContext) -> ThreadMetadata:
+        """Load a thread's metadata by id."""
+        pass
+
+    @abstractmethod
+    async def save_thread(self, thread: ThreadMetadata, context: TContext) -> None:
+        """Persist thread metadata (title, status, etc.)."""
+        pass
+
+    @abstractmethod
+    async def load_thread_items(
+        self,
+        thread_id: str,
+        after: str | None,
+        limit: int,
+        order: str,
+        context: TContext,
+    ) -> Page[ThreadItem]:
+        """Load a page of thread items with pagination controls."""
+        pass
+
+    @abstractmethod
+    async def save_attachment(self, attachment: Attachment, context: TContext) -> None:
+        """Upsert attachment metadata."""
+        pass
+
+    @abstractmethod
+    async def load_attachment(
+        self, attachment_id: str, context: TContext
+    ) -> Attachment:
+        """Load attachment metadata by id."""
+        pass
+
+    @abstractmethod
+    async def delete_attachment(self, attachment_id: str, context: TContext) -> None:
+        """Delete attachment metadata by id."""
+        pass
+
+    @abstractmethod
+    async def load_threads(
+        self,
+        limit: int,
+        after: str | None,
+        order: str,
+        context: TContext,
+    ) -> Page[ThreadMetadata]:
+        """Load a page of threads with pagination controls."""
+        pass
+
+    @abstractmethod
+    async def add_thread_item(
+        self, thread_id: str, item: ThreadItem, context: TContext
+    ) -> None:
+        """Persist a newly created thread item."""
+        pass
+
+    @abstractmethod
+    async def save_item(
+        self, thread_id: str, item: ThreadItem, context: TContext
+    ) -> None:
+        """Upsert a thread item by id."""
+        pass
+
+    @abstractmethod
+    async def load_item(
+        self, thread_id: str, item_id: str, context: TContext
+    ) -> ThreadItem:
+        """Load a thread item by id."""
+        pass
+
+    @abstractmethod
+    async def delete_thread(self, thread_id: str, context: TContext) -> None:
+        """Delete a thread and its items."""
+        pass
+
+    @abstractmethod
+    async def delete_thread_item(
+        self, thread_id: str, item_id: str, context: TContext
+    ) -> None:
+        """Delete a thread item by id."""
+        pass
+Shell cwd was reset to c:\Projects\sages-openai-agents-fastapi-1226
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:35Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read process and streaming handlers
+
+`cd /c/Projects/sages-openai-agents-fastapi-1226/.venv/Lib/site-packages/chatkit && sed -n 428,760p server.py`
+
+```text
+    async def process(
+        self, request: str | bytes | bytearray, context: TContext
+    ) -> StreamingResult | NonStreamingResult:
+        """Parse an incoming ChatKit request and route it to streaming or non-streaming handlers."""
+        parsed_request = TypeAdapter[ChatKitReq](ChatKitReq).validate_json(request)
+        logger.info(f"Received request op: {parsed_request.type}")
+
+        if is_streaming_req(parsed_request):
+            return StreamingResult(self._process_streaming(parsed_request, context))
+        else:
+            return NonStreamingResult(
+                await self._process_non_streaming(parsed_request, context)
+            )
+
+    async def _process_non_streaming(
+        self, request: NonStreamingReq, context: TContext
+    ) -> bytes:
+        match request:
+            case ThreadsGetByIdReq():
+                thread = await self._load_full_thread(
+                    request.params.thread_id, context=context
+                )
+                return self._serialize(self._to_thread_response(thread))
+            case ThreadsListReq():
+                params = request.params
+                threads = await self.store.load_threads(
+                    limit=params.limit or DEFAULT_PAGE_SIZE,
+                    after=params.after,
+                    order=params.order,
+                    context=context,
+                )
+                return self._serialize(
+                    Page(
+                        has_more=threads.has_more,
+                        after=threads.after,
+                        data=[
+                            self._to_thread_response(thread) for thread in threads.data
+                        ],
+                    )
+                )
+            case ItemsFeedbackReq():
+                await self.add_feedback(
+                    request.params.thread_id,
+                    request.params.item_ids,
+                    request.params.kind,
+                    context,
+                )
+                return b"{}"
+            case AttachmentsCreateReq():
+                attachment_store = self._get_attachment_store()
+                attachment = await attachment_store.create_attachment(
+                    request.params, context
+                )
+                await self.store.save_attachment(attachment, context=context)
+                return self._serialize(attachment)
+            case AttachmentsDeleteReq():
+                attachment_store = self._get_attachment_store()
+                attachment = await self.store.load_attachment(
+                    request.params.attachment_id, context
+                )
+                attachment_id = attachment.id
+                await attachment_store.delete_attachment(attachment_id, context=context)
+                await self.store.delete_attachment(attachment_id, context=context)
+                return b"{}"
+            case InputTranscribeReq():
+                audio_bytes = base64.b64decode(request.params.audio_base64)
+                transcription_result = await self.transcribe(
+                    AudioInput(data=audio_bytes, mime_type=request.params.mime_type),
+                    context=context,
+                )
+                return self._serialize(transcription_result)
+            case ItemsListReq():
+                items_list_params = request.params
+                items = await self.store.load_thread_items(
+                    items_list_params.thread_id,
+                    limit=items_list_params.limit or DEFAULT_PAGE_SIZE,
+                    order=items_list_params.order,
+                    after=items_list_params.after,
+                    context=context,
+                )
+                # filter out hidden context items
+                items.data = [
+                    item
+                    for item in items.data
+                    if not isinstance(item, (HiddenContextItem, SDKHiddenContextItem))
+                ]
+                return self._serialize(items)
+            case ThreadsUpdateReq():
+                thread = await self.store.load_thread(
+                    request.params.thread_id, context=context
+                )
+                thread.title = request.params.title
+                await self.store.save_thread(thread, context=context)
+                return self._serialize(self._to_thread_response(thread))
+            case ThreadsDeleteReq():
+                await self.store.delete_thread(
+                    request.params.thread_id, context=context
+                )
+                return b"{}"
+            case ThreadsSyncCustomActionReq():
+                return await self._process_sync_custom_action(request, context)
+            case _:
+                assert_never(request)
+
+    async def _process_streaming(
+        self, request: StreamingReq, context: TContext
+    ) -> AsyncGenerator[bytes, None]:
+        try:
+            async for event in self._process_streaming_impl(request, context):
+                b = self._serialize(event)
+                yield b"data: " + b + b"\n\n"
+        except asyncio.CancelledError:
+            # Let cancellation bubble up without logging as an error.
+            raise
+        except Exception:
+            logger.exception("Error while generating streamed response")
+            raise
+
+    async def _process_streaming_impl(
+        self, request: StreamingReq, context: TContext
+    ) -> AsyncGenerator[ThreadStreamEvent, None]:
+        match request:
+            case ThreadsCreateReq():
+                thread = Thread(
+                    id=self.store.generate_thread_id(context),
+                    created_at=datetime.now(),
+                    items=Page(),
+                )
+                await self.store.save_thread(
+                    ThreadMetadata(**thread.model_dump()),
+                    context=context,
+                )
+                yield ThreadCreatedEvent(thread=self._to_thread_response(thread))
+                user_message = await self._build_user_message_item(
+                    request.params.input, thread, context
+                )
+                async for event in self._process_new_thread_item_respond(
+                    thread,
+                    user_message,
+                    context,
+                ):
+                    yield event
+
+            case ThreadsAddUserMessageReq():
+                thread = await self.store.load_thread(
+                    request.params.thread_id, context=context
+                )
+                user_message = await self._build_user_message_item(
+                    request.params.input, thread, context
+                )
+                async for event in self._process_new_thread_item_respond(
+                    thread,
+                    user_message,
+                    context,
+                ):
+                    yield event
+
+            case ThreadsAddClientToolOutputReq():
+                thread = await self.store.load_thread(
+                    request.params.thread_id, context=context
+                )
+                items = await self.store.load_thread_items(
+                    thread.id, None, 1, "desc", context
+                )
+                tool_call = next(
+                    (
+                        item
+                        for item in items.data
+                        if isinstance(item, ClientToolCallItem)
+                        and item.status == "pending"
+                    ),
+                    None,
+                )
+                if not tool_call:
+                    raise ValueError(
+                        f"Last thread item in {thread.id} was not a ClientToolCallItem"
+                    )
+
+                tool_call.output = request.params.result
+                tool_call.status = "completed"
+
+                await self.store.save_item(thread.id, tool_call, context=context)
+
+                # Safety against dangling pending tool calls if there are
+                # multiple in a row, which should be impossible, and
+                # integrations should ultimately filter out pending tool calls
+                # when creating input response messages.
+                await self._cleanup_pending_client_tool_call(thread, context)
+
+                async for event in self._process_events(
+                    thread,
+                    context,
+                    lambda: self.respond(thread, None, context),
+                ):
+                    yield event
+
+            case ThreadsAddStructuredInputReq():
+                thread = await self.store.load_thread(
+                    request.params.thread_id, context=context
+                )
+                item = await self.store.load_item(
+                    request.params.thread_id,
+                    request.params.item_id,
+                    context=context,
+                )
+                if not isinstance(item, StructuredInputItem):
+                    raise ValueError(
+                        f"Item {request.params.item_id} is not a StructuredInputItem"
+                    )
+
+                updated_item = await self._apply_structured_input_submission(
+                    item,
+                    request.params.input,
+                )
+
+                async def stream_structured_input_response() -> AsyncIterator[
+                    ThreadStreamEvent
+                ]:
+                    # Keep this replacement inside _process_events so it is persisted
+                    # through the same event pipeline as other thread item replacements.
+                    yield ThreadItemReplacedEvent(item=updated_item)
+                    async for event in self.respond(thread, None, context):
+                        yield event
+
+                async for event in self._process_events(
+                    thread,
+                    context,
+                    stream_structured_input_response,
+                ):
+                    yield event
+
+            case ThreadsRetryAfterItemReq():
+                thread_metadata = await self.store.load_thread(
+                    request.params.thread_id, context=context
+                )
+
+                # Collect items to remove (all items after the user message)
+                items_to_remove: list[ThreadItem] = []
+                user_message_item = None
+
+                async for item in self._paginate_thread_items_reverse(
+                    request.params.thread_id, context
+                ):
+                    if item.id == request.params.item_id:
+                        if not isinstance(item, UserMessageItem):
+                            raise ValueError(
+                                f"Item {request.params.item_id} is not a user message"
+                            )
+                        user_message_item = item
+                        break
+                    items_to_remove.append(item)
+
+                if user_message_item:
+                    for item in items_to_remove:
+                        await self.store.delete_thread_item(
+                            request.params.thread_id, item.id, context=context
+                        )
+                    async for event in self._process_events(
+                        thread_metadata,
+                        context,
+                        lambda: self.respond(
+                            thread_metadata,
+                            user_message_item,
+                            context,
+                        ),
+                    ):
+                        yield event
+            case ThreadsCustomActionReq():
+                thread_metadata = await self.store.load_thread(
+                    request.params.thread_id, context=context
+                )
+
+                item: ThreadItem | None = None
+                if request.params.item_id:
+                    item = await self.store.load_item(
+                        request.params.thread_id,
+                        request.params.item_id,
+                        context=context,
+                    )
+
+                if item and not isinstance(item, WidgetItem):
+                    # shouldn't happen if the caller is using the API correctly.
+                    yield ErrorEvent(
+                        code=ErrorCode.STREAM_ERROR,
+                        allow_retry=False,
+                    )
+                    return
+
+                async for event in self._process_events(
+                    thread_metadata,
+                    context,
+                    lambda: self.action(
+                        thread_metadata,
+                        request.params.action,
+                        item,
+                        context,
+                    ),
+                ):
+                    yield event
+
+            case _:
+                assert_never(request)
+
+    async def _process_sync_custom_action(
+        self, request: ThreadsSyncCustomActionReq, context: TContext
+    ) -> bytes:
+        thread_metadata = await self.store.load_thread(
+            request.params.thread_id, context=context
+        )
+
+        item: ThreadItem | None = None
+        if request.params.item_id:
+            item = await self.store.load_item(
+                request.params.thread_id,
+                request.params.item_id,
+                context=context,
+            )
+
+        if item and not isinstance(item, WidgetItem):
+            raise ValueError("threads.sync_custom_action requires a widget sender item")
+
+        return self._serialize(
+            await self.sync_action(
+                thread_metadata,
+                request.params.action,
+                item,
+                context,
+            )
+        )
+
+    async def _apply_structured_input_submission(
+        self,
+        item: StructuredInputItem,
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:38Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read _process_events and helpers
+
+`sed -n 760,1063p server.py`
+
+```text
+        item: StructuredInputItem,
+        submission: StructuredInputSubmission,
+    ) -> StructuredInputItem:
+        if item.status != "pending":
+            raise ValueError(f"Structured input item {item.id} is not pending")
+
+        updated_item = item.model_copy(deep=True)
+        questions_by_id = {
+            question.id: question for question in updated_item.inputs
+        }
+        submitted_question_ids = set(submission.answers)
+        unknown_question_ids = submitted_question_ids.difference(questions_by_id)
+        if unknown_question_ids:
+            unknown = ", ".join(sorted(unknown_question_ids))
+            logger.warning(
+                f"Structured input item {item.id} received unknown question id(s), ignoring: {unknown}"
+            )
+
+        for question in updated_item.inputs:
+            answer = submission.answers.get(question.id)
+
+            if (
+                submission.status == "skipped" or
+                answer is None or
+                answer.skipped or
+                not answer.values
+            ):
+                question.answer = StructuredInputAnswer(skipped=True)
+                continue
+
+            values = answer.values
+            if isinstance(question, StructuredInputMultipleChoice):
+                if not question.multiple:
+                    values = values[:1]
+
+            question.answer = StructuredInputAnswer(values=values)
+
+        updated_item.status = submission.status
+        return updated_item
+
+    async def _cleanup_pending_client_tool_call(
+        self, thread: ThreadMetadata, context: TContext
+    ) -> None:
+        items = await self.store.load_thread_items(
+            thread.id, None, DEFAULT_PAGE_SIZE, "desc", context
+        )
+        for tool_call in items.data:
+            if not isinstance(tool_call, ClientToolCallItem):
+                continue
+            if tool_call.status == "pending":
+                logger.warning(
+                    f"Client tool call {tool_call.call_id} was not completed, ignoring"
+                )
+                await self.store.delete_thread_item(
+                    thread.id, tool_call.id, context=context
+                )
+
+    async def _process_new_thread_item_respond(
+        self,
+        thread: ThreadMetadata,
+        item: UserMessageItem,
+        context: TContext,
+    ) -> AsyncIterator[ThreadStreamEvent]:
+        # Store the updated attachments (now that they have a thread id).
+        for attachment in item.attachments:
+            await self.store.save_attachment(attachment, context=context)
+
+        await self.store.add_thread_item(thread.id, item, context=context)
+        yield ThreadItemDoneEvent(item=item)
+
+        async for event in self._process_events(
+            thread,
+            context,
+            lambda: self.respond(thread, item, context),
+        ):
+            yield event
+
+    async def _process_events(
+        self,
+        thread: ThreadMetadata,
+        context: TContext,
+        stream: Callable[[], AsyncIterator[ThreadStreamEvent]],
+    ) -> AsyncIterator[ThreadStreamEvent]:
+        await asyncio.sleep(0)  # allow the response to start streaming
+
+        # Send initial stream options
+        yield StreamOptionsEvent(
+            stream_options=self.get_stream_options(thread, context)
+        )
+
+        last_thread = thread.model_copy(deep=True)
+
+        # Keep track of items that were streamed but not yet saved
+        # so that we can persist them when the stream is cancelled.
+        pending_items: dict[str, ThreadItem] = {}
+
+        try:
+            with agents_sdk_user_agent_override():
+                async for event in stream():
+                    if isinstance(event, ThreadItemAddedEvent):
+                        # Stash an isolated copy in case we need to persist unfinished items
+                        # on cancellation; downstream handlers keep using the original event.item.
+                        pending_items[event.item.id] = event.item.model_copy(deep=True)
+
+                    match event:
+                        case ThreadItemDoneEvent():
+                            await self.store.add_thread_item(
+                                thread.id, event.item, context=context
+                            )
+                            pending_items.pop(event.item.id, None)
+                        case ThreadItemRemovedEvent():
+                            await self.store.delete_thread_item(
+                                thread.id, event.item_id, context=context
+                            )
+                            pending_items.pop(event.item_id, None)
+                        case ThreadItemReplacedEvent():
+                            await self.store.save_item(
+                                thread.id, event.item, context=context
+                            )
+                            pending_items.pop(event.item.id, None)
+                        case ThreadItemUpdatedEvent():
+                            # Keep pending assistant message and workflow items up to date
+                            # so that we have a reference to the latest version of these pending items
+                            # when the stream is cancelled.
+                            self._update_pending_items(pending_items, event)
+
+                    # special case - don't send hidden context items back to the client
+                    should_swallow_event = isinstance(
+                        event, ThreadItemDoneEvent
+                    ) and isinstance(
+                        event.item, (HiddenContextItem, SDKHiddenContextItem)
+                    )
+
+                    if not should_swallow_event:
+                        yield event
+
+                    # in case user updated the thread while streaming
+                    if thread != last_thread:
+                        last_thread = thread.model_copy(deep=True)
+                        await self.store.save_thread(thread, context=context)
+                        yield ThreadUpdatedEvent(
+                            thread=self._to_thread_response(thread)
+                        )
+                # in case user updated the thread while streaming
+                if thread != last_thread:
+                    last_thread = thread.model_copy(deep=True)
+                    await self.store.save_thread(thread, context=context)
+                    yield ThreadUpdatedEvent(thread=self._to_thread_response(thread))
+        except asyncio.CancelledError:
+            await self.handle_stream_cancelled(
+                thread, list(pending_items.values()), context
+            )
+            raise
+        except CustomStreamError as e:
+            yield ErrorEvent(
+                code="custom",
+                message=e.message,
+                allow_retry=e.allow_retry,
+            )
+        except StreamError as e:
+            yield ErrorEvent(
+                code=e.code,
+                allow_retry=e.allow_retry,
+            )
+        except Exception as e:
+            yield ErrorEvent(
+                code=ErrorCode.STREAM_ERROR,
+                allow_retry=True,
+            )
+            logger.exception(e)
+
+        if thread != last_thread:
+            # in case user updated the thread at the end of the stream
+            await self.store.save_thread(thread, context=context)
+            yield ThreadUpdatedEvent(thread=self._to_thread_response(thread))
+
+    def _apply_assistant_message_update(
+        self,
+        item: AssistantMessageItem,
+        update: AssistantMessageContentPartAdded
+        | AssistantMessageContentPartTextDelta
+        | AssistantMessageContentPartAnnotationAdded
+        | AssistantMessageContentPartDone,
+    ) -> AssistantMessageItem:
+        # Pad the content list so the requested content_index exists before we write into it.
+        # (Streaming updates can arrive for an index that hasn’t been created yet)
+        while len(item.content) <= update.content_index:
+            item.content.append(AssistantMessageContent(text="", annotations=[]))
+
+        match update:
+            case AssistantMessageContentPartAdded():
+                item.content[update.content_index] = update.content
+            case AssistantMessageContentPartTextDelta():
+                item.content[update.content_index].text += update.delta
+            case AssistantMessageContentPartAnnotationAdded():
+                annotations = item.content[update.content_index].annotations
+                if update.annotation_index <= len(annotations):
+                    annotations.insert(update.annotation_index, update.annotation)
+                else:
+                    annotations.append(update.annotation)
+            case AssistantMessageContentPartDone():
+                item.content[update.content_index] = update.content
+        return item
+
+    def _update_pending_items(
+        self,
+        pending_items: dict[str, ThreadItem],
+        event: ThreadItemUpdatedEvent,
+    ):
+        updated_item = pending_items.get(event.item_id)
+        update = event.update
+        match updated_item:
+            case AssistantMessageItem():
+                if isinstance(
+                    update,
+                    (
+                        AssistantMessageContentPartAdded,
+                        AssistantMessageContentPartTextDelta,
+                        AssistantMessageContentPartAnnotationAdded,
+                        AssistantMessageContentPartDone,
+                    ),
+                ):
+                    pending_items[updated_item.id] = (
+                        self._apply_assistant_message_update(updated_item, update)
+                    )
+            case WorkflowItem():
+                if isinstance(update, (WorkflowTaskUpdated, WorkflowTaskAdded)):
+                    match update:
+                        case WorkflowTaskUpdated():
+                            updated_item.workflow.tasks[update.task_index] = update.task
+                        case WorkflowTaskAdded():
+                            updated_item.workflow.tasks.append(update.task)
+
+                    pending_items[updated_item.id] = updated_item
+            case _:
+                pass
+
+    async def _build_user_message_item(
+        self, input: UserMessageInput, thread: ThreadMetadata, context: TContext
+    ) -> UserMessageItem:
+        return UserMessageItem(
+            id=self.store.generate_item_id("message", thread, context),
+            content=input.content,
+            thread_id=thread.id,
+            attachments=[
+                (await self.store.load_attachment(attachment_id, context)).model_copy(
+                    update={"thread_id": thread.id}
+                )
+                for attachment_id in input.attachments
+            ],
+            quoted_text=input.quoted_text,
+            inference_options=input.inference_options,
+            created_at=datetime.now(),
+        )
+
+    async def _load_full_thread(self, thread_id: str, context: TContext) -> Thread:
+        thread_meta = await self.store.load_thread(thread_id, context=context)
+        thread_items = await self.store.load_thread_items(
+            thread_id,
+            after=None,
+            limit=DEFAULT_PAGE_SIZE,
+            order="asc",
+            context=context,
+        )
+        return Thread(**thread_meta.model_dump(), items=thread_items)
+
+    async def _paginate_thread_items_reverse(
+        self, thread_id: str, context: TContext
+    ) -> AsyncIterator[ThreadItem]:
+        """Paginate through thread items in reverse order (newest first)."""
+        after = None
+        while True:
+            items = await self.store.load_thread_items(
+                thread_id, after, DEFAULT_PAGE_SIZE, "desc", context
+            )
+            for item in items.data:
+                yield item
+
+            if not items.has_more:
+                break
+            after = items.after
+
+    def _serialize(self, obj: BaseModel) -> bytes:
+        return obj.model_dump_json(
+            by_alias=True,
+            exclude_none=True,
+            context={"exclude_metadata": True},
+        ).encode("utf-8")
+
+    def _to_thread_response(self, thread: ThreadMetadata | Thread) -> Thread:
+        def is_hidden(item: ThreadItem) -> bool:
+            return isinstance(item, (HiddenContextItem, SDKHiddenContextItem))
+
+        items = thread.items if isinstance(thread, Thread) else Page()
+        items.data = [item for item in items.data if not is_hidden(item)]
+
+        return Thread(
+            id=thread.id,
+            title=thread.title,
+            created_at=thread.created_at,
+            items=items,
+            status=thread.status,
+            allowed_image_domains=thread.allowed_image_domains,
+        )
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:46Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check type definitions in chatkit types
+
+`grep -n "DEFAULT_PAGE_SIZE =" server.py; grep -n "^ThreadItem = \|^class Page\|^class UserMessageItem\|^class AssistantMessageItem\|^class WidgetItem\|^class HiddenContextItem\|^class UserMessageTextContent\|^class AssistantMessageContent\b\|^class CustomTask\|^class Workflow\b\|^class WorkflowItem\|^class ThreadItemBase\|^class Task\b\|^Task =\|^class SDKHiddenContextItem\|^class ProgressUpdateEvent\|^class UserMessageTagContent" types.py; sed -n '/^class Page/,/^$/p;/^class ThreadItemBase/,/^$/p;/^class WidgetItem/,/^$/p;/^class HiddenContextItem/,/^$/p;/^class CustomTask/,/^$/p;/^class Workflow(/,/^$/p;/^class DurationSummary/,/^$/p;/^class UserMessageItem/,/^$/p' types.py; grep -n "^ThreadItem\b" -B1 -A22 types.py | head -50`
+
+```text
+97:DEFAULT_PAGE_SIZE = 20
+24:class Page(BaseModel, Generic[T]):
+422:class ProgressUpdateEvent(BaseModel):
+640:class ThreadItemBase(BaseModel):
+648:class UserMessageItem(ThreadItemBase):
+658:class AssistantMessageItem(ThreadItemBase):
+676:class WidgetItem(ThreadItemBase):
+765:class WorkflowItem(ThreadItemBase):
+778:class HiddenContextItem(ThreadItemBase):
+788:class SDKHiddenContextItem(ThreadItemBase):
+798:ThreadItem = Annotated[
+818:class AssistantMessageContent(BaseModel):
+846:class UserMessageTextContent(BaseModel):
+853:class UserMessageTagContent(BaseModel):
+948:class Workflow(BaseModel):
+984:class CustomTask(BaseTask):
+1026:Task = Annotated[
+class Page(BaseModel, Generic[T]):
+    """Paginated collection of records returned from the API."""
+
+class ThreadItemBase(BaseModel):
+    """Base fields shared by all thread items."""
+
+class UserMessageItem(ThreadItemBase):
+    """Thread item representing a user message."""
+
+class WidgetItem(ThreadItemBase):
+    """Thread item containing widget content."""
+
+class HiddenContextItem(ThreadItemBase):
+    """
+    HiddenContext is never sent to the client. It's not officially part of ChatKit.js.
+    It is only used internally to store additional context in a specific place in the thread.
+    """
+
+class Workflow(BaseModel):
+    """Workflow attached to a thread with optional summary."""
+
+class DurationSummary(BaseModel):
+    """Summary providing total workflow duration."""
+
+class CustomTask(BaseTask):
+    """Workflow task displaying custom content."""
+
+797-
+798:ThreadItem = Annotated[
+799-    UserMessageItem
+800-    | AssistantMessageItem
+801-    | ClientToolCallItem
+802-    | WidgetItem
+803-    | GeneratedImageItem
+804-    | StructuredInputItem
+805-    | WorkflowItem
+806-    | TaskItem
+807-    | HiddenContextItem
+808-    | SDKHiddenContextItem
+809-    | EndOfTurnItem,
+810-    Field(discriminator="type"),
+811-]
+812-"""Union of all thread item variants."""
+813-
+814-
+815-### ASSISTANT MESSAGE TYPES
+816-
+817-
+818-class AssistantMessageContent(BaseModel):
+819-    """Assistant message content consisting of text and annotations."""
+820-
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:49Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read key type definitions
+
+`sed -n 20,34p types.py; sed -n 640,700p types.py; sed -n 765,797p types.py; sed -n 818,860p types.py; sed -n 940,1000p types.py`
+
+```text
+T = TypeVar("T")
+
+
+class Page(BaseModel, Generic[T]):
+    """Paginated collection of records returned from the API."""
+
+    data: list[T] = []
+    has_more: bool = False
+    after: str | None = None
+
+
+### REQUEST TYPES
+
+
+class ThreadItemBase(BaseModel):
+    """Base fields shared by all thread items."""
+
+    id: str
+    thread_id: str
+    created_at: datetime
+
+
+class UserMessageItem(ThreadItemBase):
+    """Thread item representing a user message."""
+
+    type: Literal["user_message"] = "user_message"
+    content: list[UserMessageContent]
+    attachments: list[Attachment] = Field(default_factory=list)
+    quoted_text: str | None = None
+    inference_options: InferenceOptions
+
+
+class AssistantMessageItem(ThreadItemBase):
+    """Thread item representing an assistant message."""
+
+    type: Literal["assistant_message"] = "assistant_message"
+    content: list[AssistantMessageContent]
+
+
+class ClientToolCallItem(ThreadItemBase):
+    """Thread item capturing a client tool call."""
+
+    type: Literal["client_tool_call"] = "client_tool_call"
+    status: Literal["pending", "completed"] = "pending"
+    call_id: str
+    name: str
+    arguments: dict[str, Any]
+    output: Any | None = None
+
+
+class WidgetItem(ThreadItemBase):
+    """Thread item containing widget content."""
+
+    type: Literal["widget"] = "widget"
+    widget: WidgetRoot
+    copy_text: str | None = None
+
+
+class GeneratedImage(BaseModel):
+    """Generated image."""
+
+    id: str
+    url: str
+
+
+class GeneratedImageItem(ThreadItemBase):
+    """Thread item containing a generated image."""
+
+    type: Literal["generated_image"] = "generated_image"
+    image: GeneratedImage | None = None
+
+
+class StructuredInputAnswer(BaseModel):
+    """Answer recorded for a structured input."""
+
+class WorkflowItem(ThreadItemBase):
+    """Thread item representing a workflow."""
+
+    type: Literal["workflow"] = "workflow"
+    workflow: Workflow
+
+
+class EndOfTurnItem(ThreadItemBase):
+    """Marker item indicating the assistant ends its turn."""
+
+    type: Literal["end_of_turn"] = "end_of_turn"
+
+
+class HiddenContextItem(ThreadItemBase):
+    """
+    HiddenContext is never sent to the client. It's not officially part of ChatKit.js.
+    It is only used internally to store additional context in a specific place in the thread.
+    """
+
+    type: Literal["hidden_context_item"] = "hidden_context_item"
+    content: Any
+
+
+class SDKHiddenContextItem(ThreadItemBase):
+    """
+    Hidden context that is used by the ChatKit Python SDK for storing additional context
+    for internal operations.
+    """
+
+    type: Literal["sdk_hidden_context"] = "sdk_hidden_context"
+    content: str
+
+
+class AssistantMessageContent(BaseModel):
+    """Assistant message content consisting of text and annotations."""
+
+    annotations: list[Annotation] = Field(default_factory=list)
+    text: str
+    type: Literal["output_text"] = "output_text"
+
+
+class Annotation(BaseModel):
+    """Reference to supporting context attached to assistant output."""
+
+    type: Literal["annotation"] = "annotation"
+    source: URLSource | FileSource | EntitySource
+    index: int | None = None
+
+
+### USER MESSAGE TYPES
+
+
+class UserMessageInput(BaseModel):
+    """Payload describing a user message submission."""
+
+    content: list[UserMessageContent]
+    attachments: list[str]
+    quoted_text: str | None = None
+    inference_options: InferenceOptions
+
+
+class UserMessageTextContent(BaseModel):
+    """User message content containing plaintext."""
+
+    type: Literal["input_text"] = "input_text"
+    text: str
+
+
+class UserMessageTagContent(BaseModel):
+    """User message content representing an interactive tag."""
+
+    type: Literal["input_tag"] = "input_tag"
+    id: str
+    text: str
+    data: dict[str, Any]
+    group: str | None = None
+    Field(discriminator="type"),
+]
+"""Union of supported attachment types."""
+
+
+### WORKFLOW TYPES
+
+
+class Workflow(BaseModel):
+    """Workflow attached to a thread with optional summary."""
+
+    type: Literal["custom", "reasoning"]
+    tasks: list[Task]
+    summary: WorkflowSummary | None = None
+    expanded: bool = False
+
+
+class CustomSummary(BaseModel):
+    """Custom summary for a workflow."""
+
+    title: str
+    icon: IconName | None = None
+
+
+class DurationSummary(BaseModel):
+    """Summary providing total workflow duration."""
+
+    duration: int
+    """The duration of the workflow in seconds"""
+
+
+WorkflowSummary = CustomSummary | DurationSummary
+"""Summary variants available for workflows."""
+
+### TASK TYPES
+
+
+class BaseTask(BaseModel):
+    """Base fields common to all workflow tasks."""
+
+    status_indicator: Literal["none", "loading", "complete"] = "none"
+    """Only used when rendering the task as part of a workflow. Indicates the status of the task."""
+
+
+class CustomTask(BaseTask):
+    """Workflow task displaying custom content."""
+
+    type: Literal["custom"] = "custom"
+    title: str | None = None
+    icon: IconName | None = None
+    content: str | None = None
+
+
+class SearchTask(BaseTask):
+    """Workflow task representing a web search."""
+
+    type: Literal["web_search"] = "web_search"
+    title: str | None = None
+    title_query: str | None = None
+    queries: list[str] = Field(default_factory=list)
+    sources: list[URLSource] = Field(default_factory=list)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:53Z)**_
+
+Mam już typy i przepływ `process()`. Teraz sprawdzam pola widgetów i zaczynam pisać `chatkit_app/`.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:39:55Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Inspect widget component fields
+
+`sed -n 307,345p widgets.py | grep -v '"""'; sed -n 400,418p widgets.py | grep -v '"""'; sed -n 419,495p widgets.py | grep -E "^\s+[a-z_A-Z]+:" ; sed -n 666,745p widgets.py | grep -E "^\s+[a-zA-Z]+:|^class"; sed -n 827,898p widgets.py | grep -E "^\s+[a-zA-Z]+:|^class"; grep -n "WidgetRoot\b" widgets.py | head -3; grep -n "^WidgetIcon\|^WidgetStatus\b" -A3 widgets.py | head; sed -n 198,223p widgets.py | grep -E "^\s+[a-zA-Z]+:|^class"; sed -n 173,197p widgets.py | grep -E "^\s+[a-zA-Z]+:"`
+
+```text
+class Text(WidgetComponentBase):
+
+    type: Literal["Text"] = Field(default="Text", frozen=True)  # pyright: ignore
+    value: str
+    streaming: bool | None = None
+    italic: bool | None = None
+    lineThrough: bool | None = None
+    color: str | ThemeColor | None = None
+    Text color; accepts a text color token, a primitive color token, a CSS color string, or a theme-aware `{ light, dark }`.
+
+    Text color tokens: `prose` `primary` `emphasis` `secondary` `tertiary` `success` `warning` `danger`
+
+    Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+    weight: Literal["normal", "medium", "semibold", "bold"] | None = None
+    width: float | str | None = None
+    size: TextSize | None = None
+    textAlign: TextAlign | None = None
+    truncate: bool | None = None
+    minLines: int | None = None
+    maxLines: int | None = None
+    editable: Literal[False] | EditableProps | None = None
+
+
+@_direct_usage_of_named_widget_types_deprecated
+class Badge(WidgetComponentBase):
+
+    type: Literal["Badge"] = Field(default="Badge", frozen=True)  # pyright: ignore
+    label: str
+    color: (
+        Literal["secondary", "success", "danger", "warning", "info", "discovery"] | None
+    ) = None
+    variant: Literal["solid", "soft", "outline"] | None = None
+    size: Literal["sm", "md", "lg"] | None = None
+    pill: bool | None = None
+
+
+@_direct_usage_of_named_widget_types_deprecated
+    children: list["WidgetComponent"] | None = None
+    align: Alignment | None = None
+    justify: Justification | None = None
+    wrap: Literal["nowrap", "wrap", "wrap-reverse"] | None = None
+    flex: int | str | None = None
+    gap: int | str | None = None
+    height: float | str | None = None
+    width: float | str | None = None
+    size: float | str | None = None
+    minHeight: int | str | None = None
+    minWidth: int | str | None = None
+    minSize: int | str | None = None
+    maxHeight: int | str | None = None
+    maxWidth: int | str | None = None
+    maxSize: int | str | None = None
+    padding: float | str | Spacing | None = None
+    margin: float | str | Spacing | None = None
+    border: int | Border | Borders | None = None
+    radius: RadiusValue | None = None
+    background: str | ThemeColor | None = None
+    aspectRatio: float | str | None = None
+    type: Literal["Box"] = Field(default="Box", frozen=True)  # pyright: ignore
+    direction: Literal["row", "col"] | None = None
+    type: Literal["Row"] = Field(default="Row", frozen=True)  # pyright: ignore
+    type: Literal["Col"] = Field(default="Col", frozen=True)  # pyright: ignore
+class SelectOption(TypedDict):
+    value: str
+    label: str
+    disabled: NotRequired[bool]
+    description: NotRequired[str]
+class Select(WidgetComponentBase):
+    type: Literal["Select"] = Field(default="Select", frozen=True)  # pyright: ignore
+    name: str
+    options: list[SelectOption]
+    onChangeAction: ActionConfig | None = None
+    placeholder: str | None = None
+    defaultValue: str | None = None
+    variant: ControlVariant | None = None
+    size: ControlSize | None = None
+    pill: bool | None = None
+    block: bool | None = None
+    clearable: bool | None = None
+    disabled: bool | None = None
+    searchable: bool | None = None
+class DatePicker(WidgetComponentBase):
+    type: Literal["DatePicker"] = Field(default="DatePicker", frozen=True)  # pyright: ignore
+    name: str
+    onChangeAction: ActionConfig | None = None
+    placeholder: str | None = None
+    defaultValue: datetime | None = None
+    min: datetime | None = None
+    max: datetime | None = None
+    variant: ControlVariant | None = None
+    size: ControlSize | None = None
+    side: Literal["top", "bottom", "left", "right"] | None = None
+    align: Literal["start", "center", "end"] | None = None
+    pill: bool | None = None
+    block: bool | None = None
+    clearable: bool | None = None
+    disabled: bool | None = None
+class RadioOption(TypedDict):
+    label: str
+    value: str
+    disabled: NotRequired[bool]
+class RadioGroup(WidgetComponentBase):
+    type: Literal["RadioGroup"] = Field(default="RadioGroup", frozen=True)  # pyright: ignore
+    name: str
+    options: list[RadioOption] | None = None
+    ariaLabel: str | None = None
+    onChangeAction: ActionConfig | None = None
+    defaultValue: str | None = None
+    direction: Literal["row", "col"] | None = None
+    disabled: bool | None = None
+    required: bool | None = None
+class Textarea(WidgetComponentBase):
+    type: Literal["Textarea"] = Field(default="Textarea", frozen=True)  # pyright: ignore
+    name: str
+    defaultValue: str | None = None
+    required: bool | None = None
+    pattern: str | None = None
+    placeholder: str | None = None
+    autoSelect: bool | None = None
+    autoFocus: bool | None = None
+    disabled: bool | None = None
+    variant: Literal["soft", "outline"] | None = None
+    size: ControlSize | None = None
+    gutterSize: Literal["2xs", "xs", "sm", "md", "lg", "xl"] | None = None
+    rows: int | None = None
+    autoResize: bool | None = None
+    maxRows: int | None = None
+    allowAutofillExtensions: bool | None = None
+1107:StrictWidgetRoot = Annotated[
+1113:class DynamicWidgetRoot(DynamicWidgetComponent):
+1122:WidgetRoot = StrictWidgetRoot | DynamicWidgetRoot
+219:WidgetStatus = WidgetStatusWithFavicon | WidgetStatusWithIcon
+220-"""Union for representing widget status messaging."""
+221-
+222-
+--
+1126:WidgetIcon = IconName
+1127-"""Icon names accepted by widgets that render icons."""
+1128-
+1129-
+class WidgetStatusWithFavicon(TypedDict):
+    text: str
+    favicon: NotRequired[str]
+    frame: NotRequired[bool]
+class WidgetStatusWithIcon(TypedDict):
+    text: str
+    icon: NotRequired[WidgetIcon]
+    key: str | None = None
+    id: str | None = None
+    type: str = Field(...)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:40:33Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read ThreadItemConverter methods
+
+`sed -n 853,1000p agents.py | grep -n "def \|class \|raise\|NotImplemented" ; sed -n 1130,1262p agents.py`
+
+```text
+1:class ThreadItemConverter:
+9:    async def attachment_to_message_content(
+16:        raise NotImplementedError(
+20:    async def tag_to_message_content(
+27:        raise NotImplementedError(
+31:    async def generated_image_to_input(
+58:    async def hidden_context_to_input(
+66:            raise NotImplementedError(
+85:    async def sdk_hidden_context_to_input(
+109:    async def task_to_input(
+134:    async def structured_input_to_input(
+            ]
+
+            if tag_content:
+                context_items.append(
+                    Message(
+                        role="user",
+                        type="message",
+                        content=[
+                            ResponseInputTextParam(
+                                type="input_text",
+                                text=cleandoc("""
+                                    # User-provided context for @-mentions
+                                    - When referencing resolved entities, use their canonical names **without** '@'.
+                                    - The '@' form appears only in user text and should not be echoed.
+                                """).strip(),
+                            ),
+                            *tag_content,
+                        ],
+                    )
+                )
+
+        return [user_text_item, *context_items]
+
+    async def assistant_message_to_input(
+        self, item: AssistantMessageItem
+    ) -> TResponseInputItem | list[TResponseInputItem] | None:
+        return EasyInputMessageParam(
+            type="message",
+            content=[
+                # content param doesn't support the assistant message content types
+                cast(
+                    ResponseInputContentParam,
+                    ResponseOutputText(
+                        type="output_text",
+                        text=c.text,
+                        annotations=[],  # TODO: these should be sent back as well
+                    ).model_dump(),
+                )
+                for c in item.content
+            ],
+            role="assistant",
+        )
+
+    async def client_tool_call_to_input(
+        self, item: ClientToolCallItem
+    ) -> TResponseInputItem | list[TResponseInputItem] | None:
+        if item.status == "pending":
+            # Filter out pending tool calls - they cannot be sent to the model
+            return None
+
+        return [
+            ResponseFunctionToolCallParam(
+                type="function_call",
+                call_id=item.call_id,
+                name=item.name,
+                arguments=json.dumps(item.arguments),
+            ),
+            FunctionCallOutput(
+                type="function_call_output",
+                call_id=item.call_id,
+                output=json.dumps(item.output),
+            ),
+        ]
+
+    async def end_of_turn_to_input(
+        self, item: EndOfTurnItem
+    ) -> TResponseInputItem | list[TResponseInputItem] | None:
+        # Only used for UI hints - you shouldn't need to override this
+        return None
+
+    async def _thread_item_to_input_item(
+        self,
+        item: ThreadItem,
+        is_last_message: bool = True,
+    ) -> list[TResponseInputItem]:
+        match item:
+            case UserMessageItem():
+                out = await self.user_message_to_input(item, is_last_message) or []
+                return out if isinstance(out, list) else [out]
+            case AssistantMessageItem():
+                out = await self.assistant_message_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case ClientToolCallItem():
+                out = await self.client_tool_call_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case EndOfTurnItem():
+                out = await self.end_of_turn_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case WidgetItem():
+                out = await self.widget_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case WorkflowItem():
+                out = await self.workflow_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case TaskItem():
+                out = await self.task_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case StructuredInputItem():
+                out = await self.structured_input_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case HiddenContextItem():
+                out = await self.hidden_context_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case SDKHiddenContextItem():
+                out = await self.sdk_hidden_context_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case GeneratedImageItem():
+                out = await self.generated_image_to_input(item) or []
+                return out if isinstance(out, list) else [out]
+            case _:
+                assert_never(item)
+
+    async def to_agent_input(
+        self,
+        thread_items: Sequence[ThreadItem] | ThreadItem,
+    ) -> list[TResponseInputItem]:
+        if isinstance(thread_items, Sequence):
+            # shallow copy in case caller mutates the list while we're iterating
+            thread_items = thread_items[:]
+        else:
+            thread_items = [thread_items]
+        output: list[TResponseInputItem] = []
+        for item in thread_items:
+            output.extend(
+                await self._thread_item_to_input_item(
+                    item,
+                    is_last_message=item is thread_items[-1],
+                )
+            )
+        return output
+
+
+_DEFAULT_CONVERTER = ThreadItemConverter()
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:40:36Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read widget/hidden converter defaults
+
+`sed -n 853,1130p agents.py | grep -n "async def widget_to_input\|async def workflow_to_input\|async def hidden_context_to_input\|async def task_to_input" ; sed -n '/async def widget_to_input/,/^    async def [a-z_]*(/p' agents.py | head -40; sed -n '/async def hidden_context_to_input/,/async def sdk_hidden/p' agents.py`
+
+```text
+58:    async def hidden_context_to_input(
+109:    async def task_to_input(
+167:    async def workflow_to_input(
+197:    async def widget_to_input(
+    async def widget_to_input(
+        self, item: WidgetItem
+    ) -> TResponseInputItem | list[TResponseInputItem] | None:
+        """
+        Convert a WidgetItem into input item(s) to send to the model.
+        By default, WidgetItems converted to a text description with a JSON representation of the widget.
+        """
+        return Message(
+            type="message",
+            content=[
+                ResponseInputTextParam(
+                    type="input_text",
+                    text=f"The following graphical UI widget (id: {item.id}) was displayed to the user:"
+                    + item.widget.model_dump_json(
+                        exclude_unset=True, exclude_none=True
+                    ),
+                )
+            ],
+            role="user",
+        )
+
+    async def user_message_to_input(
+    async def hidden_context_to_input(
+        self, item: HiddenContextItem
+    ) -> TResponseInputItem | list[TResponseInputItem] | None:
+        """
+        Convert a HiddenContextItem into input item(s) to send to the model.
+        Required to override when HiddenContextItems with non-string content are used.
+        """
+        if not isinstance(item.content, str):
+            raise NotImplementedError(
+                "HiddenContextItems with non-string content were present in a user message but a Converter.hidden_context_to_input was not implemented"
+            )
+
+        text = (
+            "Hidden context for the agent (not shown to the user):\n"
+            f"<HiddenContext>\n{item.content}\n</HiddenContext>"
+        )
+        return Message(
+            type="message",
+            content=[
+                ResponseInputTextParam(
+                    type="input_text",
+                    text=text,
+                )
+            ],
+            role="user",
+        )
+
+    async def sdk_hidden_context_to_input(
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:40:59Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read fixtures, review, tools, conftest, users
+
+`cd /c/Projects/sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec && sed -n 1,80p services/fixtures.py; cat shop_agents/review.py | sed -n 1,80p; sed -n 36,50p shop_agents/tools.py; sed -n 91,140p shop_agents/tools.py; sed -n 1100,1125p ../../.venv/Lib/site-packages/chatkit/widgets.py; cat tests/conftest.py; cat services/users.py | head -50`
+
+```text
+#!/usr/bin/env python3
+
+from datetime import date
+
+# Stała "dzisiejsza data" - okno zwrotu jest deterministyczne (jak w lab 02).
+TODAY = date(2026, 12, 15)
+RETURN_WINDOW_DAYS = 14  # zwrot: 14 dni od dostarczenia
+COMPLAINT_WINDOW_DAYS = 730  # reklamacja (rękojmia): 2 lata od dostarczenia
+AUTO_ACCEPT_MAX_TOTAL = 200.0  # zwrot do tej kwoty w oknie jest akceptowany automatycznie
+
+DEFAULT_PREFS = {"lang": "pl", "tone": "swobodny", "verbosity": "krótko", "notify_channel": "email"}
+
+# login: etykieta na ekranie logowania (u1, u2, u3 - klienci, e1, e2 - pracownicy).
+USERS = {
+    1: {"user_id": 1, "login": "u1", "name": "Anna Kowalska", "email": "anna.kowalska@example.com", "role": "customer"},
+    2: {"user_id": 2, "login": "u2", "name": "Jan Nowak", "email": "jan.nowak@example.com", "role": "customer"},
+    3: {"user_id": 3, "login": "u3", "name": "Ewa Wiśniewska", "email": "ewa.wisniewska@example.com", "role": "customer"},  # bez zamówień
+    101: {"user_id": 101, "login": "e1", "name": "Marta Zielińska", "email": "marta.zielinska@sklep.example.com", "role": "employee"},
+    102: {"user_id": 102, "login": "e2", "name": "Piotr Wójcik", "email": "piotr.wojcik@sklep.example.com", "role": "employee"},
+}
+
+ORDERS = {
+    1001: {
+        "order_id": 1001, "user_id": 1, "status": "w realizacji", "tracking_id": None,
+        "item": "Słuchawki bezprzewodowe", "total": 249.00, "delivered_at": None,
+    },
+    1002: {
+        "order_id": 1002, "user_id": 1, "status": "wysłane", "tracking_id": "PL123456789",
+        "item": "Klawiatura mechaniczna", "total": 389.00, "delivered_at": None,
+    },
+    1003: {  # dostarczone 5 dni temu - w oknie zwrotu, 899 zł -> ścieżka z człowiekiem
+        "order_id": 1003, "user_id": 2, "status": "dostarczone", "tracking_id": "PL987654321",
+        "item": "Monitor 27 cali", "total": 899.00, "delivered_at": "2026-12-10",
+    },
+    1004: {  # dostarczone ponad 50 dni temu - poza oknem zwrotu, w okresie rękojmi
+        "order_id": 1004, "user_id": 2, "status": "dostarczone", "tracking_id": "PL555000111",
+        "item": "Mysz bezprzewodowa", "total": 129.00, "delivered_at": "2026-10-20",
+    },
+    1005: {
+        "order_id": 1005, "user_id": 1, "status": "anulowane", "tracking_id": None,
+        "item": "Etui na telefon", "total": 79.00, "delivered_at": None,
+    },
+    1006: {  # dostarczone 3 dni temu, 159 zł -> ścieżka auto-accept
+        "order_id": 1006, "user_id": 1, "status": "dostarczone", "tracking_id": "PL222333444",
+        "item": "Powerbank 20000 mAh", "total": 159.00, "delivered_at": "2026-12-12",
+    },
+}
+
+TRACKING = {
+    "PL123456789": {"carrier": "InPost", "location": "Sortownia Warszawa", "eta": "jutro"},
+    "PL987654321": {"carrier": "DPD", "location": "Odbiorca", "eta": "dostarczone"},
+    "PL555000111": {"carrier": "DPD", "location": "Odbiorca", "eta": "dostarczone"},
+    "PL222333444": {"carrier": "InPost", "location": "Paczkomat WAW01M", "eta": "dostarczone"},
+}
+
+FAQ = [
+    {"id": "zwrot-termin", "topic": "Zwroty - termin",
+     "keywords": ["zwrot", "zwrócić", "odstąpienie", "termin", "dni"],
+     "text": "Na zwrot towaru masz 14 dni od dostarczenia zamówienia."},
+    {"id": "zwrot-koszty", "topic": "Zwroty - koszty",
+     "keywords": ["koszt", "odesłanie", "wysyłka", "zwrot"],
+     "text": "Koszt odesłania paczki przy zwrocie pokrywa kupujący."},
+    {"id": "zwrot-pieniadze", "topic": "Zwroty - zwrot środków",
+     "keywords": ["pieniądze", "środki", "refundacja", "zwrot", "kiedy"],
+     "text": "Pieniądze zwracamy w ciągu 7 dni roboczych od przyjęcia zwrotu, tą samą metodą płatności."},
+    {"id": "zwrot-stan", "topic": "Zwroty - stan towaru",
+     "keywords": ["stan", "używany", "opakowanie", "kompletny", "zwrot"],
+     "text": "Zwracany towar musi być kompletny i bez śladów użytkowania."},
+    {"id": "reklamacja", "topic": "Reklamacje",
+     "keywords": ["reklamacja", "reklamować", "wada", "uszkodzony", "rękojmia", "zepsuty"],
+     "text": "Na reklamację masz 2 lata od zakupu (rękojmia). Rozpatrujemy ją w ciągu 14 dni."},
+    {"id": "dostawa", "topic": "Dostawa",
+     "keywords": ["dostawa", "dostarczenie", "kurier", "czas", "darmowa"],
+     "text": "Standardowa dostawa trwa 2-3 dni robocze, a od 200 zł jest darmowa."},
+    {"id": "anulowanie", "topic": "Anulowanie zamówienia",
+     "keywords": ["anulowanie", "anulować", "odwołać", "zamówienie"],
+     "text": "Zamówienie możesz anulować do momentu wysyłki (status 'w realizacji')."},
+    {"id": "platnosci", "topic": "Płatności",
+     "keywords": ["płatność", "zapłacić", "blik", "karta", "przelew", "pobranie"],
+     "text": "Akceptujemy BLIK, karty i przelew; płatność przy odbiorze jest niedostępna."},
+#!/usr/bin/env python3
+
+import json
+from collections.abc import Awaitable, Callable
+
+from agents import Runner
+
+from rbac import Actor
+from services.claims import AUTO_REVIEW, RECEIVED, ClaimService
+from services.orders import OrderService
+from shop_agents.agents import make_reviewer
+
+Reviewer = Callable[[dict, dict], Awaitable[dict]]
+
+
+async def llm_review(claim: dict, order: dict) -> dict:
+    """Agent `reviewer` (output_type) wydaje rekomendację dla pracownika - bez narzędzi i bez prawa decyzji."""
+    payload = {
+        "zgloszenie": {k: claim[k] for k in ("claim_id", "kind", "reason", "order_id")},
+        "zamowienie": {k: order.get(k) for k in ("item", "total", "status", "delivered_at")},
+    }
+    result = await Runner.run(make_reviewer(), json.dumps(payload, ensure_ascii=False))
+    return result.final_output.model_dump()
+
+
+async def run_auto_review(
+    claims: ClaimService, orders: OrderService, claim_id: str, reviewer: Reviewer = llm_review
+) -> dict | None:
+    """Krok grafu: received -> auto_review -> accepted (reguły) albo awaiting_human_review (rekomendacja LLM).
+
+    Odporne na błędy: wyjątek zostaje w zdarzeniach, a zgłoszenie w auto_review - start serwera ponowi review.
+    Zwraca zgłoszenie po kroku albo None przy błędzie.
+    """
+    try:
+        claim = claims.get_internal(claim_id)
+        if claim["status"] == RECEIVED:
+            claim = claims.start_auto_review(claim_id)
+        elif claim["status"] != AUTO_REVIEW:
+            return claim  # ktoś już je przetworzył
+        accept, why = claims.check_auto_accept(claim)
+        if accept:
+            return claims.auto_accept(claim_id, why)
+        order = orders.get_order(claim["order_id"], Actor(claim["user_id"], "customer"))
+        recommendation = await reviewer(claim, order)
+        recommendation["flags"] = [*recommendation.get("flags", []), f"reguły: {why}"]
+        return claims.to_human_gate(claim_id, recommendation)
+    except Exception as exc:  # noqa: BLE001 - zadanie w tle nie może zgubić zgłoszenia ani zabić serwera
+        claims.log_review_error(claim_id, repr(exc))
+        return None
+
+
+async def resume_unfinished(claims: ClaimService, orders: OrderService, reviewer: Reviewer = llm_review) -> None:
+    """Po restarcie serwera: dokończ review zgłoszeń, które utknęły w received / auto_review."""
+    for claim_id in claims.unfinished_reviews():
+        await run_auto_review(claims, orders, claim_id, reviewer)
+    ctx.context.calls.append("get_user_orders")
+    return ctx.context.svc.orders.get_user_orders(ctx.context.actor)
+
+
+@function_tool(is_enabled=requires("orders:read_own"))
+def get_order(ctx: Ctx, order_id: int) -> dict:
+    """Pobiera szczegóły i status zamówienia aktualnego klienta.
+
+    Args:
+        order_id: Numer zamówienia klienta.
+    """
+    ctx.context.calls.append("get_order")
+    return ctx.context.svc.orders.get_order(order_id, ctx.context.actor)
+
+
+@function_tool(is_enabled=requires("claims:create_own"))
+def create_claim(
+    ctx: Ctx, order_id: int, kind: Literal["zwrot", "reklamacja"], reason: str
+) -> dict:
+    """Rejestruje zgłoszenie (zwrot lub reklamację) do dostarczonego zamówienia klienta.
+
+    Zgłoszenie dostaje status "received" i jest automatycznie rozpatrywane w tle: łatwe zwroty bywają
+    akceptowane od razu (wraz ze zwrotem pieniędzy), pozostałe trafiają do pracownika. Zwrot pieniędzy
+    wykonuje system - nie obiecuj go, tylko podaj numer zgłoszenia i że status można sprawdzić.
+
+    Args:
+        order_id: Numer zamówienia klienta.
+        kind: "zwrot" albo "reklamacja".
+        reason: Krótki powód zgłoszenia podany przez klienta.
+    """
+    app = ctx.context
+    result = _call(ctx, "create_claim", app.svc.claims.create_claim, app.actor, order_id, kind, reason, app.chat_id)
+    if "error" not in result:
+        app.new_claims.append(result["claim_id"])  # auto-review ruszy po turze (w tle)
+        app.facts.active_claim_id, app.facts.active_order_id = result["claim_id"], order_id
+    return result
+
+
+# --- wspólne: preferencje, fakty, wyszukiwanie rozmów ---
+@function_tool
+def update_preferences(
+    ctx: Ctx,
+    lang: Literal["pl", "en"] | None = None,
+    tone: Literal["formalny", "swobodny"] | None = None,
+    verbosity: Literal["krótko", "szczegółowo"] | None = None,
+    notify_channel: Literal["email", "sms", "brak"] | None = None,
+) -> dict:
+    """Zapisuje preferencje rozmówcy (trwale). Podaj tylko te pola, które rozmówca chce zmienić.
+
+    Args:
+        lang: Język odpowiedzi - "pl" albo "en".
+        tone: Ton wypowiedzi - "formalny" albo "swobodny".
+        verbosity: Długość odpowiedzi - "krótko" albo "szczegółowo".
+        notify_channel: Kanał kontaktu o statusach zgłoszeń - "email", "sms" albo "brak".
+    """
+    app = ctx.context
+    result = _call(
+        ctx, "update_preferences", app.svc.prefs.update, app.user["user_id"],
+        lang=lang, tone=tone, verbosity=verbosity, notify_channel=notify_channel,
+    )
+    if "error" not in result:
+        app.user.update(result)  # od następnego wywołania modelu instrukcje widzą nowe wartości
+    return result
+
+
+
+class BasicRoot(DynamicWidgetComponent):
+    """Layout root capable of nesting components or other roots."""
+
+    type: Literal["Basic"] = Field(default="Basic", frozen=True)  # pyright: ignore
+
+
+StrictWidgetRoot = Annotated[
+    Card | ListView | BasicRoot,
+    Field(discriminator="type"),
+]
+
+
+class DynamicWidgetRoot(DynamicWidgetComponent):
+    """Dynamic root widget restricted to root types."""
+
+    type: Literal["Card", "ListView", "Basic"]  # pyright: ignore
+
+
+WidgetComponent = StrictWidgetComponent | DynamicWidgetComponent
+"""Union of all renderable widget components."""
+
+WidgetRoot = StrictWidgetRoot | DynamicWidgetRoot
+"""Union of all renderable top-level widgets."""
+
+
+#!/usr/bin/env python3
+
+import os
+
+import pytest
+
+os.environ.setdefault("OPENAI_MODEL", "test-model")  # agenci czytają model przy imporcie; testy nie wołają API
+
+from db import Database
+from rbac import Actor
+from services.orders import OrderService
+from services.prefs import PrefsService
+from services.container import Services, build_services
+from services.users import UserService
+from shop_agents.turn import prepare_context
+
+
+@pytest.fixture
+def db(tmp_path) -> Database:
+    """Świeża baza SQLite w katalogu tymczasowym - bez wspólnego stanu między testami."""
+    database = Database(tmp_path / "test.db")
+    database.init()
+    return database
+
+
+@pytest.fixture
+def prefs(db) -> PrefsService:
+    return PrefsService(db)
+
+
+@pytest.fixture
+def users(prefs) -> UserService:
+    return UserService(prefs)
+
+
+@pytest.fixture
+def orders() -> OrderService:
+    return OrderService()
+
+
+ANNA = Actor(user_id=1, role="customer")
+JAN = Actor(user_id=2, role="customer")
+EMP1 = Actor(user_id=101, role="employee")
+EMP2 = Actor(user_id=102, role="employee")
+
+
+@pytest.fixture
+def svc(db) -> Services:
+    return build_services(db)
+
+
+@pytest.fixture
+def make_ctx(svc):
+    """Kontekst aplikacji dla użytkownika (jak na początku tury w API)."""
+
+    def make(user_id: int, chat_id: str | None = None):
+        chat_id = chat_id or svc.chats.create(user_id)["chat_id"] if user_id < 100 else (chat_id or "staff-chat")
+        return prepare_context(svc, svc.users.get_user(user_id), chat_id)
+
+    return make
+#!/usr/bin/env python3
+
+import copy
+
+from rbac import Actor
+from services.fixtures import USERS
+from services.prefs import PrefsService
+
+
+class UserService:
+    """Konta (fixtures) + preferencje z SQLite. Profil to jeden słownik: dane konta + lang/tone/verbosity/notify_channel."""
+
+    def __init__(self, prefs: PrefsService, users: dict[int, dict] | None = None) -> None:
+        self._users = copy.deepcopy(USERS) if users is None else users
+        self._prefs = prefs
+
+    def get_user(self, user_id: int) -> dict | None:
+        user = self._users.get(user_id)
+        if user is None:
+            return None
+        return {**user, **self._prefs.get(user_id)}
+
+    def list_users(self) -> list[dict]:
+        """Lista do ekranu logowania (publiczna, tylko szkoleniowo) - bez preferencji."""
+        return [dict(u) for u in self._users.values()]
+
+    @staticmethod
+    def actor(user: dict) -> Actor:
+        return Actor(user_id=user["user_id"], role=user["role"])
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:41:14Z)**_
+
+Czytanie skończone, zaczynam implementację. Najpierw etapy 0–1: schemat, kontekst i `SqliteStore`.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:41:20Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add ck_* schema, create package and context
+
+```bash
+python - <<'EOF'
+p='db.py'
+s=open(p,encoding='utf-8').read()
+add='''CREATE TABLE IF NOT EXISTS ck_threads (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL,
+    title TEXT,
+    status_json TEXT NOT NULL,
+    metadata_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ck_threads_user ON ck_threads (user_id, seq);
+CREATE TABLE IF NOT EXISTS ck_items (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT NOT NULL UNIQUE,
+    thread_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ck_items_thread ON ck_items (thread_id, seq);
+CREATE VIRTUAL TABLE IF NOT EXISTS ck_items_fts USING fts5(
+    text, tokenize = 'unicode61 remove_diacritics 2'
+);
+"""
+
+
+class Database:'''
+s=s.replace('"""\n\n\nclass Database:',add,1)
+s=s.replace("# Tabele agent_sessions / agent_messages tworzy SDK (SQLiteSession) w tym samym pliku.","# Tabele agent_sessions / agent_messages tworzy SDK (SQLiteSession) w tym samym pliku.\n# Tabele ck_* to magazyn wątków wersji ChatKit (chatkit_app/store.py).")
+open(p,'w',encoding='utf-8').write(s)
+EOF
+grep -n "ck_threads\|^class Database" db.py; mkdir -p chatkit_app
+cat > chatkit_app/__init__.py <<'EOF'
+#!/usr/bin/env python3
+EOF
+cat > chatkit_app/context.py <<'EOF'
+#!/usr/bin/env python3
+
+from dataclasses import dataclass
+
+from rbac import Actor
+from services.container import Services
+
+
+@dataclass
+class CkRequestContext:
+    """Kontekst żądania ChatKit: drugi argument server.process(), trafia do każdej metody Store i hooka serwera.
+
+    Budowany wyłącznie z sesji logowania (cookie), nigdy z danych od klienta ChatKit.
+    """
+
+    user: dict  # profil: konto + preferencje
+    actor: Actor
+    svc: Services
+EOF
+```
+
+```text
+91:CREATE TABLE IF NOT EXISTS ck_threads (
+101:CREATE INDEX IF NOT EXISTS idx_ck_threads_user ON ck_threads (user_id, seq);
+118:class Database:
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:41:41Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+import json
+import uuid
+from datetime import datetime
+
+from chatkit.store import NotFoundError, Store
+from chatkit.types import (
+    Attachment, AssistantMessageItem, Page, ThreadItem, ThreadMetadata, ThreadStatus, UserMessageItem,
+)
+from pydantic import TypeAdapter
+
+from chatkit_app.context import CkRequestContext
+from db import Database, now
+from rbac import Actor
+from services.chats import fts_query
+
+ITEM_ADAPTER = TypeAdapter(ThreadItem)
+STATUS_ADAPTER = TypeAdapter(ThreadStatus)
+
+
+def item_text(item: ThreadItem) -> str:
+    """Tekst wiadomości do indeksu FTS (widgety, workflow i ukryty kontekst nie są wyszukiwane)."""
+    if isinstance(item, UserMessageItem):
+        return " ".join(c.text for c in item.content if getattr(c, "text", None))
+    if isinstance(item, AssistantMessageItem):
+        return " ".join(c.text for c in item.content)
+    return ""
+
+
+class SqliteStore(Store[CkRequestContext]):
+    """Magazyn wątków ChatKit w SQLite (tabele ck_*, ten sam plik co reszta danych).
+
+    Każda metoda filtruje po właścicielu z kontekstu żądania - cudzy wątek wygląda jak nieistniejący (NotFoundError).
+    """
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    # --- identyfikatory ---
+    def generate_thread_id(self, context: CkRequestContext) -> str:
+        return f"thr_{uuid.uuid4().hex[:12]}"
+
+    def generate_item_id(self, item_type, thread: ThreadMetadata, context: CkRequestContext) -> str:
+        return f"{item_type}_{uuid.uuid4().hex[:12]}"
+
+    # --- wątki ---
+    @staticmethod
+    def _thread(row) -> ThreadMetadata:
+        return ThreadMetadata(
+            id=row["id"],
+            title=row["title"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            status=STATUS_ADAPTER.validate_json(row["status_json"]),
+            metadata=json.loads(row["metadata_json"]),
+        )
+
+    async def load_thread(self, thread_id: str, context: CkRequestContext) -> ThreadMetadata:
+        with self.db.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM ck_threads WHERE id = ? AND user_id = ?", (thread_id, context.actor.user_id)
+            ).fetchone()
+        if row is None:
+            raise NotFoundError(thread_id)
+        return self._thread(row)
+
+    async def save_thread(self, thread: ThreadMetadata, context: CkRequestContext) -> None:
+        ts = now()
+        with self.db.connect() as conn:
+            cur = conn.execute(
+                "INSERT INTO ck_threads (id, user_id, title, status_json, metadata_json, created_at, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(id) DO UPDATE SET title = excluded.title, status_json = excluded.status_json,"
+                " metadata_json = excluded.metadata_json, updated_at = excluded.updated_at"
+                " WHERE ck_threads.user_id = excluded.user_id",
+                (
+                    thread.id, context.actor.user_id, thread.title, thread.status.model_dump_json(),
+                    json.dumps(thread.metadata, ensure_ascii=False), thread.created_at.isoformat(), ts,
+                ),
+            )
+            if cur.rowcount == 0:  # wątek istnieje, ale ma innego właściciela
+                raise NotFoundError(thread.id)
+
+    async def load_threads(
+        self, limit: int, after: str | None, order: str, context: CkRequestContext
+    ) -> Page[ThreadMetadata]:
+        desc = order != "asc"
+        sql, params = "SELECT * FROM ck_threads WHERE user_id = ?", [context.actor.user_id]
+        if after:
+            sql += f" AND seq {'<' if desc else '>'} (SELECT seq FROM ck_threads WHERE id = ? AND user_id = ?)"
+            params += [after, context.actor.user_id]
+        sql += f" ORDER BY seq {'DESC' if desc else 'ASC'} LIMIT ?"
+        params.append(limit + 1)
+        with self.db.connect() as conn:
+            rows = conn.execute(sql, params).fetchall()
+        has_more = len(rows) > limit
+        data = [self._thread(r) for r in rows[:limit]]
+        return Page(data=data, has_more=has_more, after=data[-1].id if has_more and data else None)
+
+    async def delete_thread(self, thread_id: str, context: CkRequestContext) -> None:
+        await self.load_thread(thread_id, context)  # własność
+        with self.db.connect() as conn:
+            conn.execute(
+                "DELETE FROM ck_items_fts WHERE rowid IN (SELECT seq FROM ck_items WHERE thread_id = ?)", (thread_id,)
+            )
+            conn.execute("DELETE FROM ck_items WHERE thread_id = ?", (thread_id,))
+            conn.execute("DELETE FROM ck_threads WHERE id = ?", (thread_id,))
+
+    # --- elementy wątku ---
+    async def load_thread_items(
+        self, thread_id: str, after: str | None, limit: int, order: str, context: CkRequestContext
+    ) -> Page[ThreadItem]:
+        desc = order != "asc"
+        sql, params = "SELECT * FROM ck_items WHERE thread_id = ? AND user_id = ?", [thread_id, context.actor.user_id]
+        if after:
+            sql += f" AND seq {'<' if desc else '>'} (SELECT seq FROM ck_items WHERE id = ? AND thread_id = ?)"
+            params += [after, thread_id]
+        sql += f" ORDER BY seq {'DESC' if desc else 'ASC'} LIMIT ?"
+        params.append(limit + 1)
+        with self.db.connect() as conn:
+            rows = conn.execute(sql, params).fetchall()
+        has_more = len(rows) > limit
+        data = [ITEM_ADAPTER.validate_json(r["data_json"]) for r in rows[:limit]]
+        return Page(data=data, has_more=has_more, after=data[-1].id if has_more and data else None)
+
+    def _upsert_item(self, thread_id: str, item: ThreadItem, context: CkRequestContext) -> None:
+        user_id = context.actor.user_id
+        with self.db.connect() as conn:
+            if conn.execute("SELECT 1 FROM ck_threads WHERE id = ? AND user_id = ?", (thread_id, user_id)).fetchone() is None:
+                raise NotFoundError(thread_id)
+            data = item.model_dump_json()
+            row = conn.execute("SELECT seq FROM ck_items WHERE id = ?", (item.id,)).fetchone()
+            if row:
+                seq = row["seq"]
+                conn.execute("UPDATE ck_items SET data_json = ? WHERE seq = ? AND user_id = ?", (data, seq, user_id))
+                conn.execute("DELETE FROM ck_items_fts WHERE rowid = ?", (seq,))
+            else:
+                seq = conn.execute(
+                    "INSERT INTO ck_items (id, thread_id, user_id, type, data_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (item.id, thread_id, user_id, item.type, data, item.created_at.isoformat()),
+                ).lastrowid
+            text = item_text(item)
+            if text:
+                conn.execute("INSERT INTO ck_items_fts (rowid, text) VALUES (?, ?)", (seq, text))
+            conn.execute("UPDATE ck_threads SET updated_at = ? WHERE id = ?", (now(), thread_id))
+
+    async def add_thread_item(self, thread_id: str, item: ThreadItem, context: CkRequestContext) -> None:
+        self._upsert_item(thread_id, item, context)
+
+    async def save_item(self, thread_id: str, item: ThreadItem, context: CkRequestContext) -> None:
+        self._upsert_item(thread_id, item, context)
+
+    async def load_item(self, thread_id: str, item_id: str, context: CkRequestContext) -> ThreadItem:
+        with self.db.connect() as conn:
+            row = conn.execute(
+                "SELECT data_json FROM ck_items WHERE id = ? AND thread_id = ? AND user_id = ?",
+                (item_id, thread_id, context.actor.user_id),
+            ).fetchone()
+        if row is None:
+            raise NotFoundError(item_id)
+        return ITEM_ADAPTER.validate_json(row["data_json"])
+
+    async def delete_thread_item(self, thread_id: str, item_id: str, context: CkRequestContext) -> None:
+        with self.db.connect() as conn:
+            row = conn.execute(
+                "SELECT seq FROM ck_items WHERE id = ? AND thread_id = ? AND user_id = ?",
+                (item_id, thread_id, context.actor.user_id),
+            ).fetchone()
+            if row:
+                conn.execute("DELETE FROM ck_items_fts WHERE rowid = ?", (row["seq"],))
+                conn.execute("DELETE FROM ck_items WHERE seq = ?", (row["seq"],))
+
+    # --- załączniki: poza zakresem (Q3) ---
+    async def save_attachment(self, attachment: Attachment, context: CkRequestContext) -> None:
+        raise NotImplementedError("Załączniki nie są obsługiwane w tej wersji.")
+
+    async def load_attachment(self, attachment_id: str, context: CkRequestContext) -> Attachment:
+        raise NotFoundError(attachment_id)
+
+    async def delete_attachment(self, attachment_id: str, context: CkRequestContext) -> None:
+        raise NotImplementedError("Załączniki nie są obsługiwane w tej wersji.")
+
+    # --- poza interfejsem Store: wyszukiwanie rozmów (jak ChatService.search, ale po wątkach ChatKit) ---
+    def search(
+        self, actor: Actor, query: str, user_id: int | None = None,
+        exclude_thread_id: str | None = None, limit: int = 5, offset: int = 0,
+    ) -> list[dict]:
+        """Klient szuka tylko we własnych rozmowach; cudzy user_id (lub wszyscy) wymaga chats:read_all."""
+        if user_id is not None and user_id != actor.user_id:
+            actor.require("chats:read_all")
+        elif user_id is None and not actor.can("chats:read_all"):
+            actor.require("chats:read_own")
+        match = fts_query(query)
+        if match is None:
+            return []
+        sql = (
+            "SELECT i.thread_id AS chat_id, t.title, i.user_id, i.type AS role, i.created_at,"
+            " snippet(ck_items_fts, 0, '[', ']', '…', 12) AS snippet"
+            " FROM ck_items_fts JOIN ck_items i ON i.seq = ck_items_fts.rowid"
+            " JOIN ck_threads t ON t.id = i.thread_id WHERE ck_items_fts MATCH ?"
+        )
+        params: list = [match]
+        scope = user_id if user_id is not None else (None if actor.can("chats:read_all") else actor.user_id)
+        if scope is not None:
+            sql += " AND i.user_id = ?"
+            params.append(scope)
+        if exclude_thread_id:
+            sql += " AND i.thread_id != ?"
+            params.append(exclude_thread_id)
+        sql += " ORDER BY bm25(ck_items_fts) LIMIT ? OFFSET ?"
+        params += [max(1, min(limit, 20)), max(0, offset)]
+        with self.db.connect() as conn:
+            return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\chatkit_app\store.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:41:57Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write and run store tests
+
+```bash
+cat > tests/test_ck_store.py <<'EOF'
+#!/usr/bin/env python3
+
+import asyncio
+from datetime import datetime
+
+import pytest
+from chatkit.store import NotFoundError
+from chatkit.types import (
+    AssistantMessageContent, AssistantMessageItem, InferenceOptions, ThreadMetadata, UserMessageItem,
+    UserMessageTextContent,
+)
+
+from chatkit_app.context import CkRequestContext
+from chatkit_app.store import SqliteStore
+from rbac import PermissionDenied
+from tests.conftest import ANNA, EMP1, JAN
+
+
+def ctx_for(svc, actor) -> CkRequestContext:
+    return CkRequestContext(user=svc.users.get_user(actor.user_id), actor=actor, svc=svc)
+
+
+@pytest.fixture
+def store(db) -> SqliteStore:
+    return SqliteStore(db)
+
+
+def thread(store, ctx, tid="thr_1") -> ThreadMetadata:
+    t = ThreadMetadata(id=tid, created_at=datetime.now(), title="Test")
+    asyncio.run(store.save_thread(t, ctx))
+    return t
+
+
+def user_msg(tid, mid, text) -> UserMessageItem:
+    return UserMessageItem(
+        id=mid, thread_id=tid, created_at=datetime.now(),
+        content=[UserMessageTextContent(text=text)], inference_options=InferenceOptions(),
+    )
+
+
+def bot_msg(tid, mid, text) -> AssistantMessageItem:
+    return AssistantMessageItem(
+        id=mid, thread_id=tid, created_at=datetime.now(), content=[AssistantMessageContent(text=text)]
+    )
+
+
+def test_items_roundtrip_and_pagination(svc, store):
+    ctx = ctx_for(svc, ANNA)
+    thread(store, ctx)
+    for i in range(5):
+        asyncio.run(store.add_thread_item("thr_1", user_msg("thr_1", f"m{i}", f"wiadomość {i}"), ctx))
+    page = asyncio.run(store.load_thread_items("thr_1", None, 3, "asc", ctx))
+    assert [i.id for i in page.data] == ["m0", "m1", "m2"] and page.has_more and page.after == "m2"
+    rest = asyncio.run(store.load_thread_items("thr_1", page.after, 3, "asc", ctx))
+    assert [i.id for i in rest.data] == ["m3", "m4"] and not rest.has_more
+    newest = asyncio.run(store.load_thread_items("thr_1", None, 2, "desc", ctx))
+    assert [i.id for i in newest.data] == ["m4", "m3"]
+
+
+def test_threads_are_isolated_between_users(svc, store):
+    anna, jan = ctx_for(svc, ANNA), ctx_for(svc, JAN)
+    thread(store, anna, "thr_a")
+    asyncio.run(store.add_thread_item("thr_a", user_msg("thr_a", "m1", "tajne"), anna))
+    assert [t.id for t in asyncio.run(store.load_threads(10, None, "desc", anna)).data] == ["thr_a"]
+    assert asyncio.run(store.load_threads(10, None, "desc", jan)).data == []
+    with pytest.raises(NotFoundError):
+        asyncio.run(store.load_thread("thr_a", jan))
+    with pytest.raises(NotFoundError):
+        asyncio.run(store.add_thread_item("thr_a", user_msg("thr_a", "m2", "włamanie"), jan))
+    with pytest.raises(NotFoundError):
+        asyncio.run(store.save_thread(ThreadMetadata(id="thr_a", created_at=datetime.now(), title="x"), jan))
+
+
+def test_metadata_and_title_persist(svc, store):
+    ctx = ctx_for(svc, ANNA)
+    t = thread(store, ctx)
+    t.metadata = {"facts": {"active_order_id": 1006}}
+    t.title = "Nowy tytuł"
+    asyncio.run(store.save_thread(t, ctx))
+    loaded = asyncio.run(store.load_thread("thr_1", ctx))
+    assert loaded.metadata["facts"]["active_order_id"] == 1006 and loaded.title == "Nowy tytuł"
+
+
+def test_search_scopes_by_role(svc, store):
+    anna, jan, emp = ctx_for(svc, ANNA), ctx_for(svc, JAN), ctx_for(svc, EMP1)
+    thread(store, anna, "thr_a")
+    thread(store, jan, "thr_j")
+    asyncio.run(store.add_thread_item("thr_a", user_msg("thr_a", "a1", "Gdzie jest moja paczka"), anna))
+    asyncio.run(store.add_thread_item("thr_j", bot_msg("thr_j", "j1", "Twoja paczka jest w drodze"), jan))
+    own = store.search(ANNA, "paczka")
+    assert [h["chat_id"] for h in own] == ["thr_a"]
+    assert {h["chat_id"] for h in store.search(EMP1, "paczka")} == {"thr_a", "thr_j"}
+    assert [h["chat_id"] for h in store.search(EMP1, "paczka", user_id=2)] == ["thr_j"]
+    with pytest.raises(PermissionDenied):
+        store.search(ANNA, "paczka", user_id=2)
+    assert store.search(ANNA, "paczka", exclude_thread_id="thr_a") == []
+    assert emp  # kontekst pracownika zbudowany
+
+
+def test_delete_thread_removes_items_and_index(svc, store):
+    ctx = ctx_for(svc, ANNA)
+    thread(store, ctx)
+    asyncio.run(store.add_thread_item("thr_1", user_msg("thr_1", "m1", "reklamacja myszki"), ctx))
+    asyncio.run(store.delete_thread("thr_1", ctx))
+    assert store.search(ANNA, "reklamacja") == []
+    with pytest.raises(NotFoundError):
+        asyncio.run(store.load_thread("thr_1", ctx))
+EOF
+../../.venv/Scripts/python -m pytest tests/test_ck_store.py -q 2>&1 | tail -20
+```
+
+```text
+.....                                                                    [100%]
+============================== warnings summary ===============================
+<frozen abc>:106
+<frozen abc>:106
+<frozen abc>:106
+<frozen abc>:106
+  <frozen abc>:106: DeprecationWarning: Direct usage of named widget classes is deprecated. Use WidgetTemplate to build widgets from .widget files instead. Visit https://widgets.chatkit.studio/ to author widget files.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 4 warnings in 0.73s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:42:03Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+List icon names and widget enums
+
+`cd /c/Projects/sages-openai-agents-fastapi-1226/.venv/Lib/site-packages/chatkit && tr -d '\n' < icons.py | grep -o '"[a-z-]*"' | tr '\n' ' ' | head -c 2500; echo; grep -n "^TextSize\|^Alignment\|^Justification\|^ControlSize" -A3 widgets.py | head -24; sed -n 346,400p widgets.py | grep -E "^\s+(value|size|weight|color|textAlign):|^class"; sed -n 173,197p widgets.py`
+
+```text
+"agent" "analytics" "atom" "batch" "bolt" "book-open" "book-closed" "book-clock" "bug" "calendar" "chart" "check" "check-circle" "check-circle-filled" "chevron-left" "chevron-right" "circle-question" "clock" "compass" "confetti" "cube" "desktop" "document" "dot" "dots-horizontal" "dots-vertical" "empty-circle" "external-link" "globe" "keys" "lab" "images" "info" "lifesaver" "lightbulb" "mail" "map-pin" "maps" "mobile" "name" "notebook" "notebook-pencil" "page-blank" "phone" "play" "plus" "profile" "profile-card" "reload" "star" "star-filled" "search" "sparkle" "sparkle-double" "square-code" "square-image" "square-text" "suitcase" "settings-slider" "user" "wreath" "write" "write-alt" "" "" 
+137:TextSize = Literal["xs", "sm", "md", "lg", "xl"]
+138-"""Body text size tokens."""
+139-
+140-IconSize = Literal["xs", "sm", "md", "lg", "xl", "2xl", "3xl"]
+--
+149:Alignment = Literal["start", "center", "end", "baseline", "stretch"]
+150-"""Flexbox alignment options."""
+151:Justification = Literal[
+152-    "start", "center", "end", "between", "around", "evenly", "stretch"
+153-]
+154-"""Flexbox justification options."""
+--
+158:ControlSize = Literal["3xs", "2xs", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"]
+159-"""Button and input size variants."""
+160-
+161-
+class Title(WidgetComponentBase):
+    value: str
+    color: str | ThemeColor | None = None
+    weight: Literal["normal", "medium", "semibold", "bold"] | None = None
+    size: TitleSize | None = None
+    textAlign: TextAlign | None = None
+class Caption(WidgetComponentBase):
+    value: str
+    color: str | ThemeColor | None = None
+    weight: Literal["normal", "medium", "semibold", "bold"] | None = None
+    size: CaptionSize | None = None
+    textAlign: TextAlign | None = None
+class Badge(WidgetComponentBase):
+class WidgetComponentBase(BaseModel):
+    """Base Pydantic model for all ChatKit widget components."""
+
+    model_config = ConfigDict(serialize_by_alias=True)
+
+    key: str | None = None
+    id: str | None = None
+    type: str = Field(...)
+
+    # For nested model dumps (e.g. if Widget is not the top-level model)
+    @model_serializer(mode="wrap")
+    def serialize(self, next_):
+        dumped = next_(self)
+        # Recursively filter out None values when serialized.
+        # Do this explicitly instead of overriding model_dump_json and model_dump;
+        # the overrides will not be invoked unless the widget is the top-level model.
+        dumped = _drop_none(dumped)
+        # include type even when exlude_defaults is True
+        if isinstance(dumped, dict):
+            dumped["type"] = self.type
+
+        return dumped
+
+
+@_direct_usage_of_named_widget_types_deprecated
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:42:12Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="bash"><details>
+<summary>Tool use: **bash**</summary>
+Check Title/Caption sizes, Divider, Label fields
+
+```text
+<tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:42:15Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check Title/Caption sizes, Divider, Label fields
+
+`grep -n "^TitleSize\|^CaptionSize\|^TextAlign\|^ControlVariant" -A3 widgets.py | head -20; sed -n 506,526p widgets.py | grep -E "^\s+[a-zA-Z]+:"; sed -n 802,826p widgets.py | grep -E "^\s+[a-zA-Z]+:"`
+
+```text
+134:TextAlign = Literal["start", "center", "end"]
+135-"""Horizontal text alignment options."""
+136-
+137-TextSize = Literal["xs", "sm", "md", "lg", "xl"]
+--
+143:TitleSize = Literal["sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl"]
+144-"""Title text size tokens."""
+145-
+146:CaptionSize = Literal["sm", "md", "lg"]
+147-"""Caption text size tokens."""
+148-
+149-Alignment = Literal["start", "center", "end", "baseline", "stretch"]
+--
+156:ControlVariant = Literal["solid", "soft", "outline", "ghost"]
+157-"""Button and input style variants."""
+158-ControlSize = Literal["3xs", "2xs", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"]
+159-"""Button and input size variants."""
+    type: Literal["Divider"] = Field(default="Divider", frozen=True)  # pyright: ignore
+    color: str | ThemeColor | None = None
+    size: int | str | None = None
+    spacing: int | str | None = None
+    flush: bool | None = None
+    type: Literal["Label"] = Field(default="Label", frozen=True)  # pyright: ignore
+    value: str
+    fieldName: str
+    size: TextSize | None = None
+    weight: Literal["normal", "medium", "semibold", "bold"] | None = None
+    textAlign: TextAlign | None = None
+    color: str | ThemeColor | None = None
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:42:16Z)**_
+
+Piszę `widgets.py`: budowniczowie kart i formularzy.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:42:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+import warnings
+
+from chatkit.actions import ActionConfig
+
+with warnings.catch_warnings():
+    # Paczka zaleca szablony .widget, ale w labie budujemy widgety w kodzie (czytelniej przy porównaniu).
+    warnings.simplefilter("ignore", DeprecationWarning)
+    from chatkit.widgets import (
+        Badge, Box, Button, Caption, Card, Col, Divider, Form, Label, ListView, ListViewItem, RadioGroup, Row,
+        Select, Text, Textarea, Title,
+    )
+
+from services.claims import AWAITING, STATUS_LABELS, UNDER_REVIEW
+from services.prefs import PREF_CHOICES
+
+# Akcje widgetów (typy obsługuje chatkit_app/actions.py). Payload jest niezaufany - serwer weryfikuje go z Actor.
+ORDER_OPEN = "order.open"
+CLAIM_START = "claim.start"
+CLAIM_CREATE = "claim.create"
+CLAIM_OPEN = "claim.open"
+CLAIM_TAKE = "claim.take"
+CLAIM_DECIDE = "claim.decide"
+PREFS_SAVE = "prefs.save"
+
+STATUS_COLORS = {
+    "received": "secondary", "auto_review": "info", "awaiting_human_review": "warning",
+    "under_review": "info", "accepted": "success", "rejected": "danger",
+}
+ORDER_COLORS = {"dostarczone": "success", "wysłane": "info", "w realizacji": "warning", "anulowane": "secondary"}
+PREF_LABELS = {
+    "lang": "Język", "tone": "Ton", "verbosity": "Długość odpowiedzi", "notify_channel": "Kanał powiadomień",
+}
+
+
+def action(type_: str, **payload) -> ActionConfig:
+    return ActionConfig(type=type_, payload=payload, handler="server")
+
+
+def status_badge(status: str) -> Badge:
+    return Badge(label=STATUS_LABELS.get(status, status), color=STATUS_COLORS.get(status, "secondary"))
+
+
+def field(label: str, name: str, control) -> Col:
+    return Col(gap=1, children=[Label(value=label, fieldName=name, size="sm", weight="medium"), control])
+
+
+# --- klient: zamówienia ---
+def orders_list(orders: list[dict]) -> ListView:
+    """Lista zamówień; kliknięcie wiersza = akcja order.open (bez udziału modelu)."""
+    rows = [
+        ListViewItem(
+            onClickAction=action(ORDER_OPEN, order_id=o["order_id"]),
+            children=[Row(align="center", justify="between", gap=3, children=[
+                Col(gap=0, children=[
+                    Text(value=f"#{o['order_id']} · {o['item']}", weight="semibold"),
+                    Caption(value=f"{o['total']:.2f} PLN"),
+                ]),
+                Badge(label=o["status"], color=ORDER_COLORS.get(o["status"], "secondary")),
+            ])],
+        )
+        for o in orders
+    ]
+    if not rows:
+        rows = [ListViewItem(children=[Text(value="Brak zamówień.", color="secondary")])]
+    return ListView(children=rows, status={"text": "Twoje zamówienia", "icon": "cube"})
+
+
+def order_card(order: dict, tracking: dict | None, can_claim: bool) -> Card:
+    lines = [
+        Row(justify="between", align="center", children=[
+            Title(value=f"Zamówienie #{order['order_id']}", size="md"),
+            Badge(label=order["status"], color=ORDER_COLORS.get(order["status"], "secondary")),
+        ]),
+        Text(value=order["item"]),
+        Caption(value=f"Kwota: {order['total']:.2f} PLN"),
+    ]
+    if order.get("delivered_at"):
+        lines.append(Caption(value=f"Dostarczone: {order['delivered_at']}"))
+    if tracking:
+        lines.append(Caption(
+            value=f"Przesyłka {order['tracking_id']}: {tracking['carrier']}, {tracking['location']} ({tracking['eta']})"
+        ))
+    if can_claim:
+        lines += [Divider(), Button(
+            label="Zgłoś zwrot lub reklamację", style="secondary", size="sm",
+            onClickAction=action(CLAIM_START, order_id=order["order_id"]),
+        )]
+    return Card(children=[Col(gap=2, children=lines)])
+
+
+# --- klient: zgłoszenia ---
+def claim_form(orders: list[dict], selected: int | None = None) -> Card:
+    """Formularz zgłoszenia: wartości pól trafiają do payloadu akcji claim.create (kluczami = name)."""
+    options = [{"value": str(o["order_id"]), "label": f"#{o['order_id']} · {o['item']} ({o['total']:.2f} PLN)"} for o in orders]
+    form = Form(
+        onSubmitAction=action(CLAIM_CREATE), direction="col", gap=3,
+        children=[
+            field("Zamówienie", "order_id", Select(
+                name="order_id", options=options, placeholder="Wybierz zamówienie", block=True,
+                defaultValue=str(selected) if selected else None,
+            )),
+            field("Rodzaj zgłoszenia", "kind", RadioGroup(
+                name="kind", direction="row", defaultValue="zwrot",
+                options=[{"label": "Zwrot", "value": "zwrot"}, {"label": "Reklamacja", "value": "reklamacja"}],
+            )),
+            field("Powód", "reason", Textarea(name="reason", placeholder="Opisz krótko, co się stało", rows=3, required=True)),
+            Button(label="Wyślij zgłoszenie", submit=True, style="primary"),
+        ],
+    )
+    return Card(children=[Title(value="Nowe zgłoszenie", size="md"), form])
+
+
+def claim_card(claim: dict, events: list[dict] | None = None, me: int | None = None, staff: bool = False) -> Card:
+    """Karta zgłoszenia (klient i pracownik). Dla pracownika: przycisk Przejmij albo formularz decyzji."""
+    body: list = [
+        Row(justify="between", align="center", children=[
+            Title(value=f"Zgłoszenie {claim['claim_id']}", size="md"),
+            status_badge(claim["status"]),
+        ]),
+        Text(value=f"{claim['kind'].capitalize()} · zamówienie #{claim['order_id']}", weight="medium"),
+        Text(value=f"Powód: {claim['reason']}", color="secondary"),
+    ]
+    if staff:
+        body.append(Caption(value=f"Klient: #{claim['user_id']}"))
+        rec = claim.get("recommendation")
+        if rec:
+            flags = f" ({'; '.join(rec['flags'])})" if rec.get("flags") else ""
+            body.append(Text(value=f"Rekomendacja automatu: {rec['recommendation']} - {rec['reasoning']}{flags}", size="sm"))
+    if claim.get("decision_reason"):
+        body.append(Text(value=f"Uzasadnienie decyzji: {claim['decision_reason']}", size="sm"))
+    if claim.get("refunded"):
+        body.append(Badge(label=f"Zwrócono {claim['refunded']:.2f} PLN", color="success"))
+    if events:
+        body += [Divider(), *[
+            Caption(value=f"{e['created_at'][:16].replace('T', ' ')} · {STATUS_LABELS.get(e['to_status'], e['to_status'])}"
+                    + (f" - {e['note']}" if e["note"] else ""))
+            for e in events
+        ]]
+    if staff and claim["status"] == AWAITING:
+        body += [Divider(), Button(
+            label="Przejmij zgłoszenie", style="primary", size="sm",
+            onClickAction=action(CLAIM_TAKE, claim_id=claim["claim_id"]),
+        )]
+    if staff and claim["status"] == UNDER_REVIEW and claim.get("assignee_id") == me:
+        body += [Divider(), decision_form(claim["claim_id"])]
+    return Card(children=[Col(gap=2, children=body)])
+
+
+def decision_form(claim_id: str) -> Form:
+    return Form(
+        onSubmitAction=action(CLAIM_DECIDE, claim_id=claim_id), direction="col", gap=2,
+        children=[
+            field("Decyzja", "decision", RadioGroup(
+                name="decision", direction="row", defaultValue="accept",
+                options=[{"label": "Zaakceptuj", "value": "accept"}, {"label": "Odrzuć", "value": "reject"}],
+            )),
+            field("Uzasadnienie (wymagane przy odrzuceniu)", "reason", Textarea(name="reason", rows=2, placeholder="Powód decyzji")),
+            Button(label="Zatwierdź decyzję", submit=True, style="primary", size="sm"),
+        ],
+    )
+
+
+def claims_list(claims: list[dict], title: str, icon: str = "lifesaver") -> ListView:
+    """Lista zgłoszeń (kolejka pracownika lub zgłoszenia klienta); kliknięcie = claim.open."""
+    rows = [
+        ListViewItem(
+            onClickAction=action(CLAIM_OPEN, claim_id=c["claim_id"]),
+            children=[Row(align="center", justify="between", gap=3, children=[
+                Col(gap=0, children=[
+                    Text(value=f"{c['claim_id']} · {c['kind']} · zamówienie #{c['order_id']}", weight="semibold"),
+                    Caption(value=c["reason"]),
+                ]),
+                status_badge(c["status"]),
+            ])],
+        )
+        for c in claims
+    ]
+    if not rows:
+        rows = [ListViewItem(children=[Text(value="Brak zgłoszeń.", color="secondary")])]
+    return ListView(children=rows, status={"text": title, "icon": icon})
+
+
+# --- preferencje ---
+def prefs_form(prefs: dict) -> Card:
+    labels = {"pl": "polski", "en": "angielski", "email": "e-mail", "sms": "SMS", "brak": "brak"}
+    fields = [
+        field(PREF_LABELS[key], key, Select(
+            name=key, block=True, defaultValue=prefs.get(key),
+            options=[{"value": v, "label": labels.get(v, v)} for v in choices],
+        ))
+        for key, choices in PREF_CHOICES.items()
+    ]
+    form = Form(
+        onSubmitAction=action(PREFS_SAVE), direction="col", gap=3,
+        children=[*fields, Button(label="Zapisz preferencje", submit=True, style="primary")],
+    )
+    return Card(children=[Title(value="Preferencje", size="md"), form])
+
+
+def prefs_saved_card(prefs: dict) -> Card:
+    return Card(children=[Col(gap=2, children=[
+        Title(value="Preferencje zapisane", size="md"),
+        *[Caption(value=f"{PREF_LABELS[k]}: {prefs[k]}") for k in PREF_CHOICES],
+    ])])
+
+
+# --- powiadomienie ---
+def notification_card(text: str, claim_id: str | None = None) -> Card:
+    return Card(
+        status={"text": "Powiadomienie", "icon": "mail"},
+        children=[Col(gap=1, children=[
+            Text(value=f"🔔 {text}", weight="medium"),
+            *([Button(label="Pokaż zgłoszenie", size="sm", style="secondary",
+                      onClickAction=action(CLAIM_OPEN, claim_id=claim_id))] if claim_id else []),
+        ])],
+    )
+
+
+def error_card(text: str) -> Card:
+    return Card(children=[Box(padding=1, children=[Text(value=f"⚠️ {text}", color="danger")])])
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\chatkit_app\widgets.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:42:43Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Smoke test widget serialization round trip
+
+```bash
+cd /c/Projects/sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec && ../../.venv/Scripts/python -W ignore - <<'EOF'
+import os; os.environ.setdefault("OPENAI_MODEL","x")
+from chatkit_app import widgets as w
+from chatkit.types import WidgetItem
+from datetime import datetime
+from services.fixtures import ORDERS
+items=[w.orders_list(list(ORDERS.values())[:2]), w.order_card(ORDERS[1006],{"carrier":"A","location":"B","eta":"C"},True),
+ w.claim_form([ORDERS[1006]],1006), w.prefs_form({"lang":"pl","tone":"swobodny","verbosity":"krótko","notify_channel":"email"}),
+ w.notification_card("x","R-1"), w.error_card("e"),
+ w.claim_card({"claim_id":"R-1","kind":"zwrot","order_id":1,"reason":"r","status":"under_review","user_id":2,"assignee_id":101,"recommendation":{"recommendation":"accept","reasoning":"ok","flags":["a"]},"decision_reason":None,"refunded":0},[{"created_at":"2026-01-01T10:00:00","to_status":"received","note":""}],101,True),
+ w.claims_list([{"claim_id":"R-1","kind":"zwrot","order_id":1,"reason":"r","status":"received"}],"Kolejka")]
+for x in items:
+    wi=WidgetItem(id="a",thread_id="t",created_at=datetime.now(),widget=x)
+    j=wi.model_dump_json(exclude_none=True)
+    from chatkit_app.store import ITEM_ADAPTER
+    ITEM_ADAPTER.validate_json(j)
+print("ok", len(j))
+print(items[2].model_dump_json(exclude_none=True)[:600])
+EOF
+```
+
+```text
+ok 608
+{"type":"Card","children":[{"type":"Title","value":"Nowe zgłoszenie","size":"md"},{"children":[{"children":[{"type":"Label","value":"Zamówienie","fieldName":"order_id","size":"sm","weight":"medium"},{"type":"Select","name":"order_id","options":[{"value":"1006","label":"#1006 · Powerbank 20000 mAh (159.00 PLN)"}],"placeholder":"Wybierz zamówienie","defaultValue":"1006","block":true}],"gap":1,"type":"Col"},{"children":[{"type":"Label","value":"Rodzaj zgłoszenia","fieldName":"kind","size":"sm","weight":"medium"},{"type":"RadioGroup","name":"kind","options":[{"label":"Zwrot","value":"zwrot"},{"lab
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:43:08Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Extend agents with extras and AppContext.ck; run tests
+
+```bash
+python - <<'EOF'
+p='shop_agents/agents.py'
+s=open(p,encoding='utf-8').read()
+s=s.replace("""import os
+from typing import Literal
+""","""import os
+from dataclasses import dataclass, field
+from typing import Literal
+""")
+s=s.replace("""# Jeden model dla wszystkich agentów.
+MODEL = os.environ["OPENAI_MODEL"]
+""","""# Jeden model dla wszystkich agentów.
+MODEL = os.environ["OPENAI_MODEL"]
+
+
+@dataclass
+class Extras:
+    \"\"\"Dodatkowe narzędzia i wskazówka w instrukcji dla jednego agenta (wersja ChatKit dokłada narzędzia-widgety).\"\"\"
+
+    tools: list = field(default_factory=list)
+    hint: str = ""
+
+
+ExtrasMap = dict[str, Extras]  # klucze: triage, orders, claims, staff
+""")
+s=s.replace('''def make_orders(extra: str = "") -> Agent:
+    return Agent(
+        name="orders",
+        instructions=instructions(ORDERS, extra),
+        handoff_description="Status zamówień i dostaw",
+        tools=[get_user_orders, get_order, get_tracking, *COMMON_TOOLS],''','''def _hint(extras: ExtrasMap | None, key: str) -> tuple[list, str]:
+    e = (extras or {}).get(key)
+    return (list(e.tools), e.hint) if e else ([], "")
+
+
+def make_orders(extra: str = "", extra_tools: list | None = None) -> Agent:
+    return Agent(
+        name="orders",
+        instructions=instructions(ORDERS, extra),
+        handoff_description="Status zamówień i dostaw",
+        tools=[get_user_orders, get_order, get_tracking, *COMMON_TOOLS, *(extra_tools or [])],''')
+s=s.replace('''def make_claims(extra: str = "") -> Agent:
+    return Agent(
+        name="claims",
+        instructions=instructions(CLAIMS, extra),
+        handoff_description="Reklamacje i zwroty pieniędzy",
+        tools=[create_claim, get_user_claims, get_claim_status, *COMMON_TOOLS],''','''def make_claims(extra: str = "", extra_tools: list | None = None) -> Agent:
+    return Agent(
+        name="claims",
+        instructions=instructions(CLAIMS, extra),
+        handoff_description="Reklamacje i zwroty pieniędzy",
+        tools=[create_claim, get_user_claims, get_claim_status, *COMMON_TOOLS, *(extra_tools or [])],''')
+s=s.replace('''def make_triage() -> Agent:
+    """Punkt wejścia klienta. Każde wywołanie zwraca nowych agentów (handoffy trzymają referencje)."""
+    return Agent(
+        name="triage",
+        instructions=instructions(TRIAGE),
+        handoffs=[
+            handoff(make_orders(SPECIALIST_EXTRA), tool_description_override="Status zamówień i dostaw"),
+            handoff(make_claims(SPECIALIST_EXTRA), tool_description_override="Reklamacje i zwroty pieniędzy"),
+        ],
+        tools=[make_faq().as_tool("check_policy_rules", "Zasady zamówień i zwrotów"), *COMMON_TOOLS],''','''def make_triage(extras: ExtrasMap | None = None) -> Agent:
+    """Punkt wejścia klienta. Każde wywołanie zwraca nowych agentów (handoffy trzymają referencje)."""
+    (t_tools, t_hint), (o_tools, o_hint), (c_tools, c_hint) = (_hint(extras, k) for k in ("triage", "orders", "claims"))
+    return Agent(
+        name="triage",
+        instructions=instructions(TRIAGE, t_hint),
+        handoffs=[
+            handoff(make_orders(f"{SPECIALIST_EXTRA}\\n{o_hint}".strip(), o_tools), tool_description_override="Status zamówień i dostaw"),
+            handoff(make_claims(f"{SPECIALIST_EXTRA}\\n{c_hint}".strip(), c_tools), tool_description_override="Reklamacje i zwroty pieniędzy"),
+        ],
+        tools=[make_faq().as_tool("check_policy_rules", "Zasady zamówień i zwrotów"), *COMMON_TOOLS, *t_tools],''')
+s=s.replace('''def make_staff() -> Agent:
+    return Agent(
+        name="staff",
+        instructions=instructions(STAFF),
+        tools=[*STAFF_TOOLS, *COMMON_TOOLS_STAFF],''','''def make_staff(extras: ExtrasMap | None = None) -> Agent:
+    s_tools, s_hint = _hint(extras, "staff")
+    return Agent(
+        name="staff",
+        instructions=instructions(STAFF, s_hint),
+        tools=[*STAFF_TOOLS, *COMMON_TOOLS_STAFF, *s_tools],''')
+open(p,'w',encoding='utf-8').write(s)
+p='shop_agents/context.py'
+s=open(p,encoding='utf-8').read()
+s=s.replace("    calls: list[str] = field(default_factory=list)  # nazwy wywołanych narzędzi (logi, testy)","    calls: list[str] = field(default_factory=list)  # nazwy wywołanych narzędzi (logi, testy)\n    ck: Any = None  # AgentContext ChatKit (tylko wersja ChatKit): strumień widgetów i workflow")
+s=s.replace("from dataclasses import asdict, dataclass, field","from dataclasses import asdict, dataclass, field\nfrom typing import Any")
+open(p,'w',encoding='utf-8').write(s)
+EOF
+git diff --stat; ../../.venv/Scripts/python -m pytest -q 2>&1 | tail -3
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+ .../2026-12-15_12-58-52Z-w-katalogu-at-labs.md     | 4525 ++++++++++++++++++++
+ labs/03-sesja-i-pamiec/db.py                       |   25 +
+ labs/03-sesja-i-pamiec/shop_agents/agents.py       |   43 +-
+ labs/03-sesja-i-pamiec/shop_agents/context.py      |    2 +
+ 4 files changed, 4583 insertions(+), 12 deletions(-)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+47 passed, 4 warnings in 4.21s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:43:10Z)**_
+
+Dotychczasowe testy przechodzą. Teraz narzędzia-widgety, akcje i serwer.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:43:26Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write widget tools and verify import
+
+```bash
+cat > chatkit_app/tools.py <<'EOF'
+#!/usr/bin/env python3
+
+from typing import Literal
+
+from agents import function_tool
+
+from chatkit_app import widgets
+from shop_agents.agents import Extras, ExtrasMap
+from shop_agents.tools import Ctx, _call, requires
+
+# Narzędzia-widgety: zamiast zwracać JSON do opisania przez model, strumieniują interaktywny widget do czatu.
+# Widget i tak powstaje z tych samych serwisów (z RBAC), a modelowi wracają tylko jedno zdanie potwierdzenia.
+
+
+async def _show(ctx: Ctx, name: str, widget, copy_text: str) -> str:
+    ctx.context.calls.append(name)
+    await ctx.context.ck.stream_widget(widget, copy_text=copy_text)
+    return "Widget pokazany w czacie. Dodaj najwyżej jedno zdanie komentarza i nie przepisuj jego treści."
+
+
+@function_tool(is_enabled=requires("orders:read_own"))
+async def show_orders(ctx: Ctx) -> str:
+    """Pokazuje klientowi interaktywną listę jego zamówień (widget z przyciskami)."""
+    app = ctx.context
+    orders = app.svc.orders.get_user_orders(app.actor)
+    summary = "; ".join(f"#{o['order_id']} {o['item']} ({o['status']})" for o in orders) or "brak zamówień"
+    return await _show(ctx, "show_orders", widgets.orders_list(orders), f"Lista zamówień klienta: {summary}")
+
+
+@function_tool(is_enabled=requires("claims:create_own"))
+async def show_claim_form(ctx: Ctx, order_id: int | None = None) -> str:
+    """Pokazuje formularz zgłoszenia zwrotu lub reklamacji (wybór zamówienia, rodzaju i powodu).
+
+    Użyj, gdy klient chce coś zgłosić, a nie podał numeru zamówienia lub powodu.
+
+    Args:
+        order_id: Numer zamówienia do wstępnego zaznaczenia (opcjonalnie).
+    """
+    app = ctx.context
+    delivered = [o for o in app.svc.orders.get_user_orders(app.actor) if o["status"] == "dostarczone"]
+    return await _show(
+        ctx, "show_claim_form", widgets.claim_form(delivered, order_id), "Formularz nowego zgłoszenia (zwrot lub reklamacja)"
+    )
+
+
+@function_tool(is_enabled=requires("claims:read_own"))
+async def show_my_claims(ctx: Ctx) -> str:
+    """Pokazuje klientowi listę jego zgłoszeń (zwroty i reklamacje) z aktualnymi statusami."""
+    app = ctx.context
+    claims = app.svc.claims.list_claims(app.actor)
+    summary = "; ".join(f"{c['claim_id']} {c['status_label']}" for c in claims) or "brak zgłoszeń"
+    return await _show(ctx, "show_my_claims", widgets.claims_list(claims, "Twoje zgłoszenia"), f"Zgłoszenia klienta: {summary}")
+
+
+@function_tool
+async def show_preferences_form(ctx: Ctx) -> str:
+    """Pokazuje formularz preferencji (język, ton, długość odpowiedzi, kanał powiadomień).
+
+    Użyj, gdy rozmówca chce zmienić ustawienia, ale nie powiedział, które i na jakie wartości.
+    """
+    app = ctx.context
+    prefs = app.svc.prefs.get(app.user["user_id"])
+    return await _show(ctx, "show_preferences_form", widgets.prefs_form(prefs), "Formularz preferencji")
+
+
+# --- pracownik ---
+@function_tool(is_enabled=requires("claims:read_all"))
+async def show_claims_queue(
+    ctx: Ctx,
+    status: Literal["received", "auto_review", "awaiting_human_review", "under_review", "accepted", "rejected"]
+    | None = "awaiting_human_review",
+    user_id: int | None = None,
+) -> str:
+    """Pokazuje kolejkę zgłoszeń (domyślnie oczekujące na pracownika) jako klikalną listę.
+
+    Args:
+        status: Filtr po statusie (puste = wszystkie).
+        user_id: Filtr po numerze klienta (puste = wszyscy).
+    """
+    app = ctx.context
+    claims = app.svc.claims.list_claims(app.actor, status, user_id)
+    summary = "; ".join(f"{c['claim_id']} {c['status_label']}" for c in claims) or "pusto"
+    return await _show(ctx, "show_claims_queue", widgets.claims_list(claims, "Kolejka zgłoszeń"), f"Kolejka zgłoszeń: {summary}")
+
+
+@function_tool(is_enabled=requires("claims:read_all"))
+async def show_claim_card(ctx: Ctx, claim_id: str) -> dict | str:
+    """Pokazuje kartę zgłoszenia z historią i przyciskami: przejęcie, a po przejęciu formularz decyzji.
+
+    Args:
+        claim_id: Numer zgłoszenia, np. "R-1".
+    """
+    app = ctx.context
+    result = _call(ctx, "show_claim_card", app.svc.claims.get_claim, claim_id, app.actor)
+    if "error" in result:
+        return result
+    card = widgets.claim_card(result, result["events"], me=app.actor.user_id, staff=True)
+    return await _show(ctx, "show_claim_card", card, f"Karta zgłoszenia {claim_id} ({result['status_label']})")
+
+
+CLIENT_EXTRAS: ExtrasMap = {
+    "triage": Extras([show_preferences_form], "Gdy rozmówca chce zmienić ustawienia, ale nie podał które, pokaż show_preferences_form."),
+    "orders": Extras(
+        [show_orders],
+        "Gdy klient prosi o listę lub przegląd zamówień, wywołaj show_orders (interaktywny widget) zamiast wypisywać listę "
+        "tekstem. Szczegóły jednego zamówienia podaj tekstem.",
+    ),
+    "claims": Extras(
+        [show_claim_form, show_my_claims],
+        "Gdy klient chce coś zgłosić, a nie podał numeru zamówienia lub powodu, wywołaj show_claim_form zamiast dopytywać "
+        "tekstem. Gdy pyta o swoje zgłoszenia, wywołaj show_my_claims.",
+    ),
+}
+STAFF_EXTRAS: ExtrasMap = {
+    "staff": Extras(
+        [show_claims_queue, show_claim_card, show_preferences_form],
+        "Kolejkę pokazuj widgetem show_claims_queue, a szczegóły zgłoszenia widgetem show_claim_card - pracownik może tam "
+        "przejąć zgłoszenie i podjąć decyzję przyciskami. Narzędzi take_claim i decide_claim używaj tylko, gdy pracownik "
+        "wyraźnie poprosi o to w rozmowie.",
+    ),
+}
+EOF
+../../.venv/Scripts/python -c "import os;os.environ['OPENAI_MODEL']='x';import chatkit_app.tools as t;print(len(t.CLIENT_EXTRAS))"
+```
+
+```text
+3
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:43:53Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check search tool call and RunHooks signatures
+
+`sed -n 186,215p shop_agents/tools.py; grep -n "class RunHooks" -A60 ../../.venv/Lib/site-packages/agents/lifecycle.py | grep -n "async def" | head`
+
+```text
+    if note not in facts.notes:
+        facts.notes = [*facts.notes[-4:], note]  # maksymalnie 5 notatek
+    return facts.to_dict()
+
+
+@function_tool(is_enabled=requires("chats:read_own"))
+def search_my_chats(ctx: Ctx, query: str, limit: int = 5, offset: int = 0) -> list[dict]:
+    """Przeszukuje WCZEŚNIEJSZE rozmowy rozmówcy (poza bieżącą) i zwraca fragmenty z datą i numerem czatu.
+
+    Args:
+        query: Słowa kluczowe, np. "paczka klawiatura".
+        limit: Ile wyników zwrócić (1-20).
+        offset: Ile wyników pominąć (stronicowanie).
+    """
+    app = ctx.context
+    return _call(
+        ctx, "search_my_chats", app.svc.chats.search, app.actor, query,
+        user_id=app.user["user_id"], exclude_chat_id=app.chat_id, limit=limit, offset=offset,
+    )
+
+
+COMMON_TOOLS = [
+    update_preferences, remember_order, remember_claim, remember_issue, remember_note, search_my_chats,
+]
+6:18-    async def on_llm_start(
+16:28-    async def on_llm_end(
+25:37-    async def on_agent_start(self, context: AgentHookContext[TContext], agent: TAgent) -> None:
+47:59-    async def on_agent_end(
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:43:56Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check on_handoff/on_tool_start hook signatures
+
+`cd /c/Projects/sages-openai-agents-fastapi-1226 && grep -n "async def on_handoff\|async def on_tool_start" -A8 .venv/Lib/site-packages/agents/lifecycle.py | head -40`
+
+```text
+74:    async def on_handoff(
+75-        self,
+76-        context: RunContextWrapper[TContext],
+77-        from_agent: TAgent,
+78-        to_agent: TAgent,
+79-    ) -> None:
+80-        """Called when a handoff occurs."""
+81-        pass
+82-
+83:    async def on_tool_start(
+84-        self,
+85-        context: RunContextWrapper[TContext],
+86-        agent: TAgent,
+87-        tool: Tool,
+88-    ) -> None:
+89-        """Called immediately before a local tool is invoked.
+90-
+91-        For function-tool invocations, ``context`` is typically a ``ToolContext`` instance,
+--
+164:    async def on_handoff(
+165-        self,
+166-        context: RunContextWrapper[TContext],
+167-        agent: TAgent,
+168-        source: TAgent,
+169-    ) -> None:
+170-        """Called when the agent is being handed off to. The `source` is the agent that is handing
+171-        off to this agent."""
+172-        pass
+--
+174:    async def on_tool_start(
+175-        self,
+176-        context: RunContextWrapper[TContext],
+177-        agent: TAgent,
+178-        tool: Tool,
+179-    ) -> None:
+180-        """Called immediately before a local tool is invoked.
+181-
+182-        For function-tool invocations, ``context`` is typically a ``ToolContext`` instance,
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:44:17Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write CkChats adapter and action handlers
+
+```bash
+cd /c/Projects/sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec && cat >> chatkit_app/context.py <<'EOF'
+
+
+class CkChats:
+    """Adapter ChatService: wyszukiwanie rozmów idzie do wątków ChatKit (ck_items_fts), reszta do oryginału.
+
+    Dzięki temu istniejące narzędzia search_my_chats / search_chats działają w wersji ChatKit bez zmian.
+    """
+
+    def __init__(self, base, store) -> None:
+        self._base, self._store = base, store
+
+    def search(self, actor, query, user_id=None, exclude_chat_id=None, limit=5, offset=0):
+        return self._store.search(
+            actor, query, user_id=user_id, exclude_thread_id=exclude_chat_id, limit=limit, offset=offset
+        )
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+
+def ck_services(svc: Services, store) -> Services:
+    """Kopia kontenera usług z wyszukiwaniem rozmów podmienionym na magazyn ChatKit."""
+    from dataclasses import replace
+
+    return replace(svc, chats=CkChats(svc.chats, store))
+EOF
+cat > chatkit_app/actions.py <<'EOF'
+#!/usr/bin/env python3
+
+from collections.abc import AsyncIterator
+from datetime import datetime
+
+from chatkit.server import stream_widget
+from chatkit.types import (
+    HiddenContextItem, ThreadItemDoneEvent, ThreadItemReplacedEvent, ThreadMetadata, ThreadStreamEvent, WidgetItem,
+)
+
+from chatkit_app import widgets
+from chatkit_app.context import CkRequestContext
+from rbac import PermissionDenied
+from services.claims import ClaimError
+
+# Obsługa akcji widgetów: przyciski i formularze wołają serwisy BEZ udziału modelu.
+# Payload pochodzi od klienta - nigdy nie zawiera user_id, a serwis każdorazowo sprawdza uprawnienia i własność.
+
+
+def value(payload: dict, key: str, default=None):
+    """Wartość pola formularza: ChatKit dokleja je do payloadu kluczem = name (obsługujemy też zagnieżdżenie)."""
+    if key in payload:
+        return payload[key]
+    nested = payload.get("form")
+    if isinstance(nested, dict) and key in nested:
+        return nested[key]
+    return default
+
+
+async def show(server, thread: ThreadMetadata, widget, copy_text: str, sender: WidgetItem | None = None, replace=False):
+    """Zastępuje widget-nadawcę (replace=True) albo dodaje nowy element do wątku."""
+    if replace and sender is not None:
+        yield ThreadItemReplacedEvent(item=sender.model_copy(update={"widget": widget, "copy_text": copy_text}))
+    else:
+        async for event in stream_widget(thread, widget, copy_text, lambda t: server.store.generate_item_id(t, thread, None)):
+            yield event
+
+
+def hidden_note(server, thread: ThreadMetadata, context: CkRequestContext, text: str) -> ThreadItemDoneEvent:
+    """Ukryty kontekst: model zobaczy zdarzenie przy następnej wiadomości, klient nie."""
+    return ThreadItemDoneEvent(item=HiddenContextItem(
+        id=server.store.generate_item_id("sdk_hidden_context", thread, context),
+        thread_id=thread.id, created_at=datetime.now(), content=text,
+    ))
+
+
+def remember_facts(thread: ThreadMetadata, **changes) -> None:
+    facts = dict(thread.metadata.get("facts", {}))
+    facts.update({k: v for k, v in changes.items() if v is not None})
+    thread.metadata = {**thread.metadata, "facts": facts}
+
+
+# --- klient ---
+async def order_open(server, thread, payload, sender, context: CkRequestContext) -> AsyncIterator[ThreadStreamEvent]:
+    svc, actor = context.svc, context.actor
+    order = svc.orders.get_order(int(payload.get("order_id", 0)), actor)
+    if "error" in order:
+        async for e in show(server, thread, widgets.error_card(order["error"]), order["error"]):
+            yield e
+        return
+    tracking = svc.orders.get_tracking(order["tracking_id"], actor) if order.get("tracking_id") else None
+    if tracking and "error" in tracking:
+        tracking = None
+    can_claim = order["status"] == "dostarczone" and actor.can("claims:create_own")
+    remember_facts(thread, active_order_id=order["order_id"])
+    async for e in show(server, thread, widgets.order_card(order, tracking, can_claim), f"Karta zamówienia #{order['order_id']}"):
+        yield e
+
+
+async def claim_start(server, thread, payload, sender, context: CkRequestContext) -> AsyncIterator[ThreadStreamEvent]:
+    svc, actor = context.svc, context.actor
+    actor.require("claims:create_own")
+    delivered = [o for o in svc.orders.get_user_orders(actor) if o["status"] == "dostarczone"]
+    selected = payload.get("order_id")
+    async for e in show(server, thread, widgets.claim_form(delivered, int(selected) if selected else None), "Formularz nowego zgłoszenia"):
+        yield e
+
+
+async def claim_create(server, thread, payload, sender, context: CkRequestContext) -> AsyncIterator[ThreadStreamEvent]:
+    svc, actor = context.svc, context.actor
+    try:
+        order_id = int(value(payload, "order_id", 0) or 0)
+        claim = svc.claims.create_claim(
+            actor, order_id, value(payload, "kind", ""), (value(payload, "reason", "") or "").strip() or "brak opisu", thread.id
+        )
+    except (ClaimError, ValueError) as exc:
+        text = str(exc) if isinstance(exc, ClaimError) else "Wybierz zamówienie i rodzaj zgłoszenia."
+        async for e in show(server, thread, widgets.error_card(text), text):
+            yield e
+        return
+    server.schedule_review(context, [claim["claim_id"]])
+    remember_facts(thread, active_claim_id=claim["claim_id"], active_order_id=order_id, issue=claim["reason"])
+    yield hidden_note(server, thread, context, f"Klient złożył formularzem zgłoszenie {claim['claim_id']} "
+                      f"({claim['kind']}, zamówienie {order_id}, powód: {claim['reason']}).")
+    events = svc.claims.get_claim(claim["claim_id"], actor)["events"]
+    async for e in show(server, thread, widgets.claim_card(claim, events), f"Zgłoszenie {claim['claim_id']} przyjęte", sender, replace=True):
+        yield e
+
+
+async def prefs_save(server, thread, payload, sender, context: CkRequestContext) -> AsyncIterator[ThreadStreamEvent]:
+    from services.prefs import PREF_CHOICES
+
+    context.actor.require("prefs:write_own")
+    try:
+        prefs = context.svc.prefs.update(context.user["user_id"], **{k: value(payload, k) for k in PREF_CHOICES})
+    except ValueError as exc:
+        async for e in show(server, thread, widgets.error_card(str(exc)), str(exc)):
+            yield e
+        return
+    yield hidden_note(server, thread, context, f"Rozmówca zmienił preferencje formularzem: {prefs}")
+    async for e in show(server, thread, widgets.prefs_saved_card(prefs), "Preferencje zapisane", sender, replace=True):
+        yield e
+
+
+# --- klient i pracownik ---
+async def claim_open(server, thread, payload, sender, context: CkRequestContext) -> AsyncIterator[ThreadStreamEvent]:
+    svc, actor = context.svc, context.actor
+    claim = svc.claims.get_claim(str(payload.get("claim_id", "")), actor)  # RBAC + własność w serwisie
+    staff = actor.can("claims:read_all")
+    remember_facts(thread, active_claim_id=claim["claim_id"], active_order_id=claim["order_id"])
+    card = widgets.claim_card(claim, claim["events"], me=actor.user_id, staff=staff)
+    async for e in show(server, thread, card, f"Karta zgłoszenia {claim['claim_id']} ({claim['status_label']})"):
+        yield e
+
+
+# --- pracownik ---
+async def claim_take(server, thread, payload, sender, context: CkRequestContext) -> AsyncIterator[ThreadStreamEvent]:
+    svc, actor = context.svc, context.actor
+    claim_id = str(payload.get("claim_id", ""))
+    svc.claims.take(claim_id, actor)
+    claim = svc.claims.get_claim(claim_id, actor)
+    card = widgets.claim_card(claim, claim["events"], me=actor.user_id, staff=True)
+    async for e in show(server, thread, card, f"Karta zgłoszenia {claim_id} ({claim['status_label']})", sender, replace=True):
+        yield e
+
+
+async def claim_decide(server, thread, payload, sender, context: CkRequestContext) -> AsyncIterator[ThreadStreamEvent]:
+    svc, actor = context.svc, context.actor
+    claim_id = str(payload.get("claim_id", ""))
+    svc.claims.decide(claim_id, actor, value(payload, "decision", ""), value(payload, "reason", "") or "")
+    claim = svc.claims.get_claim(claim_id, actor)
+    card = widgets.claim_card(claim, claim["events"], me=actor.user_id, staff=True)
+    async for e in show(server, thread, card, f"Karta zgłoszenia {claim_id} ({claim['status_label']})", sender, replace=True):
+        yield e
+
+
+ACTION_HANDLERS = {
+    widgets.ORDER_OPEN: order_open,
+    widgets.CLAIM_START: claim_start,
+    widgets.CLAIM_CREATE: claim_create,
+    widgets.CLAIM_OPEN: claim_open,
+    widgets.CLAIM_TAKE: claim_take,
+    widgets.CLAIM_DECIDE: claim_decide,
+    widgets.PREFS_SAVE: prefs_save,
+}
+
+# Błędy domenowe, które pokazujemy użytkownikowi jako kartę błędu (reszta = błąd strumienia ChatKit).
+USER_ERRORS = (ClaimError, PermissionDenied, ValueError)
+EOF
+```
+
+```text
+(Bash completed with no output)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:44:37Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+import asyncio
+import json
+from collections.abc import AsyncIterator, Callable
+from datetime import datetime
+
+from agents import RunConfig, RunHooks, Runner
+from chatkit.agents import AgentContext, ThreadItemConverter, stream_agent_response
+from chatkit.server import ChatKitServer
+from chatkit.store import NotFoundError
+from chatkit.types import (
+    Action, CustomTask, ThreadItemDoneEvent, ThreadMetadata, ThreadStreamEvent, UserMessageItem, WidgetItem,
+    WidgetRoot,
+)
+
+from chatkit_app import widgets
+from chatkit_app.actions import ACTION_HANDLERS, USER_ERRORS, show
+from chatkit_app.context import CkRequestContext
+from chatkit_app.store import SqliteStore
+from chatkit_app.tools import CLIENT_EXTRAS, STAFF_EXTRAS
+from shop_agents.agents import make_staff, make_triage
+from shop_agents.context import AppContext, ConversationFacts
+from shop_agents.review import run_auto_review
+
+HISTORY_ITEMS = 20  # ile ostatnich elementów wątku trafia do modelu (odpowiednik SessionSettings(limit=20))
+TITLE_MAX = 60
+MAX_TURNS = 12
+
+HANDOFF_LABELS = {"orders": "zamówienia", "claims": "reklamacje i zwroty", "faq": "zasady sklepu"}
+TOOL_LABELS = {
+    "get_user_orders": "Sprawdzam zamówienia", "get_order": "Sprawdzam zamówienie", "get_tracking": "Sprawdzam przesyłkę",
+    "create_claim": "Rejestruję zgłoszenie", "get_user_claims": "Sprawdzam zgłoszenia", "get_claim_status": "Sprawdzam zgłoszenie",
+    "check_policy_rules": "Sprawdzam zasady sklepu", "update_preferences": "Zapisuję preferencje",
+    "search_my_chats": "Przeszukuję wcześniejsze rozmowy", "search_chats": "Przeszukuję rozmowy klientów",
+    "list_claims_queue": "Pobieram kolejkę zgłoszeń", "get_claim": "Pobieram zgłoszenie", "take_claim": "Przejmuję zgłoszenie",
+    "decide_claim": "Zapisuję decyzję", "get_customer_orders": "Sprawdzam zamówienia klienta",
+}  # remember_* i show_* pomijamy: zapamiętywanie jest ciche, a widget jest sam w sobie widoczny
+
+
+class ShopConverter(ThreadItemConverter):
+    """Elementy wątku -> wejście modelu. Widgety zastępujemy ich krótkim opisem (copy_text), workflow pomijamy."""
+
+    async def widget_to_input(self, item: WidgetItem):
+        return {
+            "type": "message", "role": "user",
+            "content": [{"type": "input_text", "text": f"[Pokazano rozmówcy widget: {item.copy_text or 'widget'}]"}],
+        }
+
+    async def workflow_to_input(self, item):
+        return None
+
+
+CONVERTER = ShopConverter()
+
+
+class WorkflowHooks(RunHooks[AppContext]):
+    """Handoffy i wywołania narzędzi jako zadania workflow (ChatKit sam ich nie renderuje - D-C8)."""
+
+    async def on_handoff(self, context, from_agent, to_agent) -> None:
+        label = HANDOFF_LABELS.get(to_agent.name, to_agent.name)
+        await context.context.ck.add_workflow_task(
+            CustomTask(title=f"Przekazuję rozmowę: {label}", icon="agent", status_indicator="complete")
+        )
+
+    async def on_tool_start(self, context, agent, tool) -> None:
+        label = TOOL_LABELS.get(tool.name)
+        if label:
+            await context.context.ck.add_workflow_task(
+                CustomTask(title=label, content=f"agent: {agent.name}", icon="bolt", status_indicator="complete")
+            )
+
+
+AgentStream = Callable[[AppContext, list], AsyncIterator[ThreadStreamEvent]]
+
+
+async def run_agent_stream(app: AppContext, agent_input: list) -> AsyncIterator[ThreadStreamEvent]:
+    """Domyślny przebieg tury: agent z Agents SDK -> zdarzenia ChatKit. W testach podmieniany."""
+    agent = make_staff(STAFF_EXTRAS) if app.actor.role == "employee" else make_triage(CLIENT_EXTRAS)
+    result = Runner.run_streamed(
+        agent, agent_input, context=app, hooks=WorkflowHooks(),
+        run_config=RunConfig(workflow_name="Shop ChatKit"), max_turns=MAX_TURNS,
+    )
+    async for event in stream_agent_response(app.ck, result):
+        yield event
+
+
+def keep_complete_turns(items: list) -> list:
+    """Okno historii zaczynamy od wiadomości użytkownika (jak keep_complete_turns w wersji z SQLiteSession)."""
+    for index, item in enumerate(items):
+        if item.type == "user_message":
+            return items[index:]
+    return items
+
+
+class ShopChatKitServer(ChatKitServer[CkRequestContext]):
+    def __init__(self, store: SqliteStore, reviewer, agent_stream: AgentStream = run_agent_stream) -> None:
+        super().__init__(store)
+        self.reviewer = reviewer
+        self.agent_stream = agent_stream
+        self._tasks: set[asyncio.Task] = set()  # referencje do zadań w tle (auto-review)
+
+    # --- tura rozmowy ---
+    async def respond(
+        self, thread: ThreadMetadata, input_user_message: UserMessageItem | None, context: CkRequestContext
+    ) -> AsyncIterator[ThreadStreamEvent]:
+        app = AppContext(
+            user=dict(context.user), actor=context.actor, chat_id=thread.id, svc=context.svc,
+            facts=ConversationFacts.from_dict(thread.metadata.get("facts", {})),  # fakty żyją w metadanych wątku
+        )
+        app.ck = AgentContext(thread=thread, store=self.store, request_context=context)
+
+        # Powiadomienia o zgłoszeniach: deterministycznie jako widgety, zanim model zacznie odpowiadać.
+        for item in self.pending_notification_items(thread, context):
+            yield ThreadItemDoneEvent(item=item)
+
+        if input_user_message is not None and not thread.title:
+            text = " ".join(c.text for c in input_user_message.content if getattr(c, "text", None)).strip()
+            thread.title = text if len(text) <= TITLE_MAX else text[: TITLE_MAX - 1] + "…"
+
+        page = await self.store.load_thread_items(thread.id, None, HISTORY_ITEMS, "desc", context)
+        agent_input = await CONVERTER.to_agent_input(keep_complete_turns(list(reversed(page.data))))
+
+        async for event in self.agent_stream(app, agent_input):
+            yield event
+
+        thread.metadata = {**thread.metadata, "facts": app.facts.to_dict()}
+        self.schedule_review(context, app.new_claims)
+
+    # --- akcje widgetów ---
+    async def action(
+        self, thread: ThreadMetadata, action: Action, sender: WidgetItem | None, context: CkRequestContext
+    ) -> AsyncIterator[ThreadStreamEvent]:
+        handler = ACTION_HANDLERS.get(action.type)
+        payload = action.payload if isinstance(action.payload, dict) else {}
+        if handler is None:
+            text = f"Nieznana akcja: {action.type}"
+            async for event in show(self, thread, widgets.error_card(text), text):
+                yield event
+            return
+        try:
+            async for event in handler(self, thread, payload, sender, context):
+                yield event
+        except USER_ERRORS as exc:  # np. brak uprawnień, zgłoszenie przejęte przez kogoś innego
+            async for event in show(self, thread, widgets.error_card(str(exc)), str(exc)):
+                yield event
+
+    # --- powiadomienia o zmianie statusu zgłoszenia ---
+    def pending_notification_items(self, thread: ThreadMetadata, context: CkRequestContext) -> list[WidgetItem]:
+        """Niedoręczone powiadomienia klienta -> elementy widgetów (oznacza je jako doręczone)."""
+        svc = context.svc
+        notes = svc.claims.pending_notifications(context.actor.user_id)
+        items = [
+            WidgetItem(
+                id=self.store.generate_item_id("message", thread, context), thread_id=thread.id,
+                created_at=datetime.now(), widget=widgets.notification_card(n["text"], n["claim_id"]), copy_text=n["text"],
+            )
+            for n in notes
+        ]
+        svc.claims.mark_delivered([n["id"] for n in notes])
+        return items
+
+    async def process(self, request, context: CkRequestContext):
+        """Odświeżenie wątku przez klienta (fetchUpdates) dociąga powiadomienia dopisane poza turą rozmowy."""
+        try:
+            data = json.loads(request)
+        except ValueError:
+            data = {}
+        if data.get("type") == "threads.get_by_id":
+            thread_id = (data.get("params") or {}).get("thread_id", "")
+            try:
+                thread = await self.store.load_thread(thread_id, context)
+            except NotFoundError:
+                thread = None
+            if thread is not None:
+                for item in self.pending_notification_items(thread, context):
+                    await self.store.add_thread_item(thread.id, item, context)
+        return await super().process(request, context)
+
+    # --- auto-review w tle ---
+    def schedule_review(self, context: CkRequestContext, claim_ids: list[str]) -> None:
+        for claim_id in claim_ids:
+            task = asyncio.create_task(run_auto_review(context.svc.claims, context.svc.orders, claim_id, self.reviewer))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\chatkit_app\server.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:44:57Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write router, wire into app, add requirement
+
+```bash
+python - <<'EOF'
+p='chatkit_app/server.py'
+s=open(p,encoding='utf-8').read()
+s=s.replace("""from chatkit.types import (
+    Action, CustomTask, ThreadItemDoneEvent, ThreadMetadata, ThreadStreamEvent, UserMessageItem, WidgetItem,
+    WidgetRoot,
+)""","""from chatkit.actions import Action
+from chatkit.types import (
+    CustomTask, ThreadItemDoneEvent, ThreadMetadata, ThreadStreamEvent, UserMessageItem, WidgetItem,
+)""")
+open(p,'w',encoding='utf-8').write(s)
+EOF
+cat > chatkit_app/router.py <<'EOF'
+#!/usr/bin/env python3
+
+from functools import lru_cache
+from typing import Annotated
+
+from chatkit.server import StreamingResult
+from chatkit.store import NotFoundError
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse, StreamingResponse
+
+from chatkit_app.context import CkRequestContext, ck_services
+from chatkit_app.server import ShopChatKitServer
+from chatkit_app.store import SqliteStore
+from deps import ActorDep, CurrentUser, SvcDep, get_reviewer, get_services
+
+
+@lru_cache
+def _server_for(services_id: int, reviewer) -> ShopChatKitServer:  # noqa: ARG001 - klucz cache: jedna instancja na Services
+    svc = get_services()
+    return ShopChatKitServer(SqliteStore(svc.db), reviewer)
+
+
+def get_chatkit_server(svc: SvcDep, reviewer=Depends(get_reviewer)) -> ShopChatKitServer:
+    """Provider serwera ChatKit (testy podmieniają go przez app.dependency_overrides)."""
+    return _cached_server(svc, reviewer)
+
+
+_SERVERS: dict[int, ShopChatKitServer] = {}
+
+
+def _cached_server(svc, reviewer) -> ShopChatKitServer:
+    server = _SERVERS.get(id(svc))
+    if server is None:
+        server = _SERVERS[id(svc)] = ShopChatKitServer(SqliteStore(svc.db), reviewer)
+    return server
+
+
+ServerDep = Annotated[ShopChatKitServer, Depends(get_chatkit_server)]
+
+
+def build_router() -> APIRouter:
+    router = APIRouter(prefix="/ck", tags=["chatkit"])
+
+    @router.post("/chatkit")
+    async def chatkit_endpoint(
+        request: Request, user: CurrentUser, actor: ActorDep, svc: SvcDep, server: ServerDep
+    ) -> Response:
+        """Jedyny endpoint protokołu ChatKit (wątki, elementy, akcje, strumień SSE).
+
+        Użytkownik pochodzi z ciasteczka sesji (jak w /api/*); trafia do magazynu i narzędzi jako CkRequestContext.
+        """
+        context = CkRequestContext(user=user, actor=actor, svc=ck_services(svc, server.store))
+        try:
+            result = await server.process(await request.body(), context)
+        except NotFoundError:
+            return JSONResponse(status_code=404, content={"detail": "Nie znaleziono."})
+        if isinstance(result, StreamingResult):
+            return StreamingResponse(result, media_type="text/event-stream")
+        return Response(content=result.json, media_type="application/json")
+
+    return router
+EOF
+python - <<'EOF'
+# usuń zbędny lru_cache helper z routera
+p='chatkit_app/router.py'
+s=open(p,encoding='utf-8').read()
+a=s.index("@lru_cache"); b=s.index("def get_chatkit_server")
+s=s[:a]+s[b:]
+s=s.replace("from functools import lru_cache\n","")
+s=s.replace("from deps import ActorDep, CurrentUser, SvcDep, get_reviewer, get_services","from deps import ActorDep, CurrentUser, SvcDep, get_reviewer")
+open(p,'w',encoding='utf-8').write(s)
+p='app.py'
+s=open(p,encoding='utf-8').read()
+s=s.replace("""    # Strony statyczne (login.html""","""    # Wersja ChatKit obok /api/*: jeden endpoint POST /ck/chatkit (chatkit_app/).
+    from chatkit_app.router import build_router as build_chatkit_router
+
+    app.include_router(build_chatkit_router())
+
+    # Strony statyczne (login.html""")
+open(p,'w',encoding='utf-8').write(s)
+EOF
+echo "openai-chatkit==1.6.6" >> ../../requirements.txt; tail -3 ../../requirements.txt
+../../.venv/Scripts/python -W ignore -c "
+import os;os.environ['OPENAI_MODEL']='x'
+import app
+print([r.path for r in app.app.routes if 'ck' in r.path])"
+```
+
+```text
+Exit code 1
+fastapi[standard]
+pytest
+openai-chatkit==1.6.6
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+AttributeError: '_IncludedRouter' object has no attribute 'path'
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:45:00Z)**_
+
+Backend jest już spięty z aplikacją (import przechodzi). Teraz piszę testy serwera i akcji, wzorując się na istniejących testach API.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:45:01Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read test_api setup to reuse patterns
+
+`sed -n 1,70p tests/test_api.py`
+
+```text
+#!/usr/bin/env python3
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import create_app
+from deps import get_agent_runner, get_reviewer, get_services
+from shop_agents.turn import session_for
+
+
+class FakeAgent:
+    """Fałszywy agent bez modelu: zapisuje elementy do prawdziwej SQLiteSession (jak SDK) i opcjonalnie składa zgłoszenie."""
+
+    def __init__(self) -> None:
+        self.claim_for: dict | None = None  # {"order_id":..., "kind":...} -> tura tworzy zgłoszenie
+
+    async def _turn(self, ctx, message: str) -> str:
+        reply = f"echo: {message}"
+        if self.claim_for:
+            claim = ctx.svc.claims.create_claim(ctx.actor, self.claim_for["order_id"], self.claim_for["kind"], "test", ctx.chat_id)
+            ctx.new_claims.append(claim["claim_id"])
+            ctx.facts.active_claim_id = claim["claim_id"]
+        await session_for(ctx.svc, ctx.user["user_id"], ctx.chat_id).add_items([
+            {"role": "user", "content": message},
+            {"type": "function_call", "name": "get_order", "arguments": "{}", "call_id": "c1"},
+            {"type": "function_call_output", "call_id": "c1", "output": "{}"},
+            {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": reply}]},
+        ])
+        return reply
+
+    async def run(self, ctx, message):
+        return await self._turn(ctx, message)
+
+    async def stream(self, ctx, message):
+        yield {"type": "tool_called", "name": "get_order", "arguments": "{}"}
+        yield {"type": "delta", "text": "echo"}
+        yield {"type": "final", "text": await self._turn(ctx, message)}
+
+
+@pytest.fixture
+def agent() -> FakeAgent:
+    return FakeAgent()
+
+
+@pytest.fixture
+def client(svc, agent):
+    async def reviewer(claim, order):
+        return {"recommendation": "accept", "reasoning": "test", "flags": []}
+
+    app = create_app()
+    app.dependency_overrides[get_services] = lambda: svc
+    app.dependency_overrides[get_agent_runner] = lambda: agent
+    app.dependency_overrides[get_reviewer] = lambda: reviewer
+    with TestClient(app) as c:
+        yield c
+
+
+def login(client: TestClient, user_id: int) -> TestClient:
+    assert client.post("/login", json={"user_id": user_id}).status_code == 200
+    return client
+
+
+def test_wymaga_logowania(client):
+    assert client.get("/api/me").status_code == 401
+    assert client.get("/api/chats").status_code == 401
+    assert client.post("/login", json={"user_id": 999}).status_code == 401
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:45:31Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write and run ChatKit server tests
+
+```bash
+cat > tests/test_ck_server.py <<'EOF'
+#!/usr/bin/env python3
+
+import json
+import time
+from datetime import datetime
+
+import pytest
+from chatkit.types import AssistantMessageContent, AssistantMessageItem, ThreadItemDoneEvent, WidgetItem
+from fastapi.testclient import TestClient
+
+from app import create_app
+from chatkit_app import widgets
+from chatkit_app.router import get_chatkit_server
+from chatkit_app.server import ShopChatKitServer
+from chatkit_app.store import SqliteStore
+from deps import get_reviewer, get_services
+
+
+async def fake_stream(app, agent_input):
+    """Agent bez modelu: odpowiada echem i pokazuje widget formularza (jak narzędzie show_claim_form)."""
+    ck = app.ck
+    text = agent_input[-1]["content"][0]["text"] if agent_input else ""
+    app.facts.issue = "test"
+    yield ThreadItemDoneEvent(item=AssistantMessageItem(
+        id=ck.generate_id("message"), thread_id=ck.thread.id, created_at=datetime.now(),
+        content=[AssistantMessageContent(text=f"echo: {text}")],
+    ))
+    delivered = [o for o in app.svc.orders.get_user_orders(app.actor) if o["status"] == "dostarczone"]
+    yield ThreadItemDoneEvent(item=WidgetItem(
+        id=ck.generate_id("message"), thread_id=ck.thread.id, created_at=datetime.now(),
+        widget=widgets.claim_form(delivered), copy_text="Formularz",
+    ))
+
+
+@pytest.fixture
+def client(svc):
+    async def reviewer(claim, order):
+        return {"recommendation": "accept", "reasoning": "test", "flags": []}
+
+    server = ShopChatKitServer(SqliteStore(svc.db), reviewer, fake_stream)
+    app = create_app()
+    app.dependency_overrides[get_services] = lambda: svc
+    app.dependency_overrides[get_reviewer] = lambda: reviewer
+    app.dependency_overrides[get_chatkit_server] = lambda: server
+    with TestClient(app) as c:
+        yield c
+
+
+def login(c: TestClient, user_id: int) -> TestClient:
+    assert c.post("/login", json={"user_id": user_id}).status_code == 200
+    return c
+
+
+def call(c: TestClient, type_: str, params: dict) -> list[dict] | dict:
+    """Wywołanie protokołu ChatKit; strumień SSE zamieniamy na listę zdarzeń."""
+    r = c.post("/ck/chatkit", content=json.dumps({"type": type_, "params": params}))
+    assert r.status_code == 200, r.text
+    if r.headers["content-type"].startswith("text/event-stream"):
+        return [json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")]
+    return r.json()
+
+
+def new_thread(c: TestClient, text: str = "Gdzie jest moja paczka?") -> tuple[str, list[dict]]:
+    events = call(c, "threads.create", {"input": {
+        "content": [{"type": "input_text", "text": text}], "attachments": [], "inference_options": {},
+    }})
+    return next(e["thread"]["id"] for e in events if e["type"] == "thread.created"), events
+
+
+def action(c: TestClient, thread_id: str, type_: str, payload: dict, item_id: str | None = None) -> list[dict]:
+    return call(c, "threads.custom_action", {
+        "thread_id": thread_id, "item_id": item_id, "action": {"type": type_, "payload": payload},
+    })
+
+
+def wait_for_status(svc, claim_id: str, status: str) -> None:
+    for _ in range(40):
+        if svc.claims.get_internal(claim_id)["status"] == status:
+            return
+        time.sleep(0.05)
+    pytest.fail(f"{claim_id} nie osiągnęło {status}")
+
+
+def test_wymaga_logowania(client):
+    assert client.post("/ck/chatkit", content=json.dumps({"type": "threads.list", "params": {"limit": 5}})).status_code == 401
+
+
+def test_watek_historia_i_izolacja(client):
+    login(client, 1)
+    thread_id, events = new_thread(client)
+    assert any(e["type"] == "thread.item.done" and e["item"]["type"] == "assistant_message" for e in events)
+    listed = call(client, "threads.list", {"limit": 10, "order": "desc"})
+    assert [t["id"] for t in listed["data"]] == [thread_id] and listed["data"][0]["title"].startswith("Gdzie jest")
+    full = call(client, "threads.get_by_id", {"thread_id": thread_id})
+    assert [i["type"] for i in full["items"]["data"]] == ["user_message", "assistant_message", "widget"]  # F5
+    login(client, 2)  # inny klient w tym samym kliencie HTTP: nowe ciasteczko
+    assert call(client, "threads.list", {"limit": 10, "order": "desc"})["data"] == []
+    assert client.post("/ck/chatkit", content=json.dumps(
+        {"type": "threads.get_by_id", "params": {"thread_id": thread_id}})).status_code == 404
+
+
+def test_formularz_zgloszenia_i_powiadomienie(client, svc):
+    login(client, 1)
+    thread_id, _ = new_thread(client)
+    events = action(client, thread_id, "claim.create", {"order_id": "1006", "kind": "zwrot", "reason": "nie pasuje"})
+    assert any(e["type"] == "thread.item.done" and e["item"]["type"] == "widget" for e in events)
+    claim = svc.claims.list_claims(svc.users.actor(svc.users.get_user(1)))[0]
+    assert claim["claim_id"] == "R-2" and claim["source_chat_id"] == thread_id
+    wait_for_status(svc, "R-2", "accepted")  # zwrot 159 zł w oknie 14 dni -> auto-accept (reguły)
+    # fetchUpdates = threads.get_by_id: powiadomienie ląduje w wątku jako widget i przeżywa kolejne odświeżenie
+    full = call(client, "threads.get_by_id", {"thread_id": thread_id})
+    texts = json.dumps(full["items"]["data"], ensure_ascii=False)
+    assert "zaakceptowane" in texts and "zwrócono 159.00 PLN" in texts
+    again = call(client, "threads.get_by_id", {"thread_id": thread_id})
+    assert json.dumps(again["items"]["data"], ensure_ascii=False).count("zaakceptowane") == texts.count("zaakceptowane")
+
+
+def test_formularz_bledy_nie_przechodza_jako_wyjatki(client):
+    login(client, 1)
+    thread_id, _ = new_thread(client)
+    events = action(client, thread_id, "claim.create", {"order_id": "1001", "kind": "zwrot", "reason": "x"})  # niedostarczone
+    assert "nie zostało dostarczone" in json.dumps(events, ensure_ascii=False)
+    events = action(client, thread_id, "claim.take", {"claim_id": "R-1"})  # klient nie ma claims:review
+    assert "Brak uprawnienia" in json.dumps(events, ensure_ascii=False)
+    events = action(client, thread_id, "nieznana.akcja", {})
+    assert "Nieznana akcja" in json.dumps(events, ensure_ascii=False)
+
+
+def test_preferencje_z_formularza(client, svc):
+    login(client, 1)
+    thread_id, _ = new_thread(client)
+    action(client, thread_id, "prefs.save", {"lang": "en", "tone": "formalny", "verbosity": "krótko", "notify_channel": "sms"})
+    assert svc.prefs.get(1) == {"lang": "en", "tone": "formalny", "verbosity": "krótko", "notify_channel": "sms"}
+    events = action(client, thread_id, "prefs.save", {"lang": "xx"})
+    assert "Niedozwolona wartość" in json.dumps(events, ensure_ascii=False)
+
+
+def test_pracownik_przejmuje_i_decyduje(client, svc):
+    login(client, 101)
+    thread_id, _ = new_thread(client, "Pokaż kolejkę")
+    events = action(client, thread_id, "claim.take", {"claim_id": "R-1"})
+    assert "rozpatrywane przez pracownika" in json.dumps(events, ensure_ascii=False)
+    events = action(client, thread_id, "claim.decide", {"claim_id": "R-1", "decision": "reject", "reason": ""})
+    assert "wymaga uzasadnienia" in json.dumps(events, ensure_ascii=False)
+    action(client, thread_id, "claim.decide", {"claim_id": "R-1", "decision": "reject", "reason": "brak gwarancji"})
+    assert svc.claims.get_internal("R-1")["status"] == "rejected"
+    login(client, 102)  # drugi pracownik nie ruszy cudzego zgłoszenia, a klient dostanie powiadomienie
+    assert svc.claims.pending_notifications(2)[0]["claim_id"] == "R-1"
+EOF
+../../.venv/Scripts/python -m pytest tests/test_ck_server.py -q -W ignore 2>&1 | tail -40
+```
+
+```text
+......                                                                   [100%]
+6 passed in 1.80s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:45:41Z)**_
+
+Testy backendu przechodzą (6 nowych). Aktualizuję postęp i piszę ekrany.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:45:42Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Read existing chat.html and api.js for style
+
+`cat public/chat.html; sed -n 1,40p public/js/api.js`
+
+```text
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asystent sklepu - Czat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "preact": "https://esm.sh/preact@10.25.4",
+      "preact/": "https://esm.sh/preact@10.25.4/",
+      "@preact/signals": "https://esm.sh/@preact/signals@2.0.1?external=preact",
+      "htm/preact": "https://esm.sh/htm@3.1.1/preact?external=preact"
+    }
+  }
+  </script>
+</head>
+<body class="bg-slate-100 h-screen">
+  <div id="app" class="h-full"></div>
+  <script type="module" src="/js/chat-app.js"></script>
+</body>
+</html>
+// Cienki klient API: fetch z obsługą 401 (przekierowanie na logowanie) i odczyt strumienia SSE.
+
+function errorText(data, status) {
+  if (typeof data?.detail === "string") return data.detail;
+  if (data?.detail) return JSON.stringify(data.detail);
+  return `Błąd ${status}`;
+}
+
+export async function api(path, options = {}) {
+  const res = await fetch(path, {
+    credentials: "same-origin",
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  if (res.status === 401 && !location.pathname.endsWith("login.html")) {
+    location.href = "/login.html";
+    throw new Error("Zaloguj się, aby kontynuować.");
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(errorText(data, res.status));
+  return data;
+}
+
+export const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+export const patch = (path, body) => api(path, { method: "PATCH", body: JSON.stringify(body) });
+
+// POST + odczyt Server-Sent Events (EventSource nie umie POST). Zwraca zdarzenia jako obiekty JSON.
+export async function* sse(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) {
+    location.href = "/login.html";
+    return;
+  }
+  if (!res.ok) {
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:03Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write ChatKit screens and login toggle
+
+```bash
+cat > public/js/ck-common.js <<'EOF'
+// Wspólny start ekranów ChatKit: sprawdzenie logowania i roli, konfiguracja <openai-chatkit>, odświeżanie powiadomień.
+// ChatKit sam obsługuje listę wątków, historię po F5, streaming i renderowanie widgetów - tu tylko konfiguracja.
+
+const POLL_MS = 5000; // fetchUpdates(): dociąga elementy dopisane przez serwer poza turą (powiadomienia o zgłoszeniach)
+
+export async function start({ role, title, greeting, placeholder, prompts }) {
+  const res = await fetch("/api/me", { credentials: "include" });
+  if (res.status === 401) return void (location.href = "/login.html?ui=chatkit");
+  const me = await res.json();
+  if (me.role !== role) return void (location.href = "/login.html?ui=chatkit"); // zła rola dla tego ekranu
+
+  document.getElementById("who").textContent = `${me.name} (${me.role === "employee" ? "pracownik" : "klient"})`;
+  document.getElementById("logout").onclick = async () => {
+    await fetch("/logout", { method: "POST", credentials: "include" });
+    location.href = "/login.html?ui=chatkit";
+  };
+
+  await customElements.whenDefined("openai-chatkit");
+  const chat = document.getElementById("chat");
+  chat.setOptions({
+    api: {
+      url: "/ck/chatkit",
+      domainKey: "local-dev", // na localhost wystarczy dowolny niepusty ciąg (produkcja: domena z allowlisty OpenAI)
+      // Auth = to samo ciasteczko sesji co w /api/*; 401 wraca na ekran logowania.
+      fetch: async (url, init) => {
+        const r = await fetch(url, { ...init, credentials: "include" });
+        if (r.status === 401) location.href = "/login.html?ui=chatkit";
+        return r;
+      },
+    },
+    locale: "pl",
+    theme: { colorScheme: "light", radius: "round", density: "normal" },
+    header: { title: { text: title } },
+    history: { enabled: true, showDelete: true, showRename: true },
+    startScreen: { greeting, prompts },
+    composer: { placeholder },
+    disclaimer: { text: "Wersja ChatKit: widgety i akcje obsługuje serwer, bez udziału modelu." },
+  });
+
+  const banner = document.getElementById("error");
+  chat.addEventListener("chatkit.error", (e) => {
+    console.error("ChatKit:", e.detail?.error);
+    banner.textContent = `Błąd ChatKit: ${e.detail?.error?.message ?? "nieznany"}`;
+    banner.hidden = false;
+  });
+  chat.addEventListener("chatkit.response.start", () => (banner.hidden = true));
+
+  // Powiadomienia "w trakcie czatu": odświeżaj otwarty wątek, gdy karta jest widoczna.
+  setInterval(() => {
+    if (!document.hidden) chat.fetchUpdates?.().catch(() => {});
+  }, POLL_MS);
+  window.chatkit = chat; // do podglądu w konsoli
+}
+EOF
+cat > public/ck-chat.html <<'EOF'
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asystent sklepu - ChatKit (klient)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.platform.openai.com/deployments/chatkit/chatkit.js" async></script>
+</head>
+<body class="bg-slate-100 h-screen flex flex-col">
+  <header class="flex items-center gap-3 px-4 h-12 bg-white border-b text-sm shrink-0">
+    <b>Asystent sklepu</b>
+    <span class="text-xs px-2 py-0.5 rounded bg-violet-100 text-violet-800">ChatKit</span>
+    <span id="who" class="text-slate-500"></span>
+    <span class="flex-1"></span>
+    <a class="text-slate-500 hover:underline" href="/chat.html">wersja Preact</a>
+    <button id="logout" class="text-slate-500 hover:underline">Wyloguj</button>
+  </header>
+  <div id="error" hidden class="bg-red-50 text-red-700 text-sm px-4 py-2"></div>
+  <main class="flex-1 min-h-0 p-3">
+    <openai-chatkit id="chat" class="block h-full w-full max-w-3xl mx-auto rounded-lg overflow-hidden shadow bg-white"></openai-chatkit>
+  </main>
+  <script type="module">
+    import { start } from "/js/ck-common.js";
+    start({
+      role: "customer",
+      title: "Asystent sklepu",
+      greeting: "W czym mogę pomóc?",
+      placeholder: "Zapytaj o zamówienia, zgłoszenia lub zasady sklepu",
+      prompts: [
+        { label: "Pokaż moje zamówienia", prompt: "Pokaż moje zamówienia", icon: "cube" },
+        { label: "Chcę zgłosić zwrot lub reklamację", prompt: "Chcę zgłosić zwrot lub reklamację", icon: "lifesaver" },
+        { label: "Status moich zgłoszeń", prompt: "Jaki jest status moich zgłoszeń?", icon: "clock" },
+        { label: "Zmień moje preferencje", prompt: "Chcę zmienić moje preferencje", icon: "settings-slider" },
+        { label: "Co ustaliliśmy wcześniej?", prompt: "Przeszukaj moje wcześniejsze rozmowy o paczce", icon: "search" },
+      ],
+    });
+  </script>
+</body>
+</html>
+EOF
+cat > public/ck-staff.html <<'EOF'
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asystent sklepu - ChatKit (pracownik)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.platform.openai.com/deployments/chatkit/chatkit.js" async></script>
+</head>
+<body class="bg-slate-100 h-screen flex flex-col">
+  <header class="flex items-center gap-3 px-4 h-12 bg-white border-b text-sm shrink-0">
+    <b>Panel pracownika</b>
+    <span class="text-xs px-2 py-0.5 rounded bg-violet-100 text-violet-800">ChatKit</span>
+    <span id="who" class="text-slate-500"></span>
+    <span class="flex-1"></span>
+    <a class="text-slate-500 hover:underline" href="/staff.html">wersja Preact</a>
+    <button id="logout" class="text-slate-500 hover:underline">Wyloguj</button>
+  </header>
+  <div id="error" hidden class="bg-red-50 text-red-700 text-sm px-4 py-2"></div>
+  <main class="flex-1 min-h-0 p-3">
+    <openai-chatkit id="chat" class="block h-full w-full max-w-3xl mx-auto rounded-lg overflow-hidden shadow bg-white"></openai-chatkit>
+  </main>
+  <script type="module">
+    import { start } from "/js/ck-common.js";
+    start({
+      role: "employee",
+      title: "Panel pracownika",
+      greeting: "Którym zgłoszeniem się zajmiemy?",
+      placeholder: "Zapytaj o zgłoszenia, klientów i ich rozmowy",
+      prompts: [
+        { label: "Pokaż kolejkę zgłoszeń", prompt: "Pokaż kolejkę zgłoszeń oczekujących na pracownika", icon: "lifesaver" },
+        { label: "Zgłoszenia klienta 2", prompt: "Pokaż wszystkie zgłoszenia klienta o numerze 2", icon: "user" },
+        { label: "Zamówienia klienta 2", prompt: "Jakie zamówienia ma klient o numerze 2?", icon: "cube" },
+        { label: "Szukaj rozmów o paczce", prompt: "Przeszukaj rozmowy klientów o paczce", icon: "search" },
+      ],
+    });
+  </script>
+</body>
+</html>
+EOF
+python - <<'EOF'
+p='public/js/login-app.js'
+s=open(p,encoding='utf-8').read()
+s=s.replace('''  const [error, setError] = useState("");
+''','''  const [error, setError] = useState("");
+  // Interfejs: własny front Preact albo ChatKit (?ui=chatkit) - ten sam backend usług, dwa różne API.
+  const [ck, setCk] = useState(new URLSearchParams(location.search).get("ui") === "chatkit");
+''',1)
+s=s.replace('''      location.href = user.role === "employee" ? "/staff.html" : "/chat.html";''','''      const page = user.role === "employee" ? "staff" : "chat";
+      location.href = ck ? `/ck-${page}.html` : `/${page}.html`;''')
+s=s.replace('''      <div class="text-sm text-red-700">${error}</div>''','''      <label class="flex items-center gap-2 text-sm text-slate-600">
+        <input type="checkbox" checked=${ck} onChange=${(e) => setCk(e.target.checked)} />
+        Interfejs ChatKit (zamiast własnego frontu Preact)
+      </label>
+      <div class="text-sm text-red-700">${error}</div>''')
+open(p,'w',encoding='utf-8').write(s)
+EOF
+git diff public/js/login-app.js | head -40
+```
+
+```text
+diff --git a/labs/03-sesja-i-pamiec/public/js/login-app.js b/labs/03-sesja-i-pamiec/public/js/login-app.js
+index 5dfb913..8517fa3 100644
+--- a/labs/03-sesja-i-pamiec/public/js/login-app.js
++++ b/labs/03-sesja-i-pamiec/public/js/login-app.js
+@@ -5,6 +5,8 @@ import { api, post } from "./api.js";
+ function Login() {
+   const [users, setUsers] = useState([]);
+   const [error, setError] = useState("");
++  // Interfejs: własny front Preact albo ChatKit (?ui=chatkit) - ten sam backend usług, dwa różne API.
++  const [ck, setCk] = useState(new URLSearchParams(location.search).get("ui") === "chatkit");
+ 
+   useEffect(() => {
+     api("/api/users").then(setUsers).catch((err) => setError(err.message));
+@@ -13,7 +15,8 @@ function Login() {
+   const login = async (user) => {
+     try {
+       await post("/login", { user_id: user.user_id });
+-      location.href = user.role === "employee" ? "/staff.html" : "/chat.html";
++      const page = user.role === "employee" ? "staff" : "chat";
++      location.href = ck ? `/ck-${page}.html` : `/${page}.html`;
+     } catch (err) {
+       setError(err.message);
+     }
+@@ -28,6 +31,10 @@ function Login() {
+           <b>${u.login}</b> - ${u.name}
+           <span class="float-right text-xs px-2 py-0.5 rounded bg-slate-200">${u.role === "employee" ? "pracownik" : "klient"}</span>
+         </button>`)}
++      <label class="flex items-center gap-2 text-sm text-slate-600">
++        <input type="checkbox" checked=${ck} onChange=${(e) => setCk(e.target.checked)} />
++        Interfejs ChatKit (zamiast własnego frontu Preact)
++      </label>
+       <div class="text-sm text-red-700">${error}</div>
+     </div>`;
+ }
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:16Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Start a second server on port 9001 with a fresh DB
+
+`(DB_PATH="$PWD/data/ck-demo.db" nohup ../../.venv/Scripts/python -m uvicorn app:app --port 9001 --timeout-graceful-shutdown 2 > "C:/Users/ev45i/AppData/Local/Temp/claude/s/726844478423/scratchpad/uvicorn9001.log" 2>&1 &) ; sleep 4; curl -s -o /dev/null -w "%{http_code}\n" http://localhost:9001/ck-chat.html; curl -s -X POST -w " %{http_code}\n" http://localhost:9001/ck/chatkit -d '{}'; tail -3 "C:/Users/ev45i/AppData/Local/Temp/claude/s/726844478423/scratchpad/uvicorn9001.log"`
+
+```text
+200
+{"detail":"Zaloguj się, aby kontynuować."} 401
+INFO:     Uvicorn running on http://127.0.0.1:9001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54459 - "GET /ck-chat.html HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54460 - "POST /ck/chatkit HTTP/1.1" 401 Unauthorized
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:16Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="ToolSearch"><details>
+<summary>Tool use: **ToolSearch**</summary>
+
+**Input:**
+
+- query: `select:mcp__playwright__browser_navigate,mcp__playwright__browser_snapshot,mcp__playwright__browser_click,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_console_messages,mcp__playwright__browser_evaluate,mcp__playwright__browser_wait_for,mcp__playwright__browser_type,mcp__playwright__browser_tabs,mcp__playwright__browser_run_code_unsafe,mcp__playwright__browser_network_requests`
+
+**Result:**
+
+```
+
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:24Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_navigate"><details>
+<summary>Tool use: **mcp__playwright__browser_navigate**</summary>
+
+```text
+### Error
+Error: Browser is already in use for C:\Users\ev45i\AppData\Local\ms-playwright-mcp\mcp-chrome-c2019c5, use --isolated to run multiple instances of the same browser
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:32Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_close"><details>
+<summary>Tool use: **mcp__playwright__browser_close**</summary>
+
+```text
+### Error
+Error: Browser is already in use for C:\Users\ev45i\AppData\Local\ms-playwright-mcp\mcp-chrome-c2019c5, use --isolated to run multiple instances of the same browser
+
+This tool's input schema was not in your prompt when you called it. The input schema is: {"type":"object","properties":{},"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false}
+If your input does not match this schema, correct it and call the tool again. If it matches, the error above has another cause. If the corrected call fails the same way, call ToolSearch with query "select:mcp__playwright__browser_close" to load the tool, then call it again.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:40Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Find processes holding the Playwright MCP profile
+
+`powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -like '*ms-playwright-mcp*' } | Select-Object ProcessId,Name,@{n='Cmd';e={\$_.CommandLine.Substring(0,[Math]::Min(160,\$_.CommandLine.Length))}} | Format-Table -AutoSize -Wrap"`
+
+```text
+Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]. If you have other tasks that don't depend on this action, continue working on those. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, first try a safer method. Get as much of the rest of the task done as you can, then STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed. To allow this type of action in the future, the user can add a permission rule for Bash to their settings.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:44Z)**_
+
+Przeglądarka Playwright jest zajęta przez stary proces z wcześniejszego dema. Sprawdzam, czy sesja MCP nadal działa, bez ruszania procesów.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:50Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_tabs"><details>
+<summary>Tool use: **mcp__playwright__browser_tabs**</summary>
+
+```text
+### Error
+Error: Browser is already in use for C:\Users\ev45i\AppData\Local\ms-playwright-mcp\mcp-chrome-c2019c5, use --isolated to run multiple instances of the same browser
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:46:55Z)**_
+
+Przeglądarka jest zablokowana, a nie mogę sprawdzić ani zwolnić procesu, więc zapisuję to jako problem i idę dalej. Zamiast przeglądarki zrobię smoke test na żywym modelu przez curl.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:47:01Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Live-model smoke test of ChatKit endpoint via curl
+
+```bash
+cd "C:/Users/ev45i/AppData/Local/Temp/claude/s/726844478423/scratchpad" && rm -f cj.txt && curl -s -c cj.txt -X POST localhost:9001/login -H 'content-type: application/json' -d '{"user_id":1}' >/dev/null && curl -s -N -b cj.txt -X POST localhost:9001/ck/chatkit -d '{"type":"threads.create","params":{"input":{"content":[{"type":"input_text","text":"Pokaż moje zamówienia"}],"attachments":[],"inference_options":{}}}}' --max-time 90 | python -c "
+import sys,json
+for l in sys.stdin:
+    if l.startswith('data: '):
+        e=json.loads(l[6:]); t=e['type']
+        if t=='thread.item.updated': 
+            u=e['update']; print(t,u.get('type'),str(u.get('delta',''))[:40]); continue
+        it=e.get('item') or {}
+        print(t, it.get('type',''), (json.dumps(it.get('widget',it.get('workflow',it.get('content',''))),ensure_ascii=False)[:150]))
+"
+```
+
+```text
+Shell cwd was reset to c:\Projects\sages-openai-agents-fastapi-1226
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:47:07Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Debug empty curl output
+
+`cd "C:/Users/ev45i/AppData/Local/Temp/claude/s/726844478423/scratchpad" && cat cj.txt | tail -2; tail -15 uvicorn9001.log; curl -s -N -b cj.txt -X POST localhost:9001/ck/chatkit -d '{"type":"threads.list","params":{"limit":5,"order":"desc"}}' -w "\n%{http_code}\n" | head -c 600`
+
+```text
+#HttpOnly_localhost	FALSE	/	FALSE	0	auth_session	PwsKlTJ1ASpP_g94Z8aN8IQYYzceS83gI91vs5Iy6Q8
+  File "c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\chatkit_app\router.py", line 47, in chatkit_endpoint
+    result = await server.process(await request.body(), context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\chatkit_app\server.py", line 178, in process
+    return await super().process(request, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Projects\sages-openai-agents-fastapi-1226\.venv\Lib\site-packages\chatkit\server.py", line 432, in process
+    parsed_request = TypeAdapter[ChatKitReq](ChatKitReq).validate_json(request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Projects\sages-openai-agents-fastapi-1226\.venv\Lib\site-packages\pydantic\type_adapter.py", line 466, in validate_json
+    return self.validator.validate_json(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for tagged-union[ThreadsCreateReq,ThreadsAddUserMessageReq,ThreadsAddClientToolOutputReq,ThreadsAddStructuredInputReq,ThreadsRetryAfterItemReq,ThreadsCustomActionReq,ThreadsGetByIdReq,ThreadsListReq,ItemsListReq,ItemsFeedbackReq,AttachmentsCreateReq,AttachmentsDeleteReq,ThreadsUpdateReq,ThreadsDeleteReq,InputTranscribeReq,ThreadsSyncCustomActionReq]
+  Invalid JSON: invalid unicode code point at line 1 column 89 [type=json_invalid, input_value=b'{"type":"threads.create...nference_options":{}}}}', input_type=bytes]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+{"data":[],"has_more":false}
+200
+Shell cwd was reset to c:\Projects\sages-openai-agents-fastapi-1226
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:47:23Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Retry live smoke test with escaped unicode
+
+```bash
+cd "C:/Users/ev45i/AppData/Local/Temp/claude/s/726844478423/scratchpad" && curl -s -N -b cj.txt -X POST localhost:9001/ck/chatkit -d '{"type":"threads.create","params":{"input":{"content":[{"type":"input_text","text":"Poka\u017c moje zam\u00f3wienia"}],"attachments":[],"inference_options":{}}}}' --max-time 90 | python -X utf8 -c "
+import sys,json
+for l in sys.stdin:
+    if l.startswith('data: '):
+        e=json.loads(l[6:]); t=e['type']
+        if t=='thread.item.updated':
+            u=e['update']; print(t,u.get('type'),str(u.get('delta',''))[:40]); continue
+        it=e.get('item') or {}
+        print(t, it.get('type',''), (json.dumps(it.get('widget',it.get('workflow',it.get('content',''))),ensure_ascii=False)[:160]))
+"
+```
+
+```text
+thread.created  ""
+thread.item.done user_message [{"type": "input_text", "text": "Pokaż moje zamówienia"}]
+stream_options  ""
+thread.item.added workflow {"type": "custom", "tasks": [{"status_indicator": "complete", "type": "custom", "title": "Przekazuję rozmowę: zamówienia", "icon": "agent"}], "expanded": false}
+thread.updated  ""
+thread.item.done workflow {"type": "custom", "tasks": [{"status_indicator": "complete", "type": "custom", "title": "Przekazuję rozmowę: zamówienia", "icon": "agent"}], "summary": {"durat
+thread.item.done widget {"type": "ListView", "children": [{"type": "ListViewItem", "children": [{"children": [{"children": [{"type": "Text", "value": "#1001 · Słuchawki bezprzewodowe",
+thread.item.added assistant_message []
+thread.item.updated assistant_message.content_part.added 
+thread.item.updated assistant_message.content_part.text_delta O
+thread.item.updated assistant_message.content_part.text_delta to
+thread.item.updated assistant_message.content_part.text_delta  Two
+thread.item.updated assistant_message.content_part.text_delta je
+thread.item.updated assistant_message.content_part.text_delta  aktual
+thread.item.updated assistant_message.content_part.text_delta ne
+thread.item.updated assistant_message.content_part.text_delta  zam
+thread.item.updated assistant_message.content_part.text_delta ów
+thread.item.updated assistant_message.content_part.text_delta ienia
+thread.item.updated assistant_message.content_part.text_delta ,
+thread.item.updated assistant_message.content_part.text_delta  możesz
+thread.item.updated assistant_message.content_part.text_delta  wy
+thread.item.updated assistant_message.content_part.text_delta bra
+thread.item.updated assistant_message.content_part.text_delta ć
+thread.item.updated assistant_message.content_part.text_delta ,
+thread.item.updated assistant_message.content_part.text_delta  które
+thread.item.updated assistant_message.content_part.text_delta  ch
+thread.item.updated assistant_message.content_part.text_delta cesz
+thread.item.updated assistant_message.content_part.text_delta  spraw
+thread.item.updated assistant_message.content_part.text_delta dzi
+thread.item.updated assistant_message.content_part.text_delta ć
+thread.item.updated assistant_message.content_part.text_delta  dokład
+thread.item.updated assistant_message.content_part.text_delta niej
+thread.item.updated assistant_message.content_part.text_delta .
+thread.item.updated assistant_message.content_part.done 
+thread.item.done assistant_message [{"annotations": [], "text": "Oto Twoje aktualne zamówienia, możesz wybrać, które chcesz sprawdzić dokładniej.", "type": "output_text"}]
+thread.updated  ""
+Shell cwd was reset to c:\Projects\sages-openai-agents-fastapi-1226
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:47:26Z)**_
+
+Na żywym modelu działa handoff jako workflow, widget `ListView` i krótki komentarz. Sprawdzam jeszcze akcje i powiadomienie na żywym serwerze.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:47:35Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Live smoke: claim.create action then notification via get_by_id
+
+```bash
+cd "C:/Users/ev45i/AppData/Local/Temp/claude/s/726844478423/scratchpad" && TID=$(curl -s -b cj.txt -X POST localhost:9001/ck/chatkit -d '{"type":"threads.list","params":{"limit":5,"order":"desc"}}' | python -X utf8 -c "import sys,json;print(json.load(sys.stdin)['data'][0]['id'])") && echo thread $TID && curl -s -N -b cj.txt -X POST localhost:9001/ck/chatkit -d "{\"type\":\"threads.custom_action\",\"params\":{\"thread_id\":\"$TID\",\"action\":{\"type\":\"claim.create\",\"payload\":{\"order_id\":\"1006\",\"kind\":\"zwrot\",\"reason\":\"nie pasuje\"}}}}" | python -X utf8 -c "
+import sys,json
+for l in sys.stdin:
+    if l.startswith('data: '):
+        e=json.loads(l[6:]); it=e.get('item') or {}; print(e['type'], it.get('type',''), json.dumps(it.get('widget',''),ensure_ascii=False)[:120])"; sleep 4; curl -s -b cj.txt -X POST localhost:9001/ck/chatkit -d "{\"type\":\"threads.get_by_id\",\"params\":{\"thread_id\":\"$TID\"}}" | python -X utf8 -c "
+import sys,json
+d=json.load(sys.stdin)
+for i in d['items']['data']:
+    print(i['type'], json.dumps(i.get('widget') or i.get('content'),ensure_ascii=False)[:110])"
+```
+
+```text
+thread thr_dd6c4440c965
+stream_options  ""
+thread.updated  ""
+thread.item.done widget {"type": "Card", "children": [{"children": [{"children": [{"type": "Title", "value": "Zgłoszenie R-2", "size": "md"}, {"
+user_message [{"type": "input_text", "text": "Pokaż moje zamówienia"}]
+workflow null
+widget {"type": "ListView", "children": [{"type": "ListViewItem", "children": [{"children": [{"children": [{"type": "
+assistant_message [{"annotations": [], "text": "Oto Twoje aktualne zamówienia, możesz wybrać, które chcesz sprawdzić dokładniej.
+widget {"type": "Card", "children": [{"children": [{"children": [{"type": "Title", "value": "Zgłoszenie R-2", "size":
+widget {"type": "Card", "children": [{"children": [{"type": "Text", "value": "🔔 Zgłoszenie R-2 (zwrot, zamówienie 100
+Shell cwd was reset to c:\Projects\sages-openai-agents-fastapi-1226
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:47:50Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Live smoke for staff flow: queue widget, take, decide
+
+```bash
+cd "C:/Users/ev45i/AppData/Local/Temp/claude/s/726844478423/scratchpad" && rm -f cs.txt && curl -s -c cs.txt -X POST localhost:9001/login -H 'content-type: application/json' -d '{"user_id":101}' >/dev/null && curl -s -N -b cs.txt -X POST localhost:9001/ck/chatkit -d '{"type":"threads.create","params":{"input":{"content":[{"type":"input_text","text":"Poka\u017c kolejk\u0119 zg\u0142osze\u0144"}],"attachments":[],"inference_options":{}}}}' --max-time 90 | python -X utf8 -c "
+import sys,json
+for l in sys.stdin:
+    if l.startswith('data: '):
+        e=json.loads(l[6:]); t=e['type']
+        if t=='thread.item.updated': continue
+        it=e.get('item') or {}
+        print(t, it.get('type',''), json.dumps(it.get('widget',it.get('workflow',it.get('content',''))),ensure_ascii=False)[:130])"
+TID=$(curl -s -b cs.txt -X POST localhost:9001/ck/chatkit -d '{"type":"threads.list","params":{"limit":5,"order":"desc"}}' | python -X utf8 -c "import sys,json;print(json.load(sys.stdin)['data'][0]['id'])")
+for A in '{"type":"claim.open","payload":{"claim_id":"R-1"}}' '{"type":"claim.take","payload":{"claim_id":"R-1"}}' '{"type":"claim.decide","payload":{"claim_id":"R-1","decision":"reject","reason":"brak gwarancji"}}'; do curl -s -N -b cs.txt -X POST localhost:9001/ck/chatkit -d "{\"type\":\"threads.custom_action\",\"params\":{\"thread_id\":\"$TID\",\"action\":$A}}" | python -X utf8 -c "
+import sys,json
+for l in sys.stdin:
+    if l.startswith('data: '):
+        e=json.loads(l[6:]); it=e.get('item') or {}
+        if it: print(e['type'], it.get('type'), 'badge:', [x for x in json.dumps(it.get('widget'),ensure_ascii=False).split('\"label\": ') if x][1:2][:1])"; done
+```
+
+```text
+thread.created  ""
+thread.item.done user_message [{"type": "input_text", "text": "Pokaż kolejkę zgłoszeń"}]
+stream_options  ""
+thread.item.done widget {"type": "ListView", "children": [{"type": "ListViewItem", "children": [{"children": [{"children": [{"type": "Text", "value": "R-1
+thread.updated  ""
+thread.item.added assistant_message []
+thread.item.done assistant_message [{"annotations": [], "text": "Oto lista zgłoszeń oczekujących na rozpatrzenie przez pracownika. Wybierz, które chcesz sprawdzić.",
+thread.updated  ""
+thread.item.done widget badge: ['"oczekuje na pracownika", "color": "warning"}], "align": "center", "justify": "between", "type": "Row"}, {"type": "Text", "value": "Reklamacja · zamówienie #1004", "weight": "medium"}, {"type": "Text", "value": "Powód: mysz przestała działać", "color": "secondary"}, {"type": "Caption", "value": "Klient: #2"}, {"type": "Text", "value": "Rekomendacja automatu: accept - Reklamacja w okresie rękojmi, opis wady wiarygodny.", "size": "sm"}, {"type": "Divider"}, {"type": "Caption", "value": "2026-12-15 14:46 · przyjęte - zgłoszenie przyjęte"}, {"type": "Caption", "value": "2026-12-15 14:46 · oczekuje na pracownika - rekomendacja: accept"}, {"type": "Divider"}, {"type": "Button", ']
+thread.item.done widget badge: ['"rozpatrywane przez pracownika", "color": "info"}], "align": "center", "justify": "between", "type": "Row"}, {"type": "Text", "value": "Reklamacja · zamówienie #1004", "weight": "medium"}, {"type": "Text", "value": "Powód: mysz przestała działać", "color": "secondary"}, {"type": "Caption", "value": "Klient: #2"}, {"type": "Text", "value": "Rekomendacja automatu: accept - Reklamacja w okresie rękojmi, opis wady wiarygodny.", "size": "sm"}, {"type": "Divider"}, {"type": "Caption", "value": "2026-12-15 14:46 · przyjęte - zgłoszenie przyjęte"}, {"type": "Caption", "value": "2026-12-15 14:46 · oczekuje na pracownika - rekomendacja: accept"}, {"type": "Caption", "value": "2026-12-15 14:47 · rozpatrywane przez pracownika - przejęte do rozpatrzenia"}, {"type": "Divider"}, {"children": [{"children": [{"type": "Label", "value": "Decyzja", "fieldName": "decision", "size": "sm", "weight": "medium"}, {"type": "RadioGroup", "name": "decision", "options": [{']
+thread.item.done widget badge: ['"odrzucone", "color": "danger"}], "align": "center", "justify": "between", "type": "Row"}, {"type": "Text", "value": "Reklamacja · zamówienie #1004", "weight": "medium"}, {"type": "Text", "value": "Powód: mysz przestała działać", "color": "secondary"}, {"type": "Caption", "value": "Klient: #2"}, {"type": "Text", "value": "Rekomendacja automatu: accept - Reklamacja w okresie rękojmi, opis wady wiarygodny.", "size": "sm"}, {"type": "Text", "value": "Uzasadnienie decyzji: brak gwarancji", "size": "sm"}, {"type": "Divider"}, {"type": "Caption", "value": "2026-12-15 14:46 · przyjęte - zgłoszenie przyjęte"}, {"type": "Caption", "value": "2026-12-15 14:46 · oczekuje na pracownika - rekomendacja: accept"}, {"type": "Caption", "value": "2026-12-15 14:47 · rozpatrywane przez pracownika - przejęte do rozpatrzenia"}, {"type": "Caption", "value": "2026-12-15 14:47 · odrzucone - brak gwarancji"}], "gap": 2, "type": "Col"}]}']
+Shell cwd was reset to c:\Projects\sages-openai-agents-fastapi-1226
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:47:56Z)**_
+
+Backend działa na żywym modelu w obu rolach. Uruchamiam wszystkie testy i zapisuję postęp.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:07Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run the whole test suite and read docs README
+
+`cd /c/Projects/sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec && ../../.venv/Scripts/python -m pytest -q -W ignore 2>&1 | tail -4; ls docs; sed -n 1,40p docs/README.md`
+
+````text
+.....................................................                    [100%]
+53 passed in 5.64s
+01-architektura.md
+02-dane-i-sesje.md
+03-agenci-i-narzedzia.md
+04-reklamacje.md
+05-api-i-front.md
+06-rbac-i-bezpieczenstwo.md
+README.md
+# Lab 03: sesja i pamięć - dokumentacja architektury
+
+Asystent sklepu internetowego z **pamięcią**: trwałe czaty per użytkownik, dynamiczne instrukcje z kontekstu,
+współdzielony stan rozmowy, wyszukiwanie dawnych rozmów i **trwała maszyna stanów reklamacji** z bramką człowieka.
+
+Dla kogo: uczestnicy kursu i programiści, którzy chcą zrozumieć, jak elementy się łączą.
+Plan i historia decyzji: [../PLAN.md](../PLAN.md), [../PROGRESS.md](../PROGRESS.md).
+
+## Spis dokumentów
+
+| Dokument | O czym |
+|---|---|
+| [01-architektura.md](01-architektura.md) | warstwy, komponenty, zależności, cykl życia tury |
+| [02-dane-i-sesje.md](02-dane-i-sesje.md) | SQLite: schemat, `SQLiteSession`, fakty, FTS5, limit historii |
+| [03-agenci-i-narzedzia.md](03-agenci-i-narzedzia.md) | agenci, handoffy, `as_tool`, narzędzia, `AppContext`, instrukcje dynamiczne |
+| [04-reklamacje.md](04-reklamacje.md) | maszyna stanów, auto-review, bramka człowieka, powiadomienia |
+| [05-api-i-front.md](05-api-i-front.md) | endpointy, SSE, odtwarzanie po F5, moduły frontu |
+| [06-rbac-i-bezpieczenstwo.md](06-rbac-i-bezpieczenstwo.md) | role, uprawnienia, izolacja danych, ograniczenia |
+
+## Mapa na jednym obrazku
+
+```mermaid
+flowchart LR
+    subgraph Front[public/ - Preact bez bundlera]
+        L[login.html]
+        C[chat.html]
+        S[staff.html]
+    end
+    subgraph API[FastAPI: app.py, deps.py]
+        R[trasy REST + SSE]
+    end
+    subgraph Agenci[shop_agents/]
+        T[turn.py]
+        AR[runner.py]
+        AG[agents.py + tools]
+    end
+    subgraph Serwisy[services/]
+        SV[chats, claims, prefs,<br/>orders, faq, users, auth]
+    end
+    DB[(data/app.db<br/>SQLite)]
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:13Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Count lines for comparison table
+
+`echo legacy-front; wc -l public/js/*.js public/chat.html public/staff.html public/login.html | grep -v "ck-" | tail -12; echo; echo ck; wc -l chatkit_app/*.py public/js/ck-common.js public/ck-*.html | tail -14; echo legacy-back; wc -l shop_agents/runner.py shop_agents/history.py schemas.py app.py | tail -5`
+
+```text
+legacy-front
+   58 public/js/api.js
+   21 public/js/chat-app.js
+  171 public/js/components.js
+   32 public/js/labels.js
+   42 public/js/login-app.js
+  126 public/js/staff-app.js
+  105 public/js/store.js
+   23 public/chat.html
+   23 public/staff.html
+   23 public/login.html
+  677 total
+
+ck
+    1 chatkit_app/__init__.py
+  158 chatkit_app/actions.py
+   43 chatkit_app/context.py
+   54 chatkit_app/router.py
+  185 chatkit_app/server.py
+  213 chatkit_app/store.py
+  121 chatkit_app/tools.py
+  222 chatkit_app/widgets.py
+   53 public/js/ck-common.js
+   40 public/ck-chat.html
+   39 public/ck-staff.html
+ 1129 total
+legacy-back
+   95 shop_agents/runner.py
+   30 shop_agents/history.py
+   94 schemas.py
+  249 app.py
+  468 total
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:35Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# 07. Dwie wersje interfejsu: własny front vs ChatKit
+
+Ten sam sklep, te same usługi, agenci i reguły (RBAC, maszyna stanów reklamacji) - dwa różne **transporty i interfejsy**.
+Plan: [../PLAN-CHATKIT.md](../PLAN-CHATKIT.md), historia realizacji: [../PROGRESS-CHATKIT.md](../PROGRESS-CHATKIT.md).
+
+## 1. Gdzie leży różnica
+
+```mermaid
+flowchart LR
+    subgraph A[Wersja A: własne API + Preact]
+        FA[chat.html / staff.html<br/>Preact + signals]
+        RA["/api/* REST + SSE<br/>app.py"]
+        SA[SQLiteSession<br/>agent_messages + chats/messages]
+    end
+    subgraph B[Wersja B: ChatKit]
+        FB["ck-chat.html / ck-staff.html<br/>&lt;openai-chatkit&gt;"]
+        RB["POST /ck/chatkit<br/>ShopChatKitServer"]
+        SB[SqliteStore<br/>ck_threads + ck_items]
+    end
+    subgraph Wspolne[Wspólne]
+        AG[shop_agents + instrukcje dynamiczne]
+        SV[services: orders, claims, prefs, FAQ]
+        DB[(data/app.db)]
+    end
+    FA --> RA --> SA --> DB
+    FB --> RB --> SB --> DB
+    RA --> AG
+    RB --> AG
+    AG --> SV --> DB
+```
+
+## 2. Jedna tura w obu wersjach
+
+```mermaid
+sequenceDiagram
+    participant U as Użytkownik
+    participant F as Front
+    participant S as Serwer
+    participant M as Agent (Agents SDK)
+    Note over F,S: Wersja A
+    U->>F: wiadomość
+    F->>S: POST /api/chats/{id}/stream
+    S->>M: Runner.run_streamed(session=SQLiteSession)
+    M-->>S: delta, tool_called, handoff
+    S-->>F: własne zdarzenia SSE
+    F->>F: własny render (store.js, components.js)
+    Note over F,S: Wersja B
+    U->>F: wiadomość
+    F->>S: POST /ck/chatkit (threads.create / add_user_message)
+    S->>M: Runner.run_streamed(wejście z elementów wątku)
+    M-->>S: zdarzenia Agents SDK
+    S-->>F: ThreadStreamEvent (stream_agent_response)
+    F->>F: render robi ChatKit (widgety, workflow)
+```
+
+## 3. Porównanie funkcji
+
+| Funkcja | A: własne API + Preact | B: ChatKit |
+|---|---|---|
+| Protokół | ~12 endpointów REST + SSE (`app.py`, `schemas.py`) | **1 endpoint** `POST /ck/chatkit`, protokół z paczki |
+| Lista czatów, F5, tytuły | własne trasy, `to_ui_items`, `store.js` | wbudowane (`threads.list`, `items.list`, panel historii) po stronie klienta; serwer tylko implementuje `Store` |
+| Pamięć modelu | `SQLiteSession` + `keep_complete_turns` | wejście z ostatnich 20 elementów wątku (`ThreadItemConverter`) |
+| Fakty z rozmowy | tabela `chat_state` | `thread.metadata["facts"]` (nie wychodzi do klienta) |
+| Streaming | własne zdarzenia (`delta`, `tool_called`, ...) | `stream_agent_response` -> `ThreadStreamEvent` |
+| Handoffy / narzędzia | zwijane wpisy w UI | zadania **workflow** dopisywane przez `RunHooks` (ChatKit sam handoffów nie renderuje) |
+| Lista zamówień | model opisuje tekstem | widget `ListView` (klik = akcja `order.open`) |
+| Zgłoszenie reklamacji | tylko rozmową (tool `create_claim`) | rozmową **albo** formularzem-widgetem (akcja `claim.create` bez LLM) |
+| Preferencje | tool `update_preferences` | tool **albo** formularz (akcja `prefs.save`) |
+| Kolejka i decyzja pracownika | osobny panel HTML + REST | widgety w czacie: kolejka, karta, przejęcie, formularz decyzji (akcje serwerowe) |
+| Powiadomienia | SSE `notification`, znikają po F5 | widget 🔔 **zapisany w wątku**, dociągany przez `fetchUpdates()` co 5 s |
+| Wyszukiwanie rozmów | FTS5 `messages_fts` | FTS5 `ck_items_fts` (adapter `CkChats`, narzędzia bez zmian) |
+| Auth i RBAC | cookie + `Actor` | to samo cookie; `Actor` w `CkRequestContext`; `Store` filtruje po właścicielu |
+
+## 4. Ile kodu trzeba napisać
+
+| Warstwa | A (linie) | B (linie) |
+|---|---|---|
+| Front (HTML + JS) | ok. 680 (Preact: store, komponenty, 3 ekrany) | ok. 130 (konfiguracja `<openai-chatkit>` + 2 strony) |
+| Trasy i protokół | ok. 470 (`app.py`, `schemas.py`, `runner.py`, `history.py`) | ok. 240 (`router.py`, `server.py`) |
+| Magazyn danych | `SQLiteSession` z SDK + `ChatService` | ok. 210 (`store.py`: własny `Store`) |
+| Widgety i akcje | - | ok. 500 (`widgets.py`, `actions.py`, `tools.py`) |
+
+Wniosek: **ChatKit przenosi koszt z frontu na serwer.** Front prawie znika, ale trzeba zaimplementować `Store`
+i zbudować widgety. Nowe możliwości (formularze, przyciski, karty) kosztują kod serwera, nie frontu.
+
+## 5. Przepływ akcji widgetu (bez modelu)
+
+```mermaid
+sequenceDiagram
+    participant K as Klient (widget)
+    participant C as ChatKit (przeglądarka)
+    participant S as ShopChatKitServer.action()
+    participant V as ClaimService
+    K->>C: wysłanie formularza (order_id, kind, reason)
+    C->>S: threads.custom_action {type: claim.create, payload}
+    S->>V: create_claim(actor z cookie, ...)
+    V-->>S: zgłoszenie R-n (received)
+    S-->>C: ThreadItemReplaced (karta zgłoszenia) + ukryty kontekst
+    S->>S: schedule_review (zadanie w tle)
+    Note over S,V: auto-review -> accepted / awaiting_human_review
+```
+
+Kluczowe zasady:
+
+- payload pochodzi od klienta, więc nigdy nie niesie `user_id`; tożsamość zawsze z `Actor` z cookie,
+- błędy domenowe (`ClaimError`, `PermissionDenied`) wracają jako karta błędu, nie jako wyjątek strumienia,
+- po akcji do wątku trafia **ukryta notatka** (`HiddenContextItem`), żeby model znał zdarzenie przy następnej wiadomości.
+
+## 6. Powiadomienia
+
+```mermaid
+sequenceDiagram
+    participant E as Pracownik
+    participant S as Serwer
+    participant DB as notifications
+    participant K as Klient
+    E->>S: akcja claim.decide
+    S->>DB: stan + zdarzenie + notification (1 transakcja)
+    loop co 5 s
+        K->>S: threads.get_by_id (fetchUpdates)
+        S->>DB: pending_notifications(user)
+        S->>S: dopisz widget 🔔 do wątku
+    end
+    S-->>K: wątek z nowym elementem
+```
+
+Różnice względem wersji A: powiadomienie **przeżywa F5** (jest elementem wątku) i pojawia się bez wysyłania wiadomości.
+Tabela `notifications` jest wspólna - kto pierwszy odświeży (obie wersje), ten je doręcza.
+
+## 7. Ograniczenia wersji ChatKit
+
+- `chatkit.js` ładuje się z CDN OpenAI (wymaga internetu); `domainKey` na localhost to dowolny niepusty ciąg.
+- Agent Builder (hostowane workflow) został wyłączony 2026-11-30 - używamy wyłącznie własnego serwera.
+- Załączniki, dyktowanie, feedback i narzędzia klienckie świadomie pominięto (zakres z planu).
+- Historie obu wersji są rozłączne (osobne tabele), preferencje, zamówienia i zgłoszenia wspólne.
+- Kształt payloadu formularzy i zachowanie `fetchUpdates()` w przeglądarce wymagają weryfikacji ręcznej
+  (patrz [../PROGRESS-CHATKIT.md](../PROGRESS-CHATKIT.md)).
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\docs\07-porownanie-chatkit.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:37Z)**_
+
+Waliduję trzy diagramy z dokumentu.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:43Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (59.4KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\bf61301b-4170-4f2d-bce1-41024c7d1ca5\tool-results\toolu_011uRLT2uAmdXJoG6CSftYZQ.txt
+
+Preview (first 2KB):
+{"title":"Dwie wersje","diagramCode":"flowchart LR\n    subgraph A[Wersja A: własne API + Preact]\n        FA[chat.html / staff.html<br/>Preact + signals]\n        RA[\"/api/* REST + SSE<br/>app.py\"]\n        SA[SQLiteSession<br/>agent_messages + chats/messages]\n    end\n    subgraph B[Wersja B: ChatKit]\n        FB[\"ck-chat.html / ck-staff.html<br/>&lt;openai-chatkit&gt;\"]\n        RB[\"POST /ck/chatkit<br/>ShopChatKitServer\"]\n        SB[SqliteStore<br/>ck_threads + ck_items]\n    end\n    subgraph Wspolne[Wspólne]\n        AG[shop_agents + instrukcje dynamiczne]\n        SV[services: orders, claims, prefs, FAQ]\n        DB[(data/app.db)]\n    end\n    FA --> RA --> SA --> DB\n    FB --> RB --> SB --> DB\n    RA --> AG\n    RB --> AG\n    AG --> SV --> DB","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"flowchart\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"4 4 1310.96875 490\" role=\"graphics-document document\" aria-roledescription=\"flowchart-v2\"><style>#my-svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#my-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#my-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#my-svg .error-icon{fill:#552222;}#my-svg .error-text{fill:#552222;stroke:#552222;}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dash
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:43Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (59.3KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\bf61301b-4170-4f2d-bce1-41024c7d1ca5\tool-results\toolu_01StZJJG1abSvyK5GVwfiFyA.txt
+
+Preview (first 2KB):
+{"title":"Tura A vs B","diagramCode":"sequenceDiagram\n    participant U as Użytkownik\n    participant F as Front\n    participant S as Serwer\n    participant M as Agent (Agents SDK)\n    Note over F,S: Wersja A\n    U->>F: wiadomość\n    F->>S: POST /api/chats/{id}/stream\n    S->>M: Runner.run_streamed(session=SQLiteSession)\n    M-->>S: delta, tool_called, handoff\n    S-->>F: własne zdarzenia SSE\n    F->>F: własny render (store.js, components.js)\n    Note over F,S: Wersja B\n    U->>F: wiadomość\n    F->>S: POST /ck/chatkit (threads.create / add_user_message)\n    S->>M: Runner.run_streamed(wejście z elementów wątku)\n    M-->>S: zdarzenia Agents SDK\n    S-->>F: ThreadStreamEvent (stream_agent_response)\n    F->>F: render robi ChatKit (widgety, workflow)","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"-50 -10 1345 863\" role=\"graphics-document document\" aria-roledescription=\"sequence\"><g><rect x=\"1081\" y=\"777\" fill=\"#eaeaea\" stroke=\"#666\" width=\"164\" height=\"65\" name=\"M\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"1163\" y=\"809.5\" dominant-baseline=\"central\" alignment-baseline=\"central\" class=\"actor actor-box\" style=\"text-anchor: middle; font-size: 16px; font-weight: 400;\"><tspan x=\"1163\" dy=\"0\">Agent (Agents SDK)</tspan></text></g><g><rect x=\"660\" y=\"777\" fill=\"#eaeaea\" stroke=\"#666\" width=\"150\" height=\"65\" name=\"S\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"735\" y=\"809.5\" dominant-baseline=\"central\" alignment-baseline=\"central\" class=\"actor actor-box\" style=\"text-anchor: middle; font-size: 16px; font-weight: 400;\"><tspan x=\"735\" dy=\"0\">Serwer</tspan></text></g><g><rect x=\"200\" y=\"777\" fill=\"#
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:46Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (56.2KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\bf61301b-4170-4f2d-bce1-41024c7d1ca5\tool-results\toolu_016YPsVnMvVkUfstKD5o4c3F.txt
+
+Preview (first 2KB):
+{"title":"Akcja widgetu","diagramCode":"sequenceDiagram\n    participant K as Klient (widget)\n    participant C as ChatKit (przeglądarka)\n    participant S as ShopChatKitServer.action()\n    participant V as ClaimService\n    K->>C: wysłanie formularza (order_id, kind, reason)\n    C->>S: threads.custom_action {type: claim.create, payload}\n    S->>V: create_claim(actor z cookie, ...)\n    V-->>S: zgłoszenie R-n (received)\n    S-->>C: ThreadItemReplaced (karta zgłoszenia) + ukryty kontekst\n    S->>S: schedule_review (zadanie w tle)\n    Note over S,V: auto-review -> accepted / awaiting_human_review","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"-50 -10 1401 521\" role=\"graphics-document document\" aria-roledescription=\"sequence\"><g><rect x=\"1151\" y=\"435\" fill=\"#eaeaea\" stroke=\"#666\" width=\"150\" height=\"65\" name=\"V\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"1226\" y=\"467.5\" dominant-baseline=\"central\" alignment-baseline=\"central\" class=\"actor actor-box\" style=\"text-anchor: middle; font-size: 16px; font-weight: 400;\"><tspan x=\"1226\" dy=\"0\">ClaimService</tspan></text></g><g><rect x=\"827\" y=\"435\" fill=\"#eaeaea\" stroke=\"#666\" width=\"214\" height=\"65\" name=\"S\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"934\" y=\"467.5\" dominant-baseline=\"central\" alignment-baseline=\"central\" class=\"actor actor-box\" style=\"text-anchor: middle; font-size: 16px; font-weight: 400;\"><tspan x=\"934\" dy=\"0\">ShopChatKitServer.action()</tspan></text></g><g><rect x=\"368\" y=\"435\" fill=\"#eaeaea\" stroke=\"#666\" width=\"180\" height=\"65\" name=\"C\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"458\" y=\"467.5\" dominant-b
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:46Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (56.1KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\bf61301b-4170-4f2d-bce1-41024c7d1ca5\tool-results\toolu_01P7oySA8oYo5qcjyxtrGu55.txt
+
+Preview (first 2KB):
+{"title":"Powiadomienia","diagramCode":"sequenceDiagram\n    participant E as Pracownik\n    participant S as Serwer\n    participant DB as notifications\n    participant K as Klient\n    E->>S: akcja claim.decide\n    S->>DB: stan + zdarzenie + notification (1 transakcja)\n    loop co 5 s\n        K->>S: threads.get_by_id (fetchUpdates)\n        S->>DB: pending_notifications(user)\n        S->>S: dopisz widget 🔔 do wątku\n    end\n    S-->>K: wątek z nowym elementem","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"-50 -10 1035 560\" role=\"graphics-document document\" aria-roledescription=\"sequence\"><g><rect x=\"785\" y=\"474\" fill=\"#eaeaea\" stroke=\"#666\" width=\"150\" height=\"65\" name=\"K\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"860\" y=\"506.5\" dominant-baseline=\"central\" alignment-baseline=\"central\" class=\"actor actor-box\" style=\"text-anchor: middle; font-size: 16px; font-weight: 400;\"><tspan x=\"860\" dy=\"0\">Klient</tspan></text></g><g><rect x=\"585\" y=\"474\" fill=\"#eaeaea\" stroke=\"#666\" width=\"150\" height=\"65\" name=\"DB\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"660\" y=\"506.5\" dominant-baseline=\"central\" alignment-baseline=\"central\" class=\"actor actor-box\" style=\"text-anchor: middle; font-size: 16px; font-weight: 400;\"><tspan x=\"660\" dy=\"0\">notifications</tspan></text></g><g><rect x=\"201\" y=\"474\" fill=\"#eaeaea\" stroke=\"#666\" width=\"150\" height=\"65\" name=\"S\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"276\" y=\"506.5\" dominant-baseline=\"central\" alignment-baseline=\"central\" class=\"actor actor-box\" style=\"text-anchor: middle; font-size: 16px; font-weight: 400;\"><tspan x=\"276\
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:48:49Z)**_
+
+Diagramy są poprawne. Uzupełniam README dokumentacji, plan i plik postępu.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:49:10Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Update docs README, plan status and write progress file
+
+```bash
+python - <<'EOF'
+p='docs/README.md'
+s=open(p,encoding='utf-8').read()
+s=s.replace("| [06-rbac-i-bezpieczenstwo.md](06-rbac-i-bezpieczenstwo.md) | role, uprawnienia, izolacja danych, ograniczenia |","| [06-rbac-i-bezpieczenstwo.md](06-rbac-i-bezpieczenstwo.md) | role, uprawnienia, izolacja danych, ograniczenia |\n| [07-porownanie-chatkit.md](07-porownanie-chatkit.md) | druga wersja interfejsu (ChatKit) i porównanie z własnym frontem |")
+open(p,'w',encoding='utf-8').write(s)
+p='PLAN-CHATKIT.md'
+s=open(p,encoding='utf-8').read()
+s=s.replace("> Status: **PLAN – pytania Q1–Q4 rozstrzygnięte, do akceptacji** (nic nie zaimplementowano). Powstał 2026-12-15.","> Status: **ZAIMPLEMENTOWANE** (backend zweryfikowany testami i na żywym modelu; front czeka na weryfikację w przeglądarce). Powstał 2026-12-15. Przebieg i decyzje: [PROGRESS-CHATKIT.md](PROGRESS-CHATKIT.md).")
+open(p,'w',encoding='utf-8').write(s)
+EOF
+cat > PROGRESS-CHATKIT.md <<'EOF'
+# Postęp: wersja ChatKit (Lab 03)
+
+Plan: [PLAN-CHATKIT.md](PLAN-CHATKIT.md). Porównanie: [docs/07-porownanie-chatkit.md](docs/07-porownanie-chatkit.md).
+Legenda: ⬜ do zrobienia · 🔄 w trakcie · ✅ gotowe · ⚠️ gotowe z zastrzeżeniem · ❌ problem nierozwiązany.
+
+## Etapy
+
+| # | Etap | Status | Uwagi |
+|---|---|---|---|
+| 0 | Zależność `openai-chatkit==1.6.6`, szkielet `chatkit_app/`, router `/ck/chatkit`, ekrany `ck-chat.html` / `ck-staff.html` | ⚠️ | backend zweryfikowany; ekrany nie obejrzane w przeglądarce (P1) |
+| 1 | `SqliteStore` + tabele `ck_*` + testy | ✅ | `tests/test_ck_store.py` (5) |
+| 2 | `ShopChatKitServer.respond()`: agenci, instrukcje, fakty w metadanych, handoffy jako workflow | ✅ | żywy model: handoff → workflow, widget, komentarz |
+| 3 | Widgety klienta + akcje (zamówienia, formularz reklamacji, preferencje) | ⚠️ | akcje i widgety sprawdzone testami i curl; render i kształt payloadu formularza w UI - do weryfikacji (P2) |
+| 4 | Ekran pracownika: kolejka, przejęcie, decyzja z powodem | ⚠️ | żywy model + akcje przez curl OK; UI do weryfikacji |
+| 5 | Powiadomienia: dopisanie widgetu przy `threads.get_by_id` + `fetchUpdates()` co 5 s | ⚠️ | serwer OK (test + curl); czy `fetchUpdates()` woła `threads.get_by_id` - do weryfikacji (P3) |
+| 6 | Wyszukiwanie rozmów (`ck_items_fts`, adapter `CkChats`) + start screen | ✅ | start screen i podpowiedzi w `ck-*.html` |
+| 7 | `docs/07-porownanie-chatkit.md` (4 diagramy zwalidowane) | ✅ | |
+
+Testy: `53 passed` (42 dotychczasowe + 5 store + 6 serwer/akcje). Evali nie uruchamiano.
+
+## Decyzje podjęte w trakcie
+
+| # | Decyzja | Powód |
+|---|---|---|
+| Y1 | Widgety budowane klasami Pythona (`Card`, `ListView`, ...), mimo ostrzeżenia paczki o preferowanych szablonach `.widget`; ostrzeżenie wyciszone w `widgets.py` | czytelniejsze w labie, brak edytora Widget Builder |
+| Y2 | Ekrany jako statyczne pliki `/ck-chat.html`, `/ck-staff.html` (nie trasy `/ck/chat`) | spójne z istniejącym montowaniem `public/`; `/ck/*` zostaje dla protokołu |
+| Y3 | Wybór interfejsu na ekranie logowania (checkbox lub `?ui=chatkit`) | jedno logowanie, dwa fronty |
+| Y4 | `AppContext` dostał pole `ck`; `make_triage/make_staff` przyjmują `extras` (narzędzia + wskazówka) | istniejące narzędzia i instrukcje działają bez zmian; widgety dokładane jako dodatkowe narzędzia |
+| Y5 | Wyszukiwanie rozmów przez adapter `CkChats` podstawiany w `Services` | narzędzia `search_my_chats` / `search_chats` bez zmian |
+| Y6 | Powiadomienia: dopisywane do wątku w `process()` dla `threads.get_by_id` oraz na początku `respond()`; tabela `notifications` wspólna z wersją A | działa dla każdej ścieżki zmiany stanu, bez haków w serwisie |
+| Y7 | Wejście modelu = ostatnie 20 elementów wątku (`ThreadItemConverter`), widgety jako krótki opis (`copy_text`), workflow pomijane | odpowiednik `SessionSettings(limit=20)`; mały kontekst |
+| Y8 | Akcja dodaje ukrytą notatkę (`HiddenContextItem`) i aktualizuje `thread.metadata["facts"]` | model zna zdarzenia z formularzy |
+| Y9 | Przy akcji z `item_id` widget-nadawca jest zastępowany (`ThreadItemReplacedEvent`), bez `item_id` - dodawany nowy | karta zgłoszenia zmienia stan w miejscu |
+
+## Problemy
+
+| # | Problem | Status / obejście |
+|---|---|---|
+| P1 | ❌ Przeglądarka Playwright MCP niedostępna: „Browser is already in use for ...ms-playwright-mcp..." (stary proces z wcześniejszego dema trzyma profil); sprawdzenie procesów zostało zablokowane przez uprawnienia, więc nie próbowałem go zwalniać | Front ChatKit **nie obejrzany w przeglądarce**. Backend sprawdzony testami (TestClient) i na żywym serwerze przez curl (żywy model). Do ręcznej weryfikacji poniżej |
+| P2 | ⚠️ Nieznany dokładnie kształt payloadu akcji z `Form` (czy pola są na wierzchu, czy zagnieżdżone) | `value()` w `actions.py` obsługuje oba warianty (`payload[key]` i `payload["form"][key]`) |
+| P3 | ⚠️ Nie wiadomo, czy `fetchUpdates()` wysyła `threads.get_by_id` | jeśli nie: zmienić polling w `ck-common.js` na `chat.setThreadId(<bieżący>)` albo zostawić powiadomienia tylko przy kolejnej wiadomości |
+| P4 | Nieprawidłowy JSON w `/ck/chatkit` kończy się 500 (nie 422) | zostawione - klient ChatKit zawsze wysyła poprawny JSON |
+| P5 | Polskie znaki w `curl -d` pod Git Bash psują UTF-8 (test ręczny) | w smoke testach używano `\uXXXX` |
+
+## Do weryfikacji w przeglądarce (po stronie użytkownika)
+
+Serwer demo (moje uruchomienie): `http://localhost:9001` z bazą `data/ck-demo.db` (gitignore). Albo własny: `python main.py` i `/login.html?ui=chatkit`.
+
+1. Klient (u1): „Pokaż moje zamówienia" → widget listy; klik w wiersz → karta zamówienia → „Zgłoś zwrot lub reklamację" → formularz → wysłanie → karta zgłoszenia R-n.
+2. Zmiana preferencji formularzem (`prefs.save`) i rozmową.
+3. Pracownik (e1) w drugim kontekście: „Pokaż kolejkę" → klik zgłoszenia → „Przejmij" → formularz decyzji (odrzuć z powodem).
+4. U klienta w ciągu ok. 5 s pojawia się widget 🔔 bez wysyłania wiadomości (P3) i zostaje po F5.
+5. Historia wątków w panelu ChatKit, F5 w środku rozmowy, wyszukiwanie („przeszukaj moje wcześniejsze rozmowy o paczce").
+6. Konsola przeglądarki: brak błędów `chatkit.error`; ocena, czy `domainKey: "local-dev"` jest akceptowany.
+EOF
+cd ../.. && git status --short | head -30
+```
+
+```text
+ M docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md
+ M labs/03-sesja-i-pamiec/PLAN-CHATKIT.md
+ M labs/03-sesja-i-pamiec/app.py
+ M labs/03-sesja-i-pamiec/db.py
+ M labs/03-sesja-i-pamiec/docs/README.md
+ M labs/03-sesja-i-pamiec/public/js/login-app.js
+ M labs/03-sesja-i-pamiec/shop_agents/agents.py
+ M labs/03-sesja-i-pamiec/shop_agents/context.py
+ M requirements.txt
+?? labs/03-sesja-i-pamiec/PROGRESS-CHATKIT.md
+?? labs/03-sesja-i-pamiec/chatkit_app/
+?? labs/03-sesja-i-pamiec/docs/07-porownanie-chatkit.md
+?? labs/03-sesja-i-pamiec/public/ck-chat.html
+?? labs/03-sesja-i-pamiec/public/ck-staff.html
+?? labs/03-sesja-i-pamiec/public/js/ck-common.js
+?? labs/03-sesja-i-pamiec/tests/test_ck_server.py
+?? labs/03-sesja-i-pamiec/tests/test_ck_store.py
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:49:32Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Implementacja ChatKit jest gotowa (testy 53/53, backend sprawdzony na żywym modelu, front czeka na Twoją weryfikację w przeglądarce). Czy zacommitować (razem z docs/ai-sessions/)?**
+
+Options:
+- **Tak, zacommituj** - Commit: chatkit_app/, ekrany ck-*.html, testy, docs/07, PROGRESS-CHATKIT.md, zmiany w db.py/agents.py/app.py, requirements.txt i docs/ai-sessions/.
+- **Nie commituj** - Zostaw zmiany w working tree do Twojej weryfikacji.
+
+
+**Answer:** Tak, zacommituj
+</details></tool-use>

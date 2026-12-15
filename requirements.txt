@@ -3,3 +3,4 @@ openai-agents
 python-dotenv
 fastapi[standard]
 pytest
+openai-chatkit==1.6.6

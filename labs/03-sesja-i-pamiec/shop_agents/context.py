@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from dataclasses import asdict, dataclass, field
+from typing import Any
 
 from rbac import Actor
 from services.container import Services
@@ -52,3 +53,4 @@ class AppContext:
     notifications: list[dict] = field(default_factory=list)  # niedoręczone zmiany statusu zgłoszeń
     new_claims: list[str] = field(default_factory=list)  # zgłoszenia z tej tury -> auto-review w tle
     calls: list[str] = field(default_factory=list)  # nazwy wywołanych narzędzi (logi, testy)
+    ck: Any = None  # AgentContext ChatKit (tylko wersja ChatKit): strumień widgetów i workflow

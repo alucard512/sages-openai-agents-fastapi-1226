@@ -16,6 +16,7 @@ Plan i historia decyzji: [../PLAN.md](../PLAN.md), [../PROGRESS.md](../PROGRESS.
 | [04-reklamacje.md](04-reklamacje.md) | maszyna stanów, auto-review, bramka człowieka, powiadomienia |
 | [05-api-i-front.md](05-api-i-front.md) | endpointy, SSE, odtwarzanie po F5, moduły frontu |
 | [06-rbac-i-bezpieczenstwo.md](06-rbac-i-bezpieczenstwo.md) | role, uprawnienia, izolacja danych, ograniczenia |
+| [07-porownanie-chatkit.md](07-porownanie-chatkit.md) | druga wersja interfejsu (ChatKit) i porównanie z własnym frontem |
 
 ## Mapa na jednym obrazku
 

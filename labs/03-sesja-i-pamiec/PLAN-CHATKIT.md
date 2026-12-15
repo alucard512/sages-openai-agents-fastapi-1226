@@ -1,6 +1,6 @@
 # Plan: wersja ChatKit obok istniejącego API (Lab 03)
 
-> Status: **PLAN – pytania Q1–Q4 rozstrzygnięte, do akceptacji** (nic nie zaimplementowano). Powstał 2026-12-15.
+> Status: **ZAIMPLEMENTOWANE** (backend zweryfikowany testami i na żywym modelu; front czeka na weryfikację w przeglądarce). Powstał 2026-12-15. Przebieg i decyzje: [PROGRESS-CHATKIT.md](PROGRESS-CHATKIT.md).
 > Powiązane: [PLAN.md](PLAN.md) (oryginalny plan), [PROGRESS.md](PROGRESS.md), [docs/README.md](docs/README.md) (architektura obecnej wersji).
 
 ## 1. Cel

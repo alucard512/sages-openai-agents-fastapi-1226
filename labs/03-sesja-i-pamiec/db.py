@@ -19,6 +19,7 @@ def now() -> str:
 
 
 # Tabele agent_sessions / agent_messages tworzy SDK (SQLiteSession) w tym samym pliku.
+# Tabele ck_* to magazyn wątków wersji ChatKit (chatkit_app/store.py).
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS auth_sessions (
     token TEXT PRIMARY KEY,
@@ -86,6 +87,30 @@ CREATE TABLE IF NOT EXISTS notifications (
     text TEXT NOT NULL,
     created_at TEXT NOT NULL,
     delivered_at TEXT
+);
+CREATE TABLE IF NOT EXISTS ck_threads (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL,
+    title TEXT,
+    status_json TEXT NOT NULL,
+    metadata_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ck_threads_user ON ck_threads (user_id, seq);
+CREATE TABLE IF NOT EXISTS ck_items (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT NOT NULL UNIQUE,
+    thread_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ck_items_thread ON ck_items (thread_id, seq);
+CREATE VIRTUAL TABLE IF NOT EXISTS ck_items_fts USING fts5(
+    text, tokenize = 'unicode61 remove_diacritics 2'
 );
 """
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import os
+from dataclasses import dataclass, field
 from typing import Literal
 
 from agents import Agent, handoff
@@ -18,6 +19,17 @@ load_dotenv()
 
 # Jeden model dla wszystkich agentów.
 MODEL = os.environ["OPENAI_MODEL"]
+
+
+@dataclass
+class Extras:
+    """Dodatkowe narzędzia i wskazówka w instrukcji dla jednego agenta (wersja ChatKit dokłada narzędzia-widgety)."""
+
+    tools: list = field(default_factory=list)
+    hint: str = ""
+
+
+ExtrasMap = dict[str, Extras]  # klucze: triage, orders, claims, staff
 
 # --- agenci klienta (hybryda: triage + handoffy + faq jako narzędzie) ---
 
@@ -58,22 +70,27 @@ FAQ = """Jesteś agentem zasad sklepu internetowego (zwroty, reklamacje, dostawa
 Odpowiadaj wyłącznie na podstawie wyników narzędzia search_rules; jeśli niczego nie znajdziesz, powiedz to wprost."""
 
 
-def make_orders(extra: str = "") -> Agent:
+def _hint(extras: ExtrasMap | None, key: str) -> tuple[list, str]:
+    e = (extras or {}).get(key)
+    return (list(e.tools), e.hint) if e else ([], "")
+
+
+def make_orders(extra: str = "", extra_tools: list | None = None) -> Agent:
     return Agent(
         name="orders",
         instructions=instructions(ORDERS, extra),
         handoff_description="Status zamówień i dostaw",
-        tools=[get_user_orders, get_order, get_tracking, *COMMON_TOOLS],
+        tools=[get_user_orders, get_order, get_tracking, *COMMON_TOOLS, *(extra_tools or [])],
         model=MODEL,
     )
 
 
-def make_claims(extra: str = "") -> Agent:
+def make_claims(extra: str = "", extra_tools: list | None = None) -> Agent:
     return Agent(
         name="claims",
         instructions=instructions(CLAIMS, extra),
         handoff_description="Reklamacje i zwroty pieniędzy",
-        tools=[create_claim, get_user_claims, get_claim_status, *COMMON_TOOLS],
+        tools=[create_claim, get_user_claims, get_claim_status, *COMMON_TOOLS, *(extra_tools or [])],
         model=MODEL,
     )
 
@@ -88,16 +105,17 @@ def make_faq() -> Agent:
     )
 
 
-def make_triage() -> Agent:
+def make_triage(extras: ExtrasMap | None = None) -> Agent:
     """Punkt wejścia klienta. Każde wywołanie zwraca nowych agentów (handoffy trzymają referencje)."""
+    (t_tools, t_hint), (o_tools, o_hint), (c_tools, c_hint) = (_hint(extras, k) for k in ("triage", "orders", "claims"))
     return Agent(
         name="triage",
-        instructions=instructions(TRIAGE),
+        instructions=instructions(TRIAGE, t_hint),
         handoffs=[
-            handoff(make_orders(SPECIALIST_EXTRA), tool_description_override="Status zamówień i dostaw"),
-            handoff(make_claims(SPECIALIST_EXTRA), tool_description_override="Reklamacje i zwroty pieniędzy"),
+            handoff(make_orders(f"{SPECIALIST_EXTRA}\n{o_hint}".strip(), o_tools), tool_description_override="Status zamówień i dostaw"),
+            handoff(make_claims(f"{SPECIALIST_EXTRA}\n{c_hint}".strip(), c_tools), tool_description_override="Reklamacje i zwroty pieniędzy"),
         ],
-        tools=[make_faq().as_tool("check_policy_rules", "Zasady zamówień i zwrotów"), *COMMON_TOOLS],
+        tools=[make_faq().as_tool("check_policy_rules", "Zasady zamówień i zwrotów"), *COMMON_TOOLS, *t_tools],
         model=MODEL,
     )
 
@@ -115,11 +133,12 @@ Zaakceptowany zwrot automatycznie uruchamia zwrot pieniędzy - zaznacz to pracow
 Gdy narzędzie zwróci błąd (np. brak uprawnień, zgłoszenie przejęte przez kogoś innego), przekaż go wprost."""
 
 
-def make_staff() -> Agent:
+def make_staff(extras: ExtrasMap | None = None) -> Agent:
+    s_tools, s_hint = _hint(extras, "staff")
     return Agent(
         name="staff",
-        instructions=instructions(STAFF),
-        tools=[*STAFF_TOOLS, *COMMON_TOOLS_STAFF],
+        instructions=instructions(STAFF, s_hint),
+        tools=[*STAFF_TOOLS, *COMMON_TOOLS_STAFF, *s_tools],
         model=MODEL,
     )
 
