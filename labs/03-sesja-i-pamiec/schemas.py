@@ -53,6 +53,7 @@ class ChatResponse(BaseModel):
     chat_id: str
     facts: dict
     tool_calls: list[str]
+    notifications: list[str] = []  # zmiany statusów zgłoszeń doręczone w tej turze
 
 
 class Claim(BaseModel):

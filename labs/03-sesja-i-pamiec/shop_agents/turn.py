@@ -25,8 +25,10 @@ def prepare_context(svc: Services, user: dict, chat_id: str) -> AppContext:
 
 
 def finish_turn(ctx: AppContext, user_text: str, reply: str) -> None:
-    """Koniec UDANEJ tury: zapis faktów, kopia tekstów do FTS i tytuł, powiadomienia oznaczone jako doręczone."""
+    """Koniec UDANEJ tury: zapis faktów, kopia tekstów do FTS i tytuł, oznaczenie doręczonych powiadomień."""
     svc = ctx.svc
     svc.chats.save_facts(ctx.chat_id, ctx.facts.to_dict())
     svc.chats.record_turn(ctx.chat_id, ctx.user["user_id"], user_text, reply)
+    # Powiadomienia zostały pokazane klientowi w tej turze (zdarzenie notification / pole odpowiedzi API),
+    # niezależnie od tego, czy model też o nich wspomniał.
     svc.claims.mark_delivered([n["id"] for n in ctx.notifications])

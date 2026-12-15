@@ -74,6 +74,9 @@ export async function send(text) {
     let reply = "";
     for await (const event of sse(`/api/chats/${chatId.value}/stream`, { message: text })) {
       if (event.type === "delta") streamingText.value += event.text;
+      else if (event.type === "notification") {
+        items.value = [...items.value, { kind: "notification", text: event.text }];
+      }
       else if (event.type === "tool_called") {
         items.value = [...items.value, { kind: "tool_call", name: event.name, arguments: event.arguments }];
       } else if (event.type === "tool_output") {

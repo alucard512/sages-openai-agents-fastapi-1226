@@ -156,3 +156,18 @@ def test_wyszukiwanie_rozmow_w_api(client):
     assert client.get("/api/search/chats", params={"q": "myszka", "user_id": 1}).status_code == 403
     login(client, 101)
     assert client.get("/api/search/chats", params={"q": "myszka", "user_id": 2}).json()[0]["user_id"] == 2
+
+
+def test_powiadomienie_o_zgloszeniu_dociera_deterministycznie(client, svc):
+    """Zmiana statusu zgłoszenia -> następna tura klienta dostaje zdarzenie notification (niezależnie od modelu)."""
+    login(client, 2)
+    client.post("/login", json={"user_id": 101})  # pracownik e1 (to samo ciasteczko - kolejno)
+    client.post("/api/claims/R-1/take")
+    client.post("/api/claims/R-1/decision", json={"decision": "reject", "reason": "uszkodzenie mechaniczne"})
+    login(client, 2)
+    chat_id = client.post("/api/chats").json()["chat_id"]
+    with client.stream("POST", f"/api/chats/{chat_id}/stream", json={"message": "hej"}) as r:
+        events = [json.loads(line[6:]) for line in r.iter_lines() if line.startswith("data: ")]
+    assert events[0]["type"] == "notification" and "R-1" in events[0]["text"] and "odrzucone" in events[0]["text"]
+    again = client.post(f"/api/chats/{chat_id}/messages", json={"message": "jeszcze raz"}).json()
+    assert again["notifications"] == []  # doręczone tylko raz

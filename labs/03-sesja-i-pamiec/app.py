@@ -161,7 +161,10 @@ def create_app() -> FastAPI:
             finish_turn(ctx, request.message, reply)
         if ctx.new_claims:
             background.add_task(review_in_background, svc, reviewer, list(ctx.new_claims))
-        return ChatResponse(reply=reply, chat_id=chat_id, facts=ctx.facts.to_dict(), tool_calls=ctx.calls)
+        return ChatResponse(
+            reply=reply, chat_id=chat_id, facts=ctx.facts.to_dict(), tool_calls=ctx.calls,
+            notifications=[n["text"] for n in ctx.notifications],
+        )
 
     @app.post("/api/chats/{chat_id}/stream", tags=["chats"])
     async def stream_message(
@@ -176,6 +179,9 @@ def create_app() -> FastAPI:
 
         async def events():
             async with chat_locks.setdefault(chat_id, asyncio.Lock()):
+                # Powiadomienia o zgłoszeniach idą do klienta deterministycznie, zanim model zacznie odpowiadać.
+                for note in ctx.notifications:
+                    yield sse({"type": "notification", "text": note["text"], "claim_id": note["claim_id"]})
                 try:
                     async with asyncio.timeout(CHAT_TIMEOUT_SECONDS):
                         async for event in agent.stream(ctx, request.message):

@@ -29,6 +29,8 @@ Legenda: ⬜ do zrobienia, 🔄 w toku, ✅ gotowe, ⚠️ gotowe z uwagami, ❌
 | X5 | Wiele równoległych tur w jednym czacie psułoby sesję | `asyncio.Lock` per czat w `app.py` |
 | X6 | Brak favicony (404 w konsoli) | Ignoruję - kosmetyka |
 | X4 | Brak `pytest-asyncio` w venv | Testy async przez `asyncio.run`, bez nowych zależności |
+| X7 | Test na żywym modelu (gpt-4.1-mini): powiadomienie o odrzuceniu R-2 trafiało do instrukcji, ale triage ignorował je przy niezwiązanym pytaniu (3 próby, także po wzmocnieniu promptu) | Doręczenie **deterministyczne**: serwer wysyła zdarzenie SSE `notification` (i pole `notifications` w odpowiedzi JSON) przed odpowiedzią modelu, front pokazuje 🔔 w czacie. Instrukcja dla modelu zostaje jako dodatek, a `faq` jako narzędzie jej nie dostaje (`notify=False`). Ograniczenie: 🔔 nie jest zapisane w sesji, więc po F5 znika |
+| X8 | `uvicorn --reload` zawiesił przeładowanie przy otwartych połączeniach (odpytywanie claims, SSE) - stary kod dalej obsługiwał żądania | `timeout_graceful_shutdown=2` w `main.py` (nieprzetestowane, w próbie serwer startowano `uvicorn app:app` bez reload) |
 
 ## Problemy
 
@@ -43,7 +45,7 @@ Baza: `labs/03-sesja-i-pamiec/data/app.db` (`DB_PATH` w `.env` zmienia ścieżk�
 
 | # | Co sprawdzić | Dlaczego nie sprawdzone |
 |---|---|---|
-| 1 | Scenariusze 1-10 z PLAN.md sekcja 15 na prawdziwym modelu | zakaz uruchamiania modelu |
+| 1 | Scenariusze 1-10 z PLAN.md sekcja 15 na prawdziwym modelu | częściowo wykonane na życzenie użytkownika: zamówienia, reklamacja R-2 z faktami, pytania pracownika (kolejka, zamówienia klienta, wyszukiwanie rozmów), odrzucenie R-2 przez agenta i R-1 przez panel, powiadomienie 🔔 u klienta. Nie sprawdzone: preferencje językowe, auto-accept 1006 zwrotem, blokada e2, restart serwera |
 | 2 | Zmiana preferencji w trakcie tury działa od następnego wywołania modelu (instrukcje jako funkcja) | SDK woła `get_system_prompt` per wywołanie modelu (źródło `run_loop.py`), ale bez uruchomienia |
 | 3 | `faq` jako `as_tool` widzi ten sam `AppContext` (fakty, `calls`) | w źródle SDK `as_tool` przekazuje `context.context`, bez uruchomienia |
 | 4 | Czy modele regularnie wołają `remember_*` i `update_preferences` | zależy od promptów; ewentualnie doprecyzować `TRIAGE`/`CLAIMS` |

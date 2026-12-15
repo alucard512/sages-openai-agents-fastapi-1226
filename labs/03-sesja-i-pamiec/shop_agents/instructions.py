@@ -16,17 +16,29 @@ VERBOSITY = {
 ROLE_NAMES = {"customer": "klient sklepu", "employee": "pracownik obsługi sklepu"}
 
 
-def instructions(base: str, extra: str = ""):
+def instructions(base: str, extra: str = "", notify: bool = True):
     """Dynamiczne instrukcje: treść agenta + użytkownik, preferencje, fakty rozmowy i powiadomienia z AppContext.
 
     SDK woła tę funkcję przy każdym wywołaniu modelu, więc zmiana preferencji (update_preferences)
     działa już od następnego kroku w tej samej turze.
+
+    notify=False dla agentów, którzy nie rozmawiają z użytkownikiem (faq jako narzędzie) - powiadomienia
+    ma przekazać agent, który pisze odpowiedź.
     """
 
     def build(ctx: RunContextWrapper[AppContext], agent) -> str:
         app = ctx.context
         user = app.user
-        parts = [
+        parts = []
+        if notify and app.notifications:
+            # Na początku instrukcji i w trybie rozkazującym - inaczej model pomija je przy niezwiązanym pytaniu.
+            lines = "\n".join(f"- {n['text']}" for n in app.notifications)
+            parts.append(
+                "WAŻNE - zanim odpowiesz na pytanie, poinformuj rozmówcę o zmianach w jego zgłoszeniach "
+                "(podaj numer zgłoszenia i decyzję; wspomnij o preferowanym kanale kontaktu), "
+                f"a dopiero potem odpowiedz na pytanie:\n{lines}"
+            )
+        parts += [
             base,
             f"Rozmówca: {user['name']} ({ROLE_NAMES.get(user['role'], user['role'])}).",
             f"Preferencje rozmówcy - odpowiadaj {LANG[user['lang']]}, {TONE[user['tone']]}. {VERBOSITY[user['verbosity']]}\n"
@@ -39,12 +51,6 @@ def instructions(base: str, extra: str = ""):
         parts.append(
             "Gdy rozmówca poda numer zamówienia, numer zgłoszenia lub opis problemu, zapamiętaj to narzędziami remember_*."
         )
-        if app.notifications:
-            lines = "\n".join(f"- {n['text']}" for n in app.notifications)
-            parts.append(
-                "Nowe informacje o zgłoszeniach rozmówcy - przekaż je w tej odpowiedzi "
-                f"(wspomnij o preferowanym kanale kontaktu):\n{lines}"
-            )
         if extra:
             parts.append(extra)
         return "\n\n".join(parts)

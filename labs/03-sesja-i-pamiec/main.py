@@ -21,4 +21,6 @@ if __name__ == "__main__":
         reload_dirs=[str(APP_DIR)],
         reload_includes=["*.py", "*.html", "*.js"],
         reload_excludes=["main.py", "data/*"],
+        # Front odpytuje API i trzyma strumienie SSE - bez limitu reload czekał na zamknięcie tych połączeń.
+        timeout_graceful_shutdown=2,
     )

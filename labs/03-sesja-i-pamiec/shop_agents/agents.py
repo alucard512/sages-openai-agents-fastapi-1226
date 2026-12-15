@@ -81,7 +81,7 @@ def make_claims(extra: str = "") -> Agent:
 def make_faq() -> Agent:
     return Agent(
         name="faq",
-        instructions=instructions(FAQ),
+        instructions=instructions(FAQ, notify=False),
         handoff_description="Zasady zamówień i zwrotów",
         tools=[search_rules],
         model=MODEL,

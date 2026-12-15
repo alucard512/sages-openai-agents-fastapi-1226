@@ -35,6 +35,8 @@ def test_instrukcje_zawieraja_prefs_fakty_i_powiadomienia(svc, make_ctx):
     ctx.notifications = [{"id": 1, "text": "Zgłoszenie R-9 zostało zaakceptowane"}]
     text = build(RunContextWrapper(ctx), None)  # ten sam kontekst -> zmiana widoczna od razu (D6)
     assert "po angielsku" in text and "aktywne zamówienie: 1006" in text and "R-9" in text and "sms" in text
+    assert text.startswith("WAŻNE")  # powiadomienie na początku instrukcji
+    assert "R-9" not in instructions("BAZA", notify=False)(RunContextWrapper(ctx), None)
     assert svc.prefs.get(1)["lang"] == "en"  # zapisane trwale
 
 
@@ -87,7 +89,7 @@ def test_finish_turn_zapisuje_fakty_i_doreczenie(svc, make_ctx):
     ctx = make_ctx(2)  # nowa tura -> niedoręczone powiadomienie
     assert len(ctx.notifications) == 1
     ctx.facts.notes = ["klient woli kuriera"]
-    finish_turn(ctx, "co z moim zwrotem?", "Odrzucony.")
+    finish_turn(ctx, "a kiedy dostawa?", "Dostawa trwa 2-3 dni.")  # model pominął powiadomienie - UI i tak je pokazało
     assert make_ctx(2, ctx.chat_id).notifications == []
     assert svc.chats.load_facts(ctx.chat_id)["notes"] == ["klient woli kuriera"]
 
