@@ -2162,3 +2162,877 @@ Refaktor DI/IoC jest gotowy i zacommitowany (`ba11668`).
 - **Port 9000:** po zatrzymaniu mojego serwera port 9000 nadal nasłuchuje (PID 68288). To nie mój proces, więc go nie ruszałem. Prawdopodobnie to Twój własny serwer.
 - **Wcześniejsze zmiany:** `schemas.py`, `public/` i plan w `docs/` trafiły do repozytorium już wcześniej, w commitach `788b476` i `7e907a0`. Commit `ba11668` dodał refaktor, testy i `docs/ai-sessions/`.
 - **Context7:** nie dało się go użyć z powodu przekroczonego limitu. API FastAPI i Agents SDK sprawdziłem testami, a sygnaturę `ToolContext` odczytałem z zainstalowanej biblioteki.
+
+---
+
+_**User (2026-12-15 08:17:51Z)**_
+
+stwórz plik handoff z najważniejszymi informacjami o nowej architekturze, który będę mógł przekazać kolejnemu agentowi, który będzie czytał "na zimno" bez dostępu do plików ani treści tej rozmowy
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:17:57Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Show current repo state, layout and env var names
+
+`git status --short | grep -v ai-sessions; git log --oneline -5; ls labs/01-fastapi/fastapi_order_tracking labs/01-fastapi/fastapi_order_tracking/tests labs/01-fastapi/fastapi_order_tracking/public; cat .env.example | sed 's/=.*/=…/'`
+
+```text
+1be4c75 GIT
+7c6d313 Slajdy
+377fda0 tracing.py - [model-call] user_id=1 model=gpt-4.1-mini-2025-04-14 tokens(in/out)=(363, 33) 3.21s
+279742a Deps diagram
+70af4b3 OPEN_AI vs LOCAL_MODEL = Ollama + bielik/gemma/qwen..
+labs/01-fastapi/fastapi_order_tracking:
+__pycache__/
+agent.py*
+app.py*
+deps.md
+deps.py*
+main.py*
+public/
+pytest.ini
+schemas.py*
+services.py*
+session.py*
+tests/
+tools.py*
+tracing.py*
+
+labs/01-fastapi/fastapi_order_tracking/public:
+chat.html
+common.js
+login.html
+orders.html
+
+labs/01-fastapi/fastapi_order_tracking/tests:
+__pycache__/
+conftest.py*
+test_agent.py*
+test_api.py*
+test_services.py*
+test_session.py*
+test_tools.py*
+MODEL_PROVIDER=…
+# MODEL_PROVIDER=…
+OLLAMA_BASE_URL=…
+OLLAMA_MODEL=…
+# OPENAI_API_KEY=…
+OPENAI_MODEL=…
+OPENAI_VECTOR_STORE_ID=…
+LOCAL_BASE_URL=…
+LOCAL_MODEL=…
+SHOP_API_URL=…
+ORDERS_MCP_URL=…
+OPENAI_AGENTS_DISABLE_TRACING=…
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:17:58Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./labs/01-fastapi/fastapi_order_tracking/deps.py`
+
+```text
+1	#!/usr/bin/env python3
+2	
+3	import os
+4	from functools import lru_cache
+5	from typing import Annotated
+6	
+7	from agents import Model, OpenAIChatCompletionsModel
+8	from dotenv import load_dotenv
+9	from fastapi import Cookie, Depends, HTTPException
+10	from openai import AsyncOpenAI
+11	
+12	from agent import AgentRunner, ChatAgent
+13	from services import OrderService, UserRepository
+14	from session import AuthSessionStore, HistoryStore
+15	
+16	load_dotenv()
+17	
+18	SESSION_COOKIE = "auth_session"
+19	
+20	# Providery zależności (composition root). Trasy zależą tylko od nich,
+21	# a testy podmieniają je przez app.dependency_overrides[provider] = ...
+22	# lru_cache daje singleton na proces - stan (sesje, historie) żyje tak jak wcześniej.
+23	
+24	
+25	@lru_cache
+26	def get_user_repo() -> UserRepository:
+27	    return UserRepository()
+28	
+29	
+30	@lru_cache
+31	def get_order_service() -> OrderService:
+32	    return OrderService()
+33	
+34	
+35	@lru_cache
+36	def get_auth_sessions() -> AuthSessionStore:
+37	    return AuthSessionStore()
+38	
+39	
+40	@lru_cache
+41	def get_histories() -> HistoryStore:
+42	    return HistoryStore()
+43	
+44	
+45	def get_openai_model() -> str:
+46	    # Model OpenAI - SDK sam tworzy klienta z OPENAI_API_KEY.
+47	    return os.environ["OPENAI_MODEL"]
+48	
+49	
+50	@lru_cache
+51	def get_ollama_model() -> Model:
+52	    # Alternatywny model: lokalna Ollama przez jej API zgodne z OpenAI (/v1).
+53	    # Ollama nie sprawdza klucza, ale klient OpenAI wymaga jakiejkolwiek wartości.
+54	    # Używamy Chat Completions, bo Ollama nie obsługuje w pełni Responses API.
+55	    client = AsyncOpenAI(
+56	        base_url=os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434/v1"),
+57	        api_key="ollama",
+58	    )
+59	    return OpenAIChatCompletionsModel(
+60	        model=os.environ.get("OLLAMA_MODEL", "bielik-4.5b-tools:latest"),
+61	        openai_client=client,
+62	    )
+63	
+64	
+65	def get_model() -> str | Model:
+66	    # Wybór modelu: MODEL_PROVIDER=ollama -> lokalna Ollama, w pozostałych przypadkach OpenAI.
+67	    # Testy mogą podmienić get_model (albo od razu get_agent_runner).
+68	    if os.environ.get("MODEL_PROVIDER", "openai").lower() == "ollama":
+69	        return get_ollama_model()
+70	    return get_openai_model()
+71	
+72	
+73	def get_agent_runner(
+74	    orders: Annotated[OrderService, Depends(get_order_service)],
+75	    model: Annotated[str | Model, Depends(get_model)],
+76	) -> ChatAgent:
+77	    # Runner jest bezstanowy (tani w tworzeniu), więc bez cache - za to dostaje OrderService
+78	    # i model z grafu zależności, a podmiana get_order_service / get_model działa też na agenta.
+79	    # Konfigurację czytamy dopiero w providerach - po podmianie testy nie potrzebują
+80	    # ani OPENAI_MODEL, ani klucza API.
+81	    return AgentRunner(model=model, orders=orders)
+82	
+83	
+84	UserRepoDep = Annotated[UserRepository, Depends(get_user_repo)]
+85	OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]
+86	AuthSessionsDep = Annotated[AuthSessionStore, Depends(get_auth_sessions)]
+87	HistoriesDep = Annotated[HistoryStore, Depends(get_histories)]
+88	AgentDep = Annotated[ChatAgent, Depends(get_agent_runner)]
+89	
+90	
+91	def get_current_user(
+92	    sessions: AuthSessionsDep,
+93	    users: UserRepoDep,
+94	    auth_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+95	) -> dict:
+96	    # Użytkownika ustalamy wyłącznie po tokenie sesji z ciasteczka (nie po danych od klienta).
+97	    user_id = sessions.get_user_id(auth_session)
+98	    user = users.get(user_id) if user_id is not None else None
+99	    if user is None:
+100	        raise HTTPException(status_code=401, detail="Zaloguj się, aby kontynuować.")
+101	    return user
+102	
+103	
+104	CurrentUser = Annotated[dict, Depends(get_current_user)]
+105
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:17:58Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./labs/01-fastapi/fastapi_order_tracking/app.py`
+
+```text
+1	#!/usr/bin/env python3
+2	
+3	import asyncio
+4	import uuid
+5	from pathlib import Path
+6	from typing import Annotated
+7	
+8	from dotenv import load_dotenv
+9	from fastapi import Cookie, FastAPI, HTTPException, Request, Response
+10	from fastapi.responses import JSONResponse, RedirectResponse
+11	from fastapi.staticfiles import StaticFiles
+12	
+13	from deps import (
+14	    SESSION_COOKIE,
+15	    AgentDep,
+16	    AuthSessionsDep,
+17	    CurrentUser,
+18	    HistoriesDep,
+19	    OrderServiceDep,
+20	    UserRepoDep,
+21	)
+22	from schemas import (
+23	    ChatRequest,
+24	    ChatResponse,
+25	    ErrorResponse,
+26	    LoginRequest,
+27	    Order,
+28	    Tracking,
+29	    User,
+30	)
+31	from tracing import setup_tracing
+32	
+33	load_dotenv()
+34	
+35	CHAT_TIMEOUT_SECONDS = 30
+36	PUBLIC_DIR = Path(__file__).parent / "public"
+37	
+38	
+39	def create_app() -> FastAPI:
+40	    """Fabryka aplikacji. Trasy zależą wyłącznie od providerów z deps.py (Depends),
+41	    więc w testach wystarczy app.dependency_overrides - bez monkeypatchingu i globalnego stanu."""
+42	    app = FastAPI(title="Order tracking")
+43	    setup_tracing()
+44	
+45	    @app.exception_handler(Exception)
+46	    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+47	        # Nieobsłużone błędy zwracamy jako JSON, bez ujawniania szczegółów klientowi.
+48	        print(f"Błąd w {request.method} {request.url.path}: {exc!r}")
+49	        return JSONResponse(status_code=500, content={"detail": "Wewnętrzny błąd serwera."})
+50	
+51	    @app.get("/api/users", response_model=list[User], tags=["auth"])
+52	    async def list_users(users: UserRepoDep) -> list[dict]:
+53	        """Lista kont do wyboru na stronie logowania (publiczna, tylko do celów szkoleniowych)."""
+54	        return users.list()
+55	
+56	    @app.post(
+57	        "/login",
+58	        response_model=User,
+59	        responses={401: {"model": ErrorResponse}},
+60	        tags=["auth"],
+61	    )
+62	    async def login(
+63	        request: LoginRequest,
+64	        response: Response,
+65	        users: UserRepoDep,
+66	        sessions: AuthSessionsDep,
+67	    ) -> dict:
+68	        """Fałszywe logowanie: bez hasła, wystarczy wybrać użytkownika. Ustawia ciasteczko sesji."""
+69	        user = users.get(request.user_id)
+70	        if user is None:
+71	            raise HTTPException(status_code=401, detail="Nieznany użytkownik.")
+72	        token = sessions.create(user["user_id"])
+73	        response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax")
+74	        return user
+75	
+76	    @app.post("/logout", status_code=204, tags=["auth"])
+77	    async def logout(
+78	        response: Response,
+79	        sessions: AuthSessionsDep,
+80	        auth_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+81	    ) -> None:
+82	        """Usuwa sesję z serwera i ciasteczko z przeglądarki."""
+83	        sessions.delete(auth_session)
+84	        response.delete_cookie(SESSION_COOKIE)
+85	
+86	    @app.get("/", include_in_schema=False)
+87	    async def index() -> RedirectResponse:
+88	        return RedirectResponse("/chat.html")
+89	
+90	    @app.get("/api/me", response_model=User, tags=["users"])
+91	    async def get_me(user: CurrentUser) -> dict:
+92	        """Zwraca aktualnie zalogowanego użytkownika."""
+93	        return user
+94	
+95	    @app.get("/api/orders", response_model=list[Order], tags=["orders"])
+96	    async def list_orders(user: CurrentUser, orders: OrderServiceDep) -> list[dict]:
+97	        """Zwraca listę wszystkich zamówień aktualnego użytkownika."""
+98	        return orders.get_user_orders(user["user_id"])
+99	
+100	    @app.get(
+101	        "/api/orders/{order_id}",
+102	        response_model=Order,
+103	        responses={404: {"model": ErrorResponse}},
+104	        tags=["orders"],
+105	    )
+106	    async def get_order(order_id: int, user: CurrentUser, orders: OrderServiceDep) -> dict:
+107	        """Zwraca status zamówienia aktualnego użytkownika."""
+108	        data = orders.get_order(order_id, user["user_id"])
+109	        if "error" in data:
+110	            raise HTTPException(status_code=404, detail=data["error"])
+111	        return data
+112	
+113	    @app.get(
+114	        "/api/tracking/{tracking_id}",
+115	        response_model=Tracking,
+116	        responses={404: {"model": ErrorResponse}},
+117	        tags=["tracking"],
+118	    )
+119	    async def get_tracking(
+120	        tracking_id: str, user: CurrentUser, orders: OrderServiceDep
+121	    ) -> dict:
+122	        """Zwraca informacje o przesyłce z zamówienia aktualnego użytkownika."""
+123	        data = orders.get_tracking(tracking_id, user["user_id"])
+124	        if "error" in data:
+125	            raise HTTPException(status_code=404, detail=data["error"])
+126	        return data
+127	
+128	    @app.post(
+129	        "/chat",
+130	        response_model=ChatResponse,
+131	        responses={504: {"model": ErrorResponse}},
+132	        tags=["chat"],
+133	    )
+134	    async def chat(
+135	        request: ChatRequest,
+136	        user: CurrentUser,
+137	        histories: HistoriesDep,
+138	        agent: AgentDep,
+139	    ) -> ChatResponse:
+140	        session_id = request.session_id or uuid.uuid4().hex
+141	        history = [
+142	            *histories.get(user["user_id"], session_id),
+143	            {"role": "user", "content": request.message},
+144	        ]
+145	
+146	        try:
+147	            reply, new_history = await asyncio.wait_for(
+148	                agent.run(user, history),
+149	                timeout=CHAT_TIMEOUT_SECONDS,
+150	            )
+151	        except asyncio.TimeoutError:
+152	            raise HTTPException(status_code=504, detail="Agent nie odpowiedział na czas.")
+153	
+154	        # Zapisz historię dopiero po udanej odpowiedzi (przy timeoucie tura nie trafia do historii).
+155	        histories.save(user["user_id"], session_id, new_history)
+156	
+157	        return ChatResponse(reply=reply, session_id=session_id)
+158	
+159	    # Pliki statyczne (chat.html, orders.html, login.html) montujemy na końcu - "/" łapie wszystko,
+160	    # co nie pasuje do powyższych tras (m.in. /docs i /openapi.json zostają dostępne).
+161	    # Strony są statyczne; chronione są endpointy API - strona po 401 przekierowuje na login.html.
+162	    app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="public")
+163	
+164	    return app
+165	
+166	
+167	app = create_app()
+168
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:17:58Z)**_
+
+<tool-use data-tool-type="search" data-tool-name="Glob"><details>
+<summary>Tool use: **Glob**</summary>
+ pattern `labs/01-fastapi/fastapi_order_tracking/*.py`
+
+```text
+labs\01-fastapi\fastapi_order_tracking\main.py
+labs\01-fastapi\fastapi_order_tracking\schemas.py
+labs\01-fastapi\fastapi_order_tracking\session.py
+labs\01-fastapi\fastapi_order_tracking\services.py
+labs\01-fastapi\fastapi_order_tracking\tools.py
+labs\01-fastapi\fastapi_order_tracking\deps.py
+labs\01-fastapi\fastapi_order_tracking\agent.py
+labs\01-fastapi\fastapi_order_tracking\app.py
+labs\01-fastapi\fastapi_order_tracking\tracing.py
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:18:00Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./labs/01-fastapi/fastapi_order_tracking/tracing.py`
+
+```text
+1	#!/usr/bin/env python3
+2	
+3	from datetime import datetime
+4	
+5	from agents import set_trace_processors, set_tracing_disabled, add_trace_processor
+6	from agents.tracing import Span, Trace, TracingProcessor
+7	from dotenv import load_dotenv
+8	
+9	load_dotenv()
+10	
+11	
+12	class ModelCallLogger(TracingProcessor):
+13	    """Centralny log wywołań modelu - jeden procesor widzi każde wywołanie każdego agenta.
+14	
+15	    Tag użytkownika bierzemy z metadanych śladu (RunConfig.trace_metadata), więc żaden agent
+16	    ani narzędzie nie musi wiedzieć, że jest logowane."""
+17	
+18	    def on_span_end(self, span: Span) -> None:
+19	        data = span.span_data
+20	        # "response" - Responses API (OpenAI), "generation" - Chat Completions (np. Ollama).
+21	        if data.type == "response":
+22	            response = data.response
+23	            model = getattr(response, "model", None)
+24	            usage = getattr(response, "usage", None)
+25	            tokens = (usage.input_tokens, usage.output_tokens) if usage else (None, None)
+26	        elif data.type == "generation":
+27	            model = data.model
+28	            usage = data.usage or {}
+29	            tokens = (usage.get("input_tokens"), usage.get("output_tokens"))
+30	        else:
+31	            return
+32	
+33	        user_id = (span.trace_metadata or {}).get("user_id", "-")
+34	        duration = ""
+35	        if span.started_at and span.ended_at:
+36	            seconds = (
+37	                datetime.fromisoformat(span.ended_at) - datetime.fromisoformat(span.started_at)
+38	            ).total_seconds()
+39	            duration = f" {seconds:.2f}s"
+40	        print(f"[model-call] user_id={user_id} model={model} tokens(in/out)={tokens}{duration}")
+41	
+42	    # Pozostałe metody interfejsu są wymagane, ale tu nic nie robią.
+43	    def on_trace_start(self, trace: Trace) -> None: ...
+44	    def on_trace_end(self, trace: Trace) -> None: ...
+45	    def on_span_start(self, span: Span) -> None: ...
+46	    def shutdown(self) -> None: ...
+47	    def force_flush(self) -> None: ...
+48	
+49	
+50	def setup_tracing() -> None:
+51	    """Wywołaj raz przy starcie aplikacji."""
+52	    # OPENAI_AGENTS_DISABLE_TRACING=1 wyłącza śledzenie globalnie - tu je włączamy z powrotem.
+53	    # set_tracing_disabled(False)
+54	    
+55	    # set_trace_processors ZASTĘPUJE domyślny eksport do OpenAI - dane zostają lokalnie.
+56	    # (add_trace_processor dodałoby procesor obok domyślnego eksportu.)
+57	    # set_trace_processors([ModelCallLogger()])
+58	    add_trace_processor(ModelCallLogger())
+59
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:18:00Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./labs/01-fastapi/fastapi_order_tracking/deps.md`
+
+````text
+1	# Diagram zależności (`deps.py`)
+2	
+3	Strzałka ciągła = `Depends(...)` / tworzenie instancji, przerywana = zewnętrzny zasób.
+4	Providery z `@lru_cache` są singletonami na proces; `get_agent_runner` jest tworzony per żądanie.
+5	W testach każdy provider można podmienić przez `app.dependency_overrides[provider] = ...`.
+6	
+7	```mermaid
+8	flowchart LR
+9	    subgraph routes["app.py - trasy"]
+10	        R_users["GET /api/users"]
+11	        R_login["POST login / logout"]
+12	        R_me["GET /api/me"]
+13	        R_orders["GET /api/orders, /orders/{id}, /tracking/{id}"]
+14	        R_chat["POST /api/chat"]
+15	    end
+16	
+17	    subgraph deps["deps.py - providery (Depends)"]
+18	        CU["get_current_user<br/>(CurrentUser)"]
+19	        AR["get_agent_runner<br/>(AgentDep)"]
+20	        GM["get_model"]
+21	        GOM["get_openai_model"]
+22	        GLM["get_ollama_model<br/>@lru_cache"]
+23	        UR["get_user_repo<br/>@lru_cache"]
+24	        OS["get_order_service<br/>@lru_cache"]
+25	        AS["get_auth_sessions<br/>@lru_cache"]
+26	        HS["get_histories<br/>@lru_cache"]
+27	    end
+28	
+29	    subgraph impl["Implementacje"]
+30	        UserRepository["UserRepository<br/>services.py"]
+31	        OrderService["OrderService<br/>services.py"]
+32	        AuthSessionStore["AuthSessionStore<br/>session.py"]
+33	        HistoryStore["HistoryStore<br/>session.py"]
+34	        AgentRunner["AgentRunner : ChatAgent<br/>agent.py"]
+35	    end
+36	
+37	    subgraph ext["Zewnętrzne"]
+38	        OpenAI[("OpenAI API<br/>OPENAI_MODEL")]
+39	        Ollama[("Ollama /v1<br/>OLLAMA_MODEL")]
+40	        Cookie>"cookie auth_session"]
+41	    end
+42	
+43	    R_users --> UR
+44	    R_login --> UR
+45	    R_login --> AS
+46	    R_me --> CU
+47	    R_orders --> CU
+48	    R_orders --> OS
+49	    R_chat --> CU
+50	    R_chat --> HS
+51	    R_chat --> AR
+52	
+53	    CU --> AS
+54	    CU --> UR
+55	    CU -.-> Cookie
+56	    AR --> OS
+57	    AR --> GM
+58	    GM -->|"MODEL_PROVIDER=openai"| GOM
+59	    GM -->|"MODEL_PROVIDER=ollama"| GLM
+60	
+61	    UR --> UserRepository
+62	    OS --> OrderService
+63	    AS --> AuthSessionStore
+64	    HS --> HistoryStore
+65	    AR --> AgentRunner
+66	    AgentRunner --> OrderService
+67	    GOM -.-> OpenAI
+68	    GLM -.-> Ollama
+69	```
+70
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:18:01Z)**_
+
+<tool-use data-tool-type="read" data-tool-name="Read"><details>
+<summary>Tool use: **Read**</summary>
+ `./labs/01-fastapi/fastapi_order_tracking/tests/conftest.py`
+
+```text
+1	#!/usr/bin/env python3
+2	
+3	import pytest
+4	from fastapi.testclient import TestClient
+5	
+6	from app import create_app
+7	from deps import (
+8	    get_agent_runner,
+9	    get_auth_sessions,
+10	    get_histories,
+11	    get_order_service,
+12	    get_user_repo,
+13	)
+14	from services import OrderService, UserRepository
+15	from session import AuthSessionStore, HistoryStore
+16	
+17	# Małe dane testowe, niezależne od przykładowych danych aplikacji.
+18	TEST_USERS = {
+19	    1: {"user_id": 1, "name": "Test Jeden", "email": "jeden@example.com"},
+20	    2: {"user_id": 2, "name": "Test Dwa", "email": "dwa@example.com"},
+21	}
+22	TEST_ORDERS = {
+23	    1: {"order_id": 1, "user_id": 1, "status": "wysłane", "tracking_id": "PL000000001"},
+24	    2: {"order_id": 2, "user_id": 2, "status": "dostarczone", "tracking_id": "PL000000002"},
+25	}
+26	TEST_TRACKING = {
+27	    "PL000000001": {"carrier": "InPost", "location": "Magazyn", "eta": "jutro"},
+28	    "PL000000002": {"carrier": "DPD", "location": "Odbiorca", "eta": "dostarczone"},
+29	}
+30	
+31	
+32	class FakeAgent:
+33	    """Fałszywy agent: bez sieci i modelu. Zapamiętuje wywołania, opcjonalnie wolny lub zepsuty."""
+34	
+35	    def __init__(self, reply: str = "odpowiedź testowa") -> None:
+36	        self.reply = reply
+37	        self.calls: list[tuple[dict, list]] = []
+38	        self.error: Exception | None = None
+39	
+40	    async def run(self, user: dict, history: list) -> tuple[str, list]:
+41	        self.calls.append((user, history))
+42	        if self.error:
+43	            raise self.error
+44	        return self.reply, [*history, {"role": "assistant", "content": self.reply}]
+45	
+46	
+47	@pytest.fixture
+48	def users() -> UserRepository:
+49	    return UserRepository(TEST_USERS)
+50	
+51	
+52	@pytest.fixture
+53	def orders() -> OrderService:
+54	    return OrderService(TEST_ORDERS, TEST_TRACKING)
+55	
+56	
+57	@pytest.fixture
+58	def auth_sessions() -> AuthSessionStore:
+59	    return AuthSessionStore()
+60	
+61	
+62	@pytest.fixture
+63	def histories() -> HistoryStore:
+64	    return HistoryStore()
+65	
+66	
+67	@pytest.fixture
+68	def agent() -> FakeAgent:
+69	    return FakeAgent()
+70	
+71	
+72	@pytest.fixture
+73	def client(users, orders, auth_sessions, histories, agent) -> TestClient:
+74	    app = create_app()
+75	    app.dependency_overrides[get_user_repo] = lambda: users
+76	    app.dependency_overrides[get_order_service] = lambda: orders
+77	    app.dependency_overrides[get_auth_sessions] = lambda: auth_sessions
+78	    app.dependency_overrides[get_histories] = lambda: histories
+79	    app.dependency_overrides[get_agent_runner] = lambda: agent
+80	    return TestClient(app)
+81	
+82	
+83	@pytest.fixture
+84	def logged_in(client) -> TestClient:
+85	    """Klient zalogowany jako użytkownik 1 (ciasteczko sesji trzyma TestClient)."""
+86	    assert client.post("/login", json={"user_id": 1}).status_code == 200
+87	    return client
+88
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:18:08Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Run current test suite and list docs
+
+`cd /c/Projects/sages-openai-agents-fastapi-1226/labs/01-fastapi/fastapi_order_tracking && env -u OPENAI_MODEL -u OPENAI_API_KEY ../../../.venv/Scripts/python -m pytest -q 2>&1 | tail -5; ls tests; ls ../../../docs`
+
+```text
+...............................                                          [100%]
+31 passed in 0.65s
+__pycache__/
+conftest.py*
+test_agent.py*
+test_api.py*
+test_services.py*
+test_session.py*
+test_tools.py*
+ai-sessions/
+plan-fastapi-dependency-injection.md
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:18:49Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Handoff: architektura `fastapi_order_tracking` (DI / IoC)
+
+Dokument dla agenta, który nie widzi historii rozmowy. Stan na 2026-12-15. Ścieżki są względne
+wobec korzenia repo; kod aplikacji leży w `labs/01-fastapi/fastapi_order_tracking/` (dalej: `APP/`).
+
+## 1. Co to jest
+
+Szkoleniowa aplikacja (kurs Sages): sklepowy agent wsparcia zbudowany na **OpenAI Agents SDK**
+(`openai-agents`) i **FastAPI**. Użytkownik loguje się (fałszywe logowanie, bez hasła), pyta czatem
+o zamówienia i przesyłki, a agent odpowiada, wołając narzędzia. Dane to słowniki w pamięci procesu.
+Komentarze, prompty i teksty użytkownika są **po polsku** i tak ma zostać.
+
+Cel obecnej architektury: **odwrócenie zależności (IoC)**, żeby każdy moduł dało się testować osobno
+z podmienionymi zależnościami, bez sieci, bez `OPENAI_API_KEY` i bez globalnego stanu.
+
+## 2. Mapa modułów (`APP/`)
+
+| Plik | Odpowiedzialność | Od czego zależy |
+|---|---|---|
+| `services.py` | `UserRepository`, `OrderService` (logika + kontrola własności zamówień/przesyłek). Stałe `USERS/ORDERS/TRACKING` to tylko domyślne dane seed. | dane przez konstruktor (domyślnie seed) |
+| `session.py` | `AuthSessionStore` (token cookie -> user_id), `HistoryStore` ((user_id, session_id) -> historia rozmowy). Czyste klasy w pamięci procesu. | nic |
+| `tools.py` | Narzędzia agenta `get_order`, `get_user_orders`, `get_tracking` (`@function_tool`), lista `TOOLS`, dataclass `UserContext(email, user_id, orders)`. | `ctx.context.orders` (nie importują serwisów) |
+| `agent.py` | `Protocol ChatAgent` (`async run(user, history) -> (reply, new_history)`), `build_agent(user, model)`, `AgentRunner(model, orders)`. | model i `OrderService` z konstruktora |
+| `tracing.py` | `ModelCallLogger` (`TracingProcessor`) wypisuje `[model-call] user_id=… model=… tokens(in/out)=… czas`; `setup_tracing()`. | SDK |
+| `deps.py` | **Composition root**: providery `Depends`, aliasy `Annotated`, `get_current_user`. | wszystko powyżej |
+| `app.py` | `create_app()` + `app = create_app()`. Trasy zależą tylko od aliasów z `deps.py`. | `deps.py`, `schemas.py`, `tracing.py` |
+| `schemas.py` | Modele Pydantic (`ChatRequest/Response`, `User`, `Order`, `Tracking`, `LoginRequest`, `ErrorResponse`). | - |
+| `main.py` | Tylko uruchamia uvicorn (`"app:app"`, port **9000**, reload, wyklucza `main.py` z reloadu). | - |
+| `public/` | Statyczny front: `login.html`, `chat.html`, `orders.html`, `common.js`. Montowany na `/` na końcu `create_app()`. | - |
+| `deps.md` | Diagram Mermaid grafu zależności (patrz uwaga w pkt 8). | - |
+
+Importy są **płaskie** (`from services import ...`), bo katalog `APP/` jest korzeniem importów
+(uruchamianie z tego katalogu; `pytest.ini` ma `pythonpath = .`).
+
+## 3. Graf zależności (`deps.py`)
+
+```
+get_current_user -> get_auth_sessions, get_user_repo (+ cookie "auth_session")
+get_agent_runner -> get_order_service, get_model
+get_model        -> get_openai_model (MODEL_PROVIDER=openai, domyślnie)
+                 -> get_ollama_model (MODEL_PROVIDER=ollama, @lru_cache)
+```
+
+- Singletony na proces (`@lru_cache`): `get_user_repo`, `get_order_service`, `get_auth_sessions`,
+  `get_histories`, `get_ollama_model`.
+- **Bez cache**: `get_agent_runner` (bezstanowy, tworzony per żądanie) i `get_model`. Dzięki temu
+  podmiana `get_order_service` albo `get_model` przenosi się też na agenta.
+- Aliasy używane w trasach: `UserRepoDep`, `OrderServiceDep`, `AuthSessionsDep`, `HistoriesDep`,
+  `AgentDep`, `CurrentUser`.
+- `os.environ[...]` jest czytane **dopiero w providerach** (`get_openai_model`, `get_ollama_model`),
+  więc po podmianie providera testy nie potrzebują `OPENAI_MODEL` ani klucza API.
+
+## 4. Jak działa DI dla narzędzi agenta (ważne)
+
+Narzędzia Agents SDK **nie są częścią FastAPI**, więc nie mogą używać `Depends`. Zależności
+wstrzykujemy przez `context` uruchomienia: `AgentRunner.run` buduje
+`UserContext(user_id, email, orders=<wstrzyknięty OrderService>)` i przekazuje go do `Runner.run(...,
+context=...)`. Narzędzie robi `ctx.context.orders.get_order(order_id, ctx.context.user_id)`.
+Model **nie widzi** kontekstu (w schemacie narzędzia nie ma parametru `ctx`), a tożsamość użytkownika
+pochodzi z sesji, nie od modelu. Wzorzec "kontrola własności w serwisie, nie w prompcie": cudze
+zamówienie/przesyłka zwraca `{"error": "Nie znaleziono ..."}` identycznie jak nieistniejące.
+
+## 5. Przepływ żądania `/chat`
+
+1. `get_current_user` mapuje cookie `auth_session` na użytkownika (inaczej 401).
+2. Trasa składa historię: `HistoryStore.get(user_id, session_id)` + nowa wiadomość użytkownika.
+   Brak `session_id` w żądaniu = nowa rozmowa, serwer generuje `uuid4().hex`.
+3. `asyncio.wait_for(agent.run(user, history), CHAT_TIMEOUT_SECONDS=30)`; timeout = **504**
+   i historia **nie** jest zapisywana.
+4. Po sukcesie `HistoryStore.save(...)`. Odpowiedź: `ChatResponse(reply, session_id)`.
+5. Niezłapane wyjątki -> generyczny JSON **500** (`{"detail": "Wewnętrzny błąd serwera."}`), bez
+   szczegółów dla klienta.
+
+`AgentRunner.run` wywołuje `Runner.run(build_agent(user, model), history, context=UserContext(...),
+run_config=RunConfig(workflow_name="Order support", trace_metadata={"user_id": str(user_id)}))`.
+Klucz historii zawiera `user_id`, więc znajomość cudzego `session_id` nic nie daje.
+
+## 6. Wybór modelu
+
+- Domyślnie OpenAI: `get_openai_model()` zwraca nazwę z `OPENAI_MODEL` (SDK sam tworzy klienta
+  z `OPENAI_API_KEY`).
+- `MODEL_PROVIDER=ollama`: `OpenAIChatCompletionsModel` na `AsyncOpenAI(base_url=OLLAMA_BASE_URL
+  lub http://localhost:11434/v1, api_key="ollama")`, model z `OLLAMA_MODEL` (domyślnie
+  `bielik-4.5b-tools:latest`). Używa **Chat Completions**, bo Ollama nie obsługuje w pełni
+  Responses API.
+- `build_agent` i `AgentRunner` przyjmują `str | Model`.
+
+## 7. Testy
+
+Uruchamianie (z `APP/`, bez `.env` i bez sieci):
+
+```
+cd labs/01-fastapi/fastapi_order_tracking
+../../../.venv/Scripts/python -m pytest -q      # Windows; na macOS/Linux: .venv/bin/python
+```
+
+Stan na 2026-12-15: **31 testów przechodzi**. Zależności: `pytest` jest w `requirements.txt`,
+`httpx` (dla `TestClient`) przychodzi z `fastapi[standard]`. Nie ma `pytest-asyncio` - testy
+async wołają kod przez `asyncio.run(...)`.
+
+- `tests/conftest.py`: małe dane testowe (`TEST_USERS/ORDERS/TRACKING`), `FakeAgent` (zapisuje
+  `calls`, ma pole `error` do symulacji awarii), fixtury `users/orders/auth_sessions/histories/agent`,
+  `client` (świeże `create_app()` + `app.dependency_overrides[...]` dla 5 providerów) i `logged_in`
+  (zalogowany jako user 1; cookie trzyma `TestClient`).
+- `test_services.py`, `test_session.py`: czyste klasy bez FastAPI (m.in. izolacja historii per
+  użytkownik, cudze = "nie znaleziono").
+- `test_tools.py`: narzędzia wołane przez `tool.on_invoke_tool(ToolContext(...), json_args)` z
+  `FakeOrders`; dowodzi, że idą przez `ctx.context.orders`. Wynik bywa `str` (JSON) lub obiekt,
+  więc helper normalizuje.
+- `test_agent.py`: `build_agent` (imię użytkownika w instrukcjach, `TOOLS` podpięte) i `AgentRunner`
+  z podmienionym `agent.Runner.run` (monkeypatch). Asercja sprawdza też
+  `run_config.trace_metadata == {"user_id": "1"}`.
+- `test_api.py`: 401 bez logowania, login/logout, sfałszowane cookie, własność zamówień/przesyłek,
+  podmiana `get_current_user`, `/chat` (nowa sesja, kontynuacja historii, izolacja między
+  użytkownikami, 504 + brak zapisu historii, generyczny 500, walidacja 422).
+
+**Receptura nowego testu:** zbuduj `create_app()`, wpisz fałszywe zależności do
+`app.dependency_overrides[provider] = lambda: fake`, użyj `TestClient`. Nie podmieniaj niczego
+monkeypatchem, jeśli provider istnieje. Uwaga: `client` w `conftest.py` **nie** podmienia
+`get_model`; działa, bo podmieniony jest cały `get_agent_runner`. Jeśli test tworzy prawdziwy
+`AgentRunner` przez `get_agent_runner`, podmień też `get_model`.
+
+## 8. Znane niespójności i pułapki
+
+- **`deps.md` jest nieaktualny w jednym miejscu**: diagram mówi `POST /api/chat`, a faktyczna trasa
+  to **`POST /chat`** (bez `/api`). Pozostałe trasy API są pod `/api/...`; `/login`, `/logout`, `/chat`
+  nie. Źródłem prawdy jest `app.py`.
+- **Tracing**: `app.py` woła `setup_tracing()` w `create_app()`, które dodaje `ModelCallLogger`
+  przez `add_trace_processor` (obok domyślnego eksportu do OpenAI). W `.env.example` ustawione jest
+  `OPENAI_AGENTS_DISABLE_TRACING=1` i linia `set_tracing_disabled(False)` w `tracing.py` jest
+  **zakomentowana**, więc przy domyślnej konfiguracji logi `[model-call]` mogą się nie pojawiać.
+  Odkomentuj `set_tracing_disabled(False)`, żeby je zobaczyć; zakomentowana alternatywa
+  `set_trace_processors([ModelCallLogger()])` zatrzymuje dane lokalnie (bez eksportu do OpenAI).
+  `tracing.py` ma też niezsortowane importy (ostrzeżenie lintera, bez wpływu na działanie).
+- `create_app()` wywołuje `setup_tracing()` przy każdym wywołaniu, więc testy dodają procesor
+  wielokrotnie (nieszkodliwe, bo nie ma modelu w testach, ale warto o tym wiedzieć).
+- Stan (sesje logowania, historie) jest **w pamięci procesu**: znika po restarcie i nie jest
+  współdzielony między workerami. Przy `reload=True` każdy reload zeruje sesje.
+- `uvicorn` nasłuchuje na porcie 9000; jeśli coś już go zajmuje, nie zabijaj cudzego procesu.
+- `curl` na Windows psuje polskie znaki w body JSON (błąd "There was an error parsing the body") -
+  w ręcznych testach używaj ASCII albo pliku z body.
+- `asyncio.TimeoutError` w `app.py` mógłby być wbudowanym `TimeoutError` (lint UP041), kosmetyka.
+
+## 9. Konwencje repo (z `AGENTS.md` / `CLAUDE.md`)
+
+- Każdy skrypt: shebang `#!/usr/bin/env python3`, `load_dotenv()` zaraz po importach, konfiguracja
+  z `os.environ` (np. `OPENAI_MODEL`), nigdy sekrety w kodzie. `.env` jest lokalny i gitignorowany.
+  Nowe zmienne dodawaj też do `.env.example`.
+- Skrypty Agents SDK kończą się **zakomentowanym** blokiem logowania całej rozmowy
+  (`json.dumps(result.to_input_list(), indent=2, ensure_ascii=False)`) z polskim komentarzem; w
+  `agent.py` jest on na końcu `AgentRunner.run`.
+- Nie ładuj skilli Pythona (python/pip/venv) dla pracy w tym repo; używaj powłoki.
+- Środowisko: `./install.sh` tworzy `.venv`; Windows `.venv/Scripts`, macOS/Linux `.venv/bin`;
+  powłoka to Git Bash.
+- Commity: dołączaj nieśledzone pliki z `docs/ai-sessions/` (`git add docs/ai-sessions/`), ale
+  **nigdy nie czytaj** zawartości tego katalogu (służy tylko do archiwizacji).
+- Po wygenerowaniu kodu labów zapytaj użytkownika (AskUserQuestion), czy uruchomić/zweryfikować kod i
+  czy zrobić commit, i zrób to, co wybierze.
+
+## 10. Jak rozszerzać
+
+- **Nowa zależność**: dodaj klasę, provider w `deps.py` (z `@lru_cache`, jeśli ma trzymać stan),
+  alias `Annotated[..., Depends(provider)]`, użyj aliasu w trasie, dodaj override do `conftest.py`.
+- **Nowe narzędzie agenta**: funkcja `@function_tool` w `tools.py` z `ctx: RunContextWrapper[UserContext]`,
+  logika w serwisie wołanym przez `ctx.context.<serwis>`, dopisz do `TOOLS`. Nową zależność narzędzia
+  dodaj jako pole `UserContext` i przekaż ją w `AgentRunner.run`.
+- **Podmiana źródła danych** (np. baza zamiast słowników): zaimplementuj te same metody co
+  `OrderService`/`UserRepository` i zmień tylko provider w `deps.py`; trasy, narzędzia i testy
+  tras zostają bez zmian.
+- **Podmiana agenta w testach**: wystarczy obiekt z `async run(user, history) -> (reply, history)`
+  (spełnia `ChatAgent`).
+
+## 11. Szybka weryfikacja po zmianach
+
+1. `pytest -q` w `APP/` -> wszystkie zielone, bez `.env`.
+2. Smoke test: `python main.py` (z `APP/`), potem `/docs` (200), `POST /login {"user_id":1}`
+   (zapisz cookie), `GET /api/orders`, `GET /api/orders/1003` (cudze -> 404),
+   `POST /chat {"message": "..."}` (wymaga `.env` z `OPENAI_API_KEY` i `OPENAI_MODEL`, albo
+   `MODEL_PROVIDER=ollama` i działającej Ollamy).
+3. Zatrzymaj tylko serwer, który sam uruchomiłeś.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\docs\handoff-fastapi-order-tracking.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 08:18:55Z)**_
+
+Written for: an agent reading cold, with no access to this conversation or to the repo files.
+
+Napisałem [docs/handoff-fastapi-order-tracking.md](docs/handoff-fastapi-order-tracking.md), po polsku, tak jak reszta repo. Oparłem go na bieżącym kodzie, w tym na zmianach, których nie robiłem w tej rozmowie: wybór modelu OpenAI/Ollama w `deps.py`, `tracing.py` i `run_config` w `AgentRunner`. 31 testów przechodzi.
+
+W dokumencie jest:
+- co to za aplikacja i jaki jest cel DI,
+- mapa modułów i graf zależności z `deps.py`, wraz z tym, co jest singletonem, a co nie,
+- jak wstrzykiwać zależności do narzędzi agenta (przez `UserContext`, bo `Depends` tam nie działa),
+- przepływ żądania `/chat` z timeoutem 504 i generycznym 500,
+- wybór modelu przez `MODEL_PROVIDER`,
+- testy: jak je uruchomić i jak napisać nowy,
+- konwencje z `AGENTS.md` i `CLAUDE.md`,
+- jak rozszerzać architekturę i jak szybko zweryfikować zmiany.
+
+Dopisałem też pułapki, które znalazłem przy czytaniu kodu:
+- **`deps.md`:** diagram podaje trasę `POST /api/chat`, a w kodzie jest `POST /chat`.
+- **Tracing:** `set_tracing_disabled(False)` w `tracing.py` jest zakomentowane, a w `.env.example` jest `OPENAI_AGENTS_DISABLE_TRACING=1`. Logi `[model-call]` mogą się więc nie pojawiać.
+- **`conftest.py`:** fixture `client` nie podmienia `get_model`. Działa tylko dlatego, że podmieniony jest cały `get_agent_runner`.
+
+Pliku nie commitowałem. Jeśli chcesz, dodam go do commita razem z `docs/ai-sessions/`.
+
+---
+
+_**User (2026-12-15 08:20:47Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\docs\handoff-fastapi-order-tracking.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+commit this with the handoff
