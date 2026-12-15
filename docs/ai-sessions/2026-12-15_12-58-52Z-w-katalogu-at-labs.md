@@ -29599,3 +29599,84 @@ Options:
 
 **Answer:** Tak, zacommituj
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:49:37Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit the ChatKit implementation with ai-sessions
+
+```bash
+git add labs/03-sesja-i-pamiec requirements.txt docs/ai-sessions/ && git status --short | grep -v "^[AM] " ; git commit -q -m "Lab 03: wersja ChatKit obok własnego API (store SQLite, widgety, akcje, powiadomienia)
+
+chatkit_app/: SqliteStore, ShopChatKitServer, widgety i akcje bez LLM, narzędzia-widgety.
+Ekrany ck-chat.html / ck-staff.html, wybór interfejsu na logowaniu, 11 nowych testów,
+docs/07-porownanie-chatkit.md, PROGRESS-CHATKIT.md.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline -1 && git show --stat --format= HEAD | tail -25
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'requirements.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/PROGRESS-CHATKIT.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/chatkit_app/__init__.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/chatkit_app/actions.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/chatkit_app/context.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/chatkit_app/store.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/chatkit_app/tools.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/chatkit_app/widgets.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/docs/07-porownanie-chatkit.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/public/ck-chat.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/public/ck-staff.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/public/js/ck-common.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/tests/test_ck_server.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/03-sesja-i-pamiec/tests/test_ck_store.py', LF will be replaced by CRLF the next time Git touches it
+2efd582 Lab 03: wersja ChatKit obok własnego API (store SQLite, widgety, akcje, powiadomienia)
+ .../2026-12-15_12-58-52Z-w-katalogu-at-labs.md     | 6645 ++++++++++++++++++++
+ labs/03-sesja-i-pamiec/PLAN-CHATKIT.md             |    2 +-
+ labs/03-sesja-i-pamiec/PROGRESS-CHATKIT.md         |   54 +
+ labs/03-sesja-i-pamiec/app.py                      |    5 +
+ labs/03-sesja-i-pamiec/chatkit_app/__init__.py     |    1 +
+ labs/03-sesja-i-pamiec/chatkit_app/actions.py      |  158 +
+ labs/03-sesja-i-pamiec/chatkit_app/context.py      |   43 +
+ labs/03-sesja-i-pamiec/chatkit_app/router.py       |   54 +
+ labs/03-sesja-i-pamiec/chatkit_app/server.py       |  185 +
+ labs/03-sesja-i-pamiec/chatkit_app/store.py        |  213 +
+ labs/03-sesja-i-pamiec/chatkit_app/tools.py        |  121 +
+ labs/03-sesja-i-pamiec/chatkit_app/widgets.py      |  222 +
+ labs/03-sesja-i-pamiec/db.py                       |   25 +
+ .../docs/07-porownanie-chatkit.md                  |  137 +
+ labs/03-sesja-i-pamiec/docs/README.md              |    1 +
+ labs/03-sesja-i-pamiec/public/ck-chat.html         |   40 +
+ labs/03-sesja-i-pamiec/public/ck-staff.html        |   39 +
+ labs/03-sesja-i-pamiec/public/js/ck-common.js      |   53 +
+ labs/03-sesja-i-pamiec/public/js/login-app.js      |    9 +-
+ labs/03-sesja-i-pamiec/shop_agents/agents.py       |   43 +-
+ labs/03-sesja-i-pamiec/shop_agents/context.py      |    2 +
+ labs/03-sesja-i-pamiec/tests/test_ck_server.py     |  148 +
+ labs/03-sesja-i-pamiec/tests/test_ck_store.py      |  107 +
+ requirements.txt                                   |    1 +
+ 24 files changed, 8294 insertions(+), 14 deletions(-)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:49:45Z)**_
+
+Wersja ChatKit jest zaimplementowana i zacommitowana (`2efd582`). Przeglądarką jej nie sprawdziłem, więc ekrany `ck-*.html` nie były jeszcze oglądane w żadnej przeglądarce. Wszystkie 53 testy przechodzą, w tym 11 nowych, a evali nie uruchamiałem.
+
+**Dlaczego nie ma sprawdzenia w przeglądarce:** Playwright MCP zgłasza „Browser is already in use". Profil trzyma stary proces z wcześniejszego dema. Próba sprawdzenia procesów została zablokowana przez uprawnienia, więc nie próbowałem go zwalniać.
+
+**Backend sprawdziłem na żywo przez curl, na żywym modelu:**
+- **Klient (u1):** „Pokaż moje zamówienia" daje widget listy zamówień i krótki komentarz, a handoff do agenta zamówień widać w workflow.
+- **Zgłoszenie z formularza:** akcja `claim.create` tworzy zgłoszenie R-2, auto-review je zaakceptował, a widget 🔔 pojawił się w wątku przy odświeżeniu.
+- **Pracownik (e1):** kolejka jako widget, potem przejęcie i odrzucenie R-1 z powodem akcjami bez udziału modelu.
+
+**Do sprawdzenia w przeglądarce** (kroki są na końcu [PROGRESS-CHATKIT.md](labs/03-sesja-i-pamiec/PROGRESS-CHATKIT.md)):
+- Czy formularze dostarczają pola w payloadzie akcji (kod obsługuje oba możliwe kształty).
+- Czy `fetchUpdates()` co 5 s dociąga powiadomienie bez wysyłania wiadomości. Jeśli nie, plan B jest opisany w pliku postępu.
+- Czy `domainKey: "local-dev"` jest akceptowany przez `chatkit.js`.
+
+**Jak uruchomić:** serwer demo działa na `http://localhost:9001` z osobną bazą `data/ck-demo.db` (poza gitem), a ekran logowania ma checkbox „Interfejs ChatKit". Mogę go zatrzymać, jeśli wolisz własny: `python main.py` i `/login.html?ui=chatkit`. Serwer na porcie 9000 z wcześniejszego dema nadal działa na starym kodzie, bez tras ChatKit.
+
+Porównanie obu wersji jest w [docs/07-porownanie-chatkit.md](labs/03-sesja-i-pamiec/docs/07-porownanie-chatkit.md).
