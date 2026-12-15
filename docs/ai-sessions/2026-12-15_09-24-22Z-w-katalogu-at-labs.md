@@ -5232,3 +5232,183 @@ Options:
 
 **Answer:** Tak, razem z docs/rate-limit.md
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 10:37:43Z)**_
+
+Wybrałeś commit razem z `docs/rate-limit.md`. Oznaczam krok 8 w PROGRESS i commituję.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 10:37:47Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Stage selected files and commit
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && sed -i 's/| 8 | Commit (pytanie do użytkownika wg AGENTS.md) | ⬜ | |/| 8 | Commit (pytanie do użytkownika wg AGENTS.md) | ✅ | użytkownik wybrał: lab + .gitignore + docs\/ai-sessions\/ + docs\/rate-limit.md |/' labs/02-multiagents/compare-flows/PROGRESS.md && git add labs/02-multiagents/compare-flows .gitignore docs/ai-sessions/ docs/rate-limit.md && git status --short && git commit -q -m "$(cat <<'EOF'
+Lab 02 compare-flows: porównanie przepływów multi-agentowych z evalami
+
+Serwisy z fixtures (users, orders, faq, claims), agenci orders/faq/claims,
+workflow: handoffs (naiwny, z powrotem do triage), agent-as-tool, hybryda,
+router w kodzie (sekwencja/równolegle, composer/sklejenie). Evale z
+współbieżnością (domyślnie 64), logowaniem 429, tabelą i JSON.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+EOF
+)" && git log --oneline -1 && git status --short | wc -l
+```
+
+```text
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-15_09-24-22Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/PROGRESS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/evals/ratelimit.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/evals/report.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/pytest.ini', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/run_evals.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/run_flow.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/services/claims.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/services/faq.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/services/fixtures.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/services/orders.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/services/users.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/shop_agents/base.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/shop_agents/faq.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/shop_agents/orders.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'labs/02-multiagents/compare-flows/tests/test_services.py', LF will be replaced by CRLF the next time Git touches it
+M  .gitignore
+M  docs/ai-sessions/2026-12-15_09-24-22Z-w-katalogu-at-labs.md
+M  docs/rate-limit.md
+M  labs/02-multiagents/compare-flows/PLAN.md
+A  labs/02-multiagents/compare-flows/PROGRESS.md
+A  labs/02-multiagents/compare-flows/evals/__init__.py
+A  labs/02-multiagents/compare-flows/evals/cases.py
+A  labs/02-multiagents/compare-flows/evals/checks.py
+A  labs/02-multiagents/compare-flows/evals/ratelimit.py
+A  labs/02-multiagents/compare-flows/evals/report.py
+A  labs/02-multiagents/compare-flows/flows/__init__.py
+A  labs/02-multiagents/compare-flows/flows/agent_as_tool.py
+A  labs/02-multiagents/compare-flows/flows/code_router.py
+A  labs/02-multiagents/compare-flows/flows/handoffs.py
+A  labs/02-multiagents/compare-flows/flows/hybrid.py
+A  labs/02-multiagents/compare-flows/flows/result.py
+A  labs/02-multiagents/compare-flows/pytest.ini
+A  labs/02-multiagents/compare-flows/run_evals.py
+A  labs/02-multiagents/compare-flows/run_flow.py
+A  labs/02-multiagents/compare-flows/services/__init__.py
+A  labs/02-multiagents/compare-flows/services/claims.py
+A  labs/02-multiagents/compare-flows/services/faq.py
+A  labs/02-multiagents/compare-flows/services/fixtures.py
+A  labs/02-multiagents/compare-flows/services/orders.py
+A  labs/02-multiagents/compare-flows/services/users.py
+A  labs/02-multiagents/compare-flows/shop_agents/__init__.py
+A  labs/02-multiagents/compare-flows/shop_agents/base.py
+A  labs/02-multiagents/compare-flows/shop_agents/claims.py
+A  labs/02-multiagents/compare-flows/shop_agents/context.py
+A  labs/02-multiagents/compare-flows/shop_agents/faq.py
+A  labs/02-multiagents/compare-flows/shop_agents/orders.py
+A  labs/02-multiagents/compare-flows/shop_agents/tools.py
+A  labs/02-multiagents/compare-flows/tests/test_services.py
+3674057 Lab 02 compare-flows: porównanie przepływów multi-agentowych z evalami
+0
+[This command modified 1 file you've previously read: labs\02-multiagents\compare-flows\PROGRESS.md. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 10:37:57Z)**_
+
+Lab `compare-flows` jest zaimplementowany i commitnięty (3674057). Pełny przebieg evali (576 przebiegów) skończył się w 91 s, bez błędów i bez ani jednej odpowiedzi 429 przy N=64. Testy pytest dla serwisów przechodzą (11). Do commita trafiły też `docs/ai-sessions/` i `docs/rate-limit.md`, jak wybrałeś.
+
+## Wyniki (3 powtórzenia, 16 przypadków na konfigurację)
+
+| Workflow | Pass | Tokeny in/out | Żądań |
+|---|---|---|---|
+| handoffs (naiwny) | 85–88% | 1,5 tys. / 88 | 3,2 |
+| handoffs + powrót do triage | 88–92% | 2,0–2,7 tys. / ~100 | 3,5–3,6 |
+| agent-as-tool | 92–98% | 2,6 tys. / 182 | 4,7 |
+| hybryda | 94% | 2,0–2,4 tys. / ~140 | 4,1 |
+| router w kodzie | 94–98% | 1,9 tys. / ~145 | 3,6–3,8 |
+
+- **Naiwny handoff** nie radzi sobie z pytaniem wielotematowym (`multi-orders-faq` 0/3), a wersja z powrotem do triage zalicza je co najwyżej 1/3 (c3).
+- **Hybryda** obsługuje multi-intent, ale w trzech pełnych przebiegach oblewa zmianę tematu (0/3). Specjalista nie ma drogi powrotnej do triage.
+- **`agent-as-tool` i router** dają najlepszą jakość. `agent-as-tool` jest najdroższy (4,7 żądań na przebieg).
+- **`nest_history=True`** kosztuje około 30% więcej tokenów wejściowych bez widocznej poprawy jakości.
+- **Router równolegle** skraca czas o 10–15% przy tych samych tokenach. `parallel_tool_calls` w `agent-as-tool` niczego nie zmienia.
+
+Ta sama konfiguracja potrafi różnić się o 8–10 punktów procentowych między przebiegami (np. `as_tool`: 90%, 92%, 98%). Wnioski w tabeli opieram więc na tym, co powtarzało się we wszystkich trzech przebiegach. Czasy w raporcie są orientacyjne, bo przy N=64 przebiegi konkurują ze sobą.
+
+## Odchylenia od planu
+
+- W SDK 0.27.0 `nest_handoff_history` domyślnie ma wartość `False`, odwrotnie niż zakładał plan. Warianty „+nest” używają więc `True`.
+- Domyślne `--concurrency` to 64, zgodnie z Twoją decyzją.
+- Poprawiłem kilka sztywnych asercji i dwa prompty po pierwszych przebiegach. Wszystkie zmiany i decyzje są w PROGRESS.md (D1–D13).
+- Sporadyczne porażki `claims-refund` (2/3 w kilku konfiguracjach) zostawiłem niezbadane.
+- Sprawdzenie, czy po zatrzymaniu przerwanego przebiegu nie został osierocony proces Pythona, zablokował klasyfikator uprawnień. Zamiast tego sprawdziłem, że jego log przestał przyrastać.
+
+Pliki są w `labs/02-multiagents/compare-flows`:
+- PROGRESS.md
+- PLAN.md (sekcja 11 z wynikami)
+- run_flow.py
+- run_evals.py
+
+Surowe wyniki (JSON i logi) leżą w `evals/results/` i są git-ignorowane.
+
+---
+
+_**User (2026-12-15 10:37:57Z)**_
+
+<command-name>/list-agents</command-name>
+            <command-message>list-agents</command-message>
+            <command-args></command-args>
+
+---
+
+_**User (2026-12-15 10:37:57Z)**_
+
+<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>
+
+---
+
+_**User (2026-12-15 10:37:57Z)**_
+
+<system-reminder>
+The output of /list-agents was shown to the user and not to you. To see what it lists, call ListAgents.
+</system-reminder>
+
+---
+
+_**User (2026-12-15 10:44:19Z)**_
+
+dlaczego przy większym N uważasz że czasy są niedokadne - co na to wpływa?
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-15 10:44:33Z)**_
+
+Napisałem, że czasy są orientacyjne, na wyrost. To była ostrożność, a nie zmierzone zniekształcenie. Mam za to dane, które to rozstrzygają częściowo.
+
+## Co może zawyżać czasy przy dużym N
+
+| Czynnik | Czy wystąpił |
+|---|---|
+| Odpowiedzi 429 i ponowienia klienta | Nie. Hook naliczył 0 w każdym pełnym przebiegu, więc ten powód odpada. |
+| Kolejkowanie po stronie OpenAI przy dużym ruchu (latencja rośnie bez 429) | Możliwe i niewidoczne dla hooka. |
+| Start wszystkich N przebiegów naraz | Możliwy. Wszystkie 64 pierwsze żądania zestawiają połączenia TLS jednocześnie, a pierwsze konfiguracje w kolejności dostają zimny start. |
+| Pula połączeń `httpx` i pętla zdarzeń | Możliwy, ale mało prawdopodobny. Domyślna pula to 100 połączeń, a router równoległy mnoży żądania. Kod w Pythonie jest tu lekki. |
+| Zmienność modelu | Występuje niezależnie od N. Czas zależy od liczby wywołań narzędzi, a ta jest różna w każdym przebiegu. |
+
+## Co pokazują moje dane (N=8 w run2 vs N=64 w run3)
+
+| Konfiguracja | N=8 | N=64 |
+|---|---|---|
+| handoffs | 4,8 s | 7,6 s |
+| handoffs+back | 5,6 s | 5,4 s |
+| as_tool | 7,9 s | 8,1 s |
+| hybrid | 6,6 s | 6,8 s |
+| router seq+llm | 5,7 s | 7,0 s |
+| router par+llm | 5,9 s | 6,1 s |
+
+Czasy przy N=64 są zwykle o 0–1,5 s wyższe, ale nie wszędzie. `handoffs` skoczył o 2,8 s, prawdopodobnie przez zimny start (to pierwsza konfiguracja w kolejce). Przy jednym uruchomieniu na N nie da się odróżnić tego od zwykłego szumu LLM. Dlatego wniosek „router równolegle jest o 10–15% szybszy” traktuj ostrożnie. Porównanie jest uczciwe, bo wszystkie konfiguracje biegły w tych samych warunkach, ale różnica jest w zakresie szumu.
+
+## Jak to rozstrzygnąć
+
+Mogę puścić ten sam podzbiór (np. `--flow router --repeats 3`) przy `--concurrency 1` i `--concurrency 64`. Zmierzę wtedy realny narzut, a nie tylko go zgaduję. Dla 4 konfiguracji routera to około 48 przebiegów, czyli kilka minut sekwencyjnie.
