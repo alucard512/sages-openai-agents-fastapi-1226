@@ -259,16 +259,28 @@ Struktura przypadku (`evals/cases.py`): `id`, `user_id`, `turns`, `expected_path
 
 ### Uruchamianie i raport (Q9)
 
-- `python run_evals.py [--flow handoffs] [--repeats 3] [--case multi-intent]` - domyślnie wszystkie konfiguracje.
+- `python run_evals.py [--flow handoffs] [--repeats 3] [--case multi-intent] [--concurrency 4]` - domyślnie wszystkie konfiguracje.
+- **Równoległość (Q13):** przebiegi (konfiguracja x przypadek x powtórzenie) idą przez `asyncio.gather` z `asyncio.Semaphore(N)`;
+  `--concurrency N` ustawia maksimum, domyślnie 4 (dobrać do limitów RPM/TPM konta - `--concurrency 1` daje sekwencyjnie, uczciwe czasy).
+  Każdy przebieg dostaje **świeże serwisy** (refund mutuje stan), więc przebiegi są od siebie niezależne.
+  Uwaga: `parallel=True` w `code_router` mnoży współbieżność (N przebiegów x liczba intencji).
+- **Czasy przy równoległości są orientacyjne** (konkurencja o limity, ponowienia) - raport to oznacza w nagłówku
+  (`concurrency=N`); główne metryki to pass-rate i tokeny.
+- **Logowanie 429 (Q13):** klient OpenAI ponawia 429 po cichu (domyślnie `max_retries=2`), więc dodajemy własnego
+  `AsyncOpenAI` z hookiem `httpx` (`event_hooks={"response": [...]}`) ustawionego przez `set_default_openai_client`.
+  Hook zlicza i loguje każdy 429 (przebieg, `retry-after`, nagłówki `x-ratelimit-*`); błąd po wyczerpaniu ponowień
+  (`openai.RateLimitError`) oznacza przebieg jako `error`, nie jako niezaliczony. Raport ma kolumnę "429".
 - Konfiguracje to zwykła lista w `run_evals.py`: `("handoffs back", handoffs.run, {"back_to_triage": True})`.
 - Wyjście: **tabela w konsoli** + **JSON** z surowymi wynikami per przebieg (`evals/results/*.json`, dopisane do `.gitignore`).
 
-| Konfiguracja | Pass-rate | Ścieżka OK | Znaczniki OK | Śr. czas | Śr. tokeny (in/out) | Śr. żądań |
-|---|---|---|---|---|---|---|
-| handoffs | .. | .. | .. | .. | .. | .. |
-| all-as-tool (+parallel) | .. | .. | .. | .. | .. | .. |
-| hybrid | .. | .. | .. | .. | .. | .. |
-| router (seq/par, llm/concat) | .. | .. | .. | .. | .. | .. |
+| Konfiguracja | Pass-rate | Ścieżka OK | Znaczniki OK | Śr. czas* | Śr. tokeny (in/out) | Śr. żądań | 429 | Błędy |
+|---|---|---|---|---|---|---|---|---|
+| handoffs | .. | .. | .. | .. | .. | .. | .. | .. |
+| all-as-tool (+parallel) | .. | .. | .. | .. | .. | .. | .. | .. |
+| hybrid | .. | .. | .. | .. | .. | .. | .. | .. |
+| router (seq/par, llm/concat) | .. | .. | .. | .. | .. | .. | .. | .. |
+
+\* czas orientacyjny przy `--concurrency > 1`.
 
 ## 7. Struktura plików (Q1: pakiet z podkatalogami)
 
@@ -336,6 +348,8 @@ Nowe zmienne - tylko jeśli się pojawią - trafiają też do `.env.example` (na
 | `nest_handoff_history` (per handoff lub `RunConfig`) | sprawdzić, który poziom jest czytelniejszy przy argumencie `nest_history` |
 | `ModelSettings.parallel_tool_calls` w SDK 0.27.0 | zweryfikować nazwę i efekt (czy 2 narzędzia faktycznie idą równolegle) |
 | Agent-as-tool: zużycie tokenów podagenta w `usage` | sprawdzić, czy `context_wrapper.usage` sumuje też wywołania z `as_tool`; jeśli nie - zebrać ręcznie |
+| Limity OpenAI (RPM/TPM zależą od modelu i tieru konta) przy równoległych evalach | `--concurrency`; logowanie 429 hookiem httpx; limity sprawdzić w panelu OpenAI i nagłówkach `x-ratelimit-*` (z kodu nie da się ich ustalić z góry) |
+| Hook `httpx` na kliencie podanym do SDK (`set_default_openai_client`) | zweryfikować, że widzi odpowiedzi 429 także przy ponowieniach klienta |
 | Tracing wyłączony domyślnie (`OPENAI_AGENTS_DISABLE_TRACING=1`) | metryki z `RunResult`, nie z trace |
 | Refund bez zgody | prompt claims + walidacja serwisu + asercja `must_not_call` w turze 1 |
 
@@ -355,4 +369,5 @@ Nowe zmienne - tylko jeśli się pojawią - trafiają też do `.env.example` (na
 | Q9 | Raport: tabela w konsoli + JSON |
 | Q10 | Pytest dla services: tak |
 | Q11 | Kilka bazowych workflow z wieloma konfiguracjami jako **argumenty funkcji** - bez fabryk i skomplikowanej konfiguracji; kod przejrzysty, łatwy do ręcznych eksperymentów |
+| Q13 | Evale równolegle (`Semaphore`, `--concurrency N`, domyślnie 4), czasy w raporcie orientacyjne, logowanie i zliczanie 429 |
 | Q12 | Hybryda: triage ma handoffy do `orders` i `claims` + narzędzie `check_policy_rules` (`faq.as_tool`); `claims` nie ma narzędzia faq |
