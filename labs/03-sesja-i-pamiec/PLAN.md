@@ -1,6 +1,6 @@
 # Plan: sesja i pamięć w asystencie sklepu (lab 03)
 
-> Status: **PLAN - do akceptacji** (nic jeszcze nie zaimplementowano).
+> Status: **ZAIMPLEMENTOWANE** (testy bez modelu zielone; weryfikacja z modelem po stronie użytkownika). Przebieg, decyzje w trakcie i odstępstwa od planu: [PROGRESS.md](PROGRESS.md).
 > Decyzje podjęte interaktywnie są w sekcji 2 (D1-D23). Sekcja 3 zbiera to, co **nadal wymaga Twojej odpowiedzi** (P2, P3, P6-P9; numeracja bez zmian, P1/P4/P5 rozstrzygnięte).
 
 ## 1. Cel
@@ -298,8 +298,9 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> received: create_claim (klient)
-    received --> accepted: auto-review: reguły OK<br/>(zwrot, okno 14 dni, ≤ 200 zł, brak duplikatu)
-    received --> awaiting_human_review: auto-review: LLM wydaje rekomendację
+    received --> auto_review: zadanie w tle startuje review
+    auto_review --> accepted: reguły OK<br/>(zwrot, okno 14 dni, ≤ 200 zł, brak duplikatu)
+    auto_review --> awaiting_human_review: LLM wydaje rekomendację
     awaiting_human_review --> under_review: take_claim (pracownik)
     under_review --> accepted: decide accept
     under_review --> rejected: decide reject (powód wymagany)
@@ -310,8 +311,9 @@ stateDiagram-v2
 | Z | Do | Kto / co wyzwala | Warunek | Efekt uboczny |
 |---|---|---|---|---|
 | (brak) | `received` | klient (`create_claim`) | walidacje z lab 02: własność, dostarczone, termin, brak duplikatu | zdarzenie + zadanie w tle |
-| `received` | `accepted` | system (reguły) | zwrot + okno + <= 200 zł + brak duplikatu | **auto-refund**, powiadomienie |
-| `received` | `awaiting_human_review` | system (agent LLM `reviewer`) | pozostałe przypadki | zapis rekomendacji (`accept`/`reject`/`unclear` + uzasadnienie + flagi) |
+| `received` | `auto_review` | system (zadanie w tle) | start review | zdarzenie |
+| `auto_review` | `accepted` | system (reguły) | zwrot + okno + <= 200 zł + brak duplikatu | **auto-refund**, powiadomienie |
+| `auto_review` | `awaiting_human_review` | system (agent LLM `reviewer`) | pozostałe przypadki | zapis rekomendacji (`accept`/`reject`/`unclear` + uzasadnienie + flagi) |
 | `awaiting_human_review` | `under_review` | pracownik (`take_claim`) | `claims:review`; zgłoszenie bez przypisania | przypisanie `assignee_id` |
 | `under_review` | `accepted` | pracownik (`decide_claim`) | **tylko przypisany pracownik** | auto-refund dla `zwrot`, powiadomienie |
 | `under_review` | `rejected` | pracownik (`decide_claim`) | tylko przypisany; `reason` niepusty | powiadomienie |

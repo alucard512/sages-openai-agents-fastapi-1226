@@ -10,3 +10,9 @@ dist
 
 # compare-flows: wyniki evali
 labs/02-multiagents/compare-flows/evals/results/
+
+# lab 03: lokalna baza SQLite (sesje, czaty, reklamacje)
+labs/03-sesja-i-pamiec/data/
+*.db
+*.db-wal
+*.db-shm

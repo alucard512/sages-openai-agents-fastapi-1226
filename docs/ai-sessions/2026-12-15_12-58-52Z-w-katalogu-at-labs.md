@@ -2574,3 +2574,4893 @@ grep -n "P1\|P4\|P5\|D21\|D22\|D23" PLAN.md
 236:- `refund` znika z narzędzi klienta (D23) - zwrot pieniędzy wynika z przejścia grafu.
 ```
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:29:59Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Stage plan and ai-sessions, commit
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && git add labs/03-sesja-i-pamiec/PLAN.md docs/ai-sessions/ && git status --short && git commit -q -m "Lab 03: plan demo - sesja SQLite, pamięć, RBAC i maszyna stanów reklamacji
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline -1
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-15_09-24-22Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+M  docs/ai-sessions/2026-12-15_09-24-22Z-w-katalogu-at-labs.md
+A  docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md
+A  labs/03-sesja-i-pamiec/PLAN.md
+3847bea Lab 03: plan demo - sesja SQLite, pamięć, RBAC i maszyna stanów reklamacji
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:30:08Z)**_
+
+Plan demo jest w [labs/03-sesja-i-pamiec/PLAN.md](labs/03-sesja-i-pamiec/PLAN.md) i jest już zacommitowany (`3847bea`, razem z plikami z `docs/ai-sessions/`). Nie uruchamiałem żadnego kodu, bo to sam plan.
+
+Plan opisuje wszystkie 9 punktów z Twojej listy, a decyzje z pytań interaktywnych są w nim jako D1–D23. Zawiera też diagramy mermaid, tabele uprawnień i endpointów, schemat bazy, 10 scenariuszy demo, plan testów i 7 etapów implementacji.
+
+**Co ustaliliśmy:**
+- **Sesje:** jedna `SQLiteSession` na parę (user, czat), wszystko w jednym pliku `data/app.db`. Po F5 front pobiera historię czatu przez API, razem ze zwijanymi wywołaniami narzędzi.
+- **Agenci:** `triage` z handoffami do `orders` i `claims` oraz `faq` jako `as_tool`. Każda tura startuje od `triage`, bo w lab 02 hybryda miała 0/3 na zmianie tematu.
+- **Konta i RBAC:** klienci u1, u2, u3 i pracownicy e1, e2. Uprawnienia są sprawdzane i w narzędziach, i w serwisach. Pracownik ma własnego agenta `staff`.
+- **Reklamacje:**
+  - Stany: `received` → auto-review → `awaiting_human_review` → `under_review` → `accepted` albo `rejected`.
+  - Zwrot do 200 zł w oknie 14 dni jest akceptowany automatycznie i od razu robi refund. Resztę ocenia LLM, a decyduje pracownik.
+  - Auto-review idzie w tle, a klient dostaje powiadomienie o zmianie statusu. Klienckie `refund` z lab 02 usunąłem.
+- **Wyszukiwanie rozmów:** SQLite FTS5 na własnej tabeli `messages`.
+- **Front:** Swagger `/docs` oraz strony HTML z Preact, htm i signals z esm.sh, bez bundlera.
+
+**Nadal otwarte (sekcja 3 planu, każde z moją propozycją):**
+- P2: limit historii N (proponuję 20 elementów).
+- P3: czy kod ma leżeć bezpośrednio w `labs/03-sesja-i-pamiec/`, czy w podkatalogu.
+- P6: czy pola obiektu faktów wystarczą (zamówienie, zgłoszenie, problem, notatki).
+- P7: reklamacja R-1 jako stan startowy kolejki pracownika.
+- P8: front wymaga internetu do CDN.
+- P9: skąd po F5 wiadomo, który czat jest bieżący (proponuję id w URL).
+
+Trzy rzeczy w planie oznaczyłem „do weryfikacji w implementacji", bo nie sprawdzałem ich w działającym kodzie:
+- czy instrukcje dynamiczne są liczone przy każdym wywołaniu modelu,
+- czy kontekst jest współdzielony w `as_tool`,
+- czy `@preact/signals` z esm.sh używa tej samej instancji `preact`.
+
+---
+
+_**User (2026-12-15 13:37:34Z)**_
+
+<ide_opened_file>The user opened the file c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\PLAN.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+
+baza danych w pliku w gitignore
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:37:39Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add SQLite DB files to .gitignore
+
+`cd 'c:\Projects\sages-openai-agents-fastapi-1226' && printf '\n# lab 03: lokalna baza SQLite (sesje, czaty, reklamacje)\nlabs/03-sesja-i-pamiec/data/\n*.db\n*.db-wal\n*.db-shm\n' >> .gitignore && tail -8 .gitignore && git status --short`
+
+```text
+# compare-flows: wyniki evali
+labs/02-multiagents/compare-flows/evals/results/
+
+# lab 03: lokalna baza SQLite (sesje, czaty, reklamacje)
+labs/03-sesja-i-pamiec/data/
+*.db
+*.db-wal
+*.db-shm
+ M .gitignore
+ M docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:37:42Z)**_
+
+Dopisałem do [.gitignore](.gitignore) katalog `labs/03-sesja-i-pamiec/data/`, w którym będzie `app.db`. Doszły też wzorce `*.db`, `*.db-wal` i `*.db-shm`. Pliki `-wal` i `-shm` są potrzebne, bo plan zakłada tryb WAL dla SQLite.
+
+Zmiany nie są zacommitowane. W `git status` widać jeszcze zmodyfikowany plik z `docs/ai-sessions/`, który dołączę do commita, jeśli go zrobisz.
+
+Sekcja 13 planu mówi o tym samym wpisie w `.gitignore`. Mogę tam dopisać, że wpis już jest.
+
+Zacommitować tę zmianę?
+
+---
+
+_**User (2026-12-15 13:39:38Z)**_
+
+
+
+<pasted_content id="2c6a">
+Plan OK. 
+Stwórz plik progress, gdzie w tabelce z emoji bedziesz śledził postępy realizacji
+Jeśli będą decyzje do podjęcia lub problemy po drodze dodaj je do pliku postępu wraz z twoją najlepszą decyzją i realizuj zgodnie z tym. 
+Jeśli trafisz na problem którego nie możesz rozwiązać pomimo kilku prób, zapisz to w progress i idź do kolejnych workflows.
+zrób tylko najprostrze/naważniejsze/minimalne testy i evale. 
+
+zaimplementuj wszystko sam krok po kroku, nie uruchomiaj evals.  
+
+Ja robie weryfikację na samym końcu.
+</pasted_content id="2c6a">
+
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:39:50Z)**_
+
+Zaczynam: najpierw sprawdzę kilka API SDK 0.27, od których zależy implementacja, a potem założę plik postępu.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:39:58Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Inspect SDK APIs and lab 01 test/front conventions
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && .venv/Scripts/python - <<'EOF'
+import inspect, agents
+from agents import function_tool, Agent, RunConfig, Runner
+print(inspect.signature(function_tool))
+print(inspect.signature(Agent.as_tool))
+print(inspect.signature(RunConfig).parameters.keys())
+print(inspect.signature(Runner.run_streamed))
+import agents.stream_events as se; print([n for n in dir(se) if 'Event' in n])
+EOF
+grep -n "context=" .venv/Lib/site-packages/agents/agent.py | head; ls labs/01-fastapi/fastapi_order_tracking/tests; sed -n 1,60p labs/01-fastapi/fastapi_order_tracking/tests/conftest.py; cat labs/01-fastapi/fastapi_order_tracking/pytest.ini; cat labs/01-fastapi/fastapi_order_tracking/public/login.html | head -50
+```
+
+```text
+(func: 'ToolFunction[...] | None' = None, *, name_override: 'str | None' = None, description_override: 'str | None' = None, docstring_style: 'DocstringStyle | None' = None, use_docstring_info: 'bool' = True, failure_error_function: 'ToolErrorFunction | None | object' = <object object at 0x000001C15086B060>, strict_mode: 'bool' = True, is_enabled: 'bool | Callable[[RunContextWrapper[Any], AgentBase], MaybeAwaitable[bool]]' = True, needs_approval: 'bool | Callable[[RunContextWrapper[Any], dict[str, Any], str], Awaitable[bool]]' = False, tool_input_guardrails: 'list[ToolInputGuardrail[Any]] | None' = None, tool_output_guardrails: 'list[ToolOutputGuardrail[Any]] | None' = None, timeout: 'float | None' = None, timeout_behavior: 'ToolTimeoutBehavior' = 'error_as_result', timeout_error_function: 'ToolErrorFunction | None' = None, defer_loading: 'bool' = False, custom_data_extractor: 'FunctionToolCustomDataExtractor | None' = None, allowed_callers: 'list[ToolCaller] | None' = None, output_type: 'Any | None' = None, output_json_schema: 'dict[str, Any] | None' = None) -> 'FunctionTool | Callable[[ToolFunction[...]], FunctionTool]'
+(self, tool_name: 'str | None', tool_description: 'str | None', custom_output_extractor: 'Callable[[RunResult | RunResultStreaming], Awaitable[str]] | None' = None, is_enabled: 'bool | Callable[[RunContextWrapper[Any], AgentBase[Any]], MaybeAwaitable[bool]]' = True, on_stream: 'Callable[[AgentToolStreamEvent], MaybeAwaitable[None]] | None' = None, run_config: 'RunConfig | dict[str, Any] | None' = None, max_turns: 'int | None' = None, hooks: 'RunHooks[TContext] | None' = None, previous_response_id: 'str | None' = None, conversation_id: 'str | None' = None, session: 'Session | None' = None, failure_error_function: 'ToolErrorFunction | None' = <function default_tool_error_function at 0x000001C15339F240>, needs_approval: 'bool | Callable[[RunContextWrapper[Any], dict[str, Any], str], Awaitable[bool]]' = False, parameters: 'type[Any] | None' = None, input_builder: 'StructuredToolInputBuilder | None' = None, include_input_schema: 'bool' = False, on_stream_max_pending_events: 'int | None' = 1024) -> 'FunctionTool'
+odict_keys(['model', 'model_provider', 'model_settings', 'handoff_input_filter', 'nest_handoff_history', 'handoff_history_mapper', 'input_guardrails', 'output_guardrails', 'tracing_disabled', 'tracing', 'trace_include_sensitive_data', 'workflow_name', 'trace_id', 'group_id', 'trace_metadata', 'session_input_callback', 'call_model_input_filter', 'tool_error_formatter', 'session_settings', 'reasoning_item_id_policy', 'sandbox', 'tool_execution', 'tool_not_found_behavior', 'tool_name_collision_policy', 'output_guardrail_blocked_message', 'run_handoff_input_guardrails'])
+(starting_agent: 'Agent[TContext]', input: 'str | list[TResponseInputItem] | RunState[TContext]', context: 'TContext | None' = None, max_turns: 'int | None' = 10, hooks: 'RunHooks[TContext] | None' = None, run_config: 'RunConfig | dict[str, Any] | None' = None, previous_response_id: 'str | None' = None, auto_previous_response_id: 'bool' = False, conversation_id: 'str | None' = None, session: 'Session | None' = None, *, error_handlers: 'RunErrorHandlers[TContext] | None' = None) -> 'RunResultStreaming'
+['AgentUpdatedStreamEvent', 'RawResponsesStreamEvent', 'RunItemStreamEvent', 'StreamEvent', 'TResponseStreamEvent']
+811:                    context=context.context,
+826:                    nested_context = RunContextWrapper(context=context.context)
+833:                    nested_context = RunContextWrapper(context=context)
+986:                        context=cast(Any, nested_context),
+1099:                        context=cast(Any, nested_context),
+__pycache__/
+conftest.py*
+test_agent.py*
+test_api.py*
+test_services.py*
+test_session.py*
+test_tools.py*
+#!/usr/bin/env python3
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import create_app
+from deps import (
+    get_agent_runner,
+    get_auth_sessions,
+    get_histories,
+    get_order_service,
+    get_user_repo,
+)
+from services import OrderService, UserRepository
+from session import AuthSessionStore, HistoryStore
+
+# Małe dane testowe, niezależne od przykładowych danych aplikacji.
+TEST_USERS = {
+    1: {"user_id": 1, "name": "Test Jeden", "email": "jeden@example.com"},
+    2: {"user_id": 2, "name": "Test Dwa", "email": "dwa@example.com"},
+}
+TEST_ORDERS = {
+    1: {"order_id": 1, "user_id": 1, "status": "wysłane", "tracking_id": "PL000000001"},
+    2: {"order_id": 2, "user_id": 2, "status": "dostarczone", "tracking_id": "PL000000002"},
+}
+TEST_TRACKING = {
+    "PL000000001": {"carrier": "InPost", "location": "Magazyn", "eta": "jutro"},
+    "PL000000002": {"carrier": "DPD", "location": "Odbiorca", "eta": "dostarczone"},
+}
+
+
+class FakeAgent:
+    """Fałszywy agent: bez sieci i modelu. Zapamiętuje wywołania, opcjonalnie wolny lub zepsuty."""
+
+    def __init__(self, reply: str = "odpowiedź testowa") -> None:
+        self.reply = reply
+        self.calls: list[tuple[dict, list]] = []
+        self.error: Exception | None = None
+
+    async def run(self, user: dict, history: list) -> tuple[str, list]:
+        self.calls.append((user, history))
+        if self.error:
+            raise self.error
+        return self.reply, [*history, {"role": "assistant", "content": self.reply}]
+
+
+@pytest.fixture
+def users() -> UserRepository:
+    return UserRepository(TEST_USERS)
+
+
+@pytest.fixture
+def orders() -> OrderService:
+    return OrderService(TEST_ORDERS, TEST_TRACKING)
+
+
+@pytest.fixture
+def auth_sessions() -> AuthSessionStore:
+    return AuthSessionStore()
+
+[pytest]
+pythonpath = .
+testpaths = tests
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Śledzenie zamówień - logowanie</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <form id="form" class="w-full max-w-sm bg-white rounded-lg shadow p-6 space-y-4">
+    <h1 class="font-semibold text-lg">Logowanie</h1>
+    <p class="text-xs text-slate-500">Logowanie szkoleniowe - bez hasła, wybierz użytkownika.</p>
+    <select id="user" required class="w-full border rounded px-3 py-2"></select>
+    <button type="submit" class="w-full bg-blue-600 text-white px-4 py-2 rounded disabled:opacity-50">Zaloguj</button>
+    <div id="error" class="text-sm text-red-700"></div>
+  </form>
+
+  <script src="/common.js"></script>
+  <script>
+    const select = document.getElementById("user");
+    const error = document.getElementById("error");
+
+    (async () => {
+      try {
+        const users = await api("/api/users");
+        for (const user of users) {
+          const option = document.createElement("option");
+          option.value = user.user_id;
+          option.textContent = `${user.name} (${user.email})`;
+          select.appendChild(option);
+        }
+      } catch (err) {
+        error.textContent = err.message;
+      }
+    })();
+
+    document.getElementById("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.textContent = "";
+      try {
+        await api("/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: Number(select.value) }),
+        });
+        window.location.href = "/chat.html";
+      } catch (err) {
+        error.textContent = err.message;
+      }
+    });
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:40:05Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```markdown
+# Postęp realizacji: lab 03 (sesja i pamięć)
+
+Plan: [PLAN.md](PLAN.md). Zasady pracy: decyzje i problemy zapisuję tutaj wraz z najlepszą decyzją i realizuję zgodnie z nią;
+problem nierozwiązany po kilku próbach zapisuję i idę dalej; testy minimalne (pytest bez modelu i sieci), **bez evali i bez uruchamiania modelu**;
+weryfikację z modelem robi użytkownik na końcu.
+
+Legenda: ⬜ do zrobienia, 🔄 w toku, ✅ gotowe, ⚠️ gotowe z uwagami, ❌ nierozwiązane (patrz problemy)
+
+## Etapy
+
+| Etap | Zakres | Status | Uwagi |
+|---|---|---|---|
+| 0 | PROGRESS.md, .gitignore, konfiguracja | 🔄 | |
+| 1 | `db.py`, fixtures, serwisy (users, prefs, orders, faq), `rbac.py`, testy | ⬜ | |
+| 2 | Graf reklamacji (`claims`, zdarzenia, `transition`, reguły), testy | ⬜ | |
+| 3 | `AppContext`, instrukcje dynamiczne, tools, agenci customer, `run_chat.py` | ⬜ | |
+| 4 | `staff`, `reviewer`, auto-review w tle, powiadomienia, auto-refund | ⬜ | |
+| 5 | FastAPI: logowanie, czaty, F5, SSE, REST reklamacji, wyszukiwanie | ⬜ | |
+| 6 | Front Preact (login, chat, staff) | ⬜ | |
+| 7 | Porządki, README/uwagi, końcowy przegląd | ⬜ | |
+
+## Decyzje podjęte w trakcie
+
+| ID | Sytuacja | Decyzja |
+|---|---|---|
+| X1 | Otwarte P2, P3, P6-P9 z PLAN.md - użytkownik napisał "Plan OK" | Przyjmuję propozycje z planu: N=20, kod bezpośrednio w katalogu labu, pola faktów jak w sekcji 7, R-1 w `awaiting_human_review`, CDN esm.sh, id czatu w URL (`chat.html#<id>`) |
+
+## Problemy
+
+| ID | Opis | Próby | Status |
+|---|---|---|---|
+| - | brak | - | - |
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\PROGRESS.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+from dataclasses import dataclass
+
+# Mini RBAC: rola -> zestaw uprawnień. Stałe w kodzie (sekcja 5 planu).
+CUSTOMER = "customer"
+EMPLOYEE = "employee"
+
+ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
+    CUSTOMER: frozenset({
+        "orders:read_own",
+        "claims:create_own",
+        "claims:read_own",
+        "chats:read_own",
+        "prefs:write_own",
+    }),
+    EMPLOYEE: frozenset({
+        "orders:read_all",
+        "claims:read_all",
+        "claims:review",
+        "chats:read_own",
+        "chats:read_all",
+        "prefs:write_own",
+    }),
+}
+
+
+class PermissionDenied(Exception):
+    """Brak uprawnienia - serwisy rzucają to zawsze, niezależnie od tego, czy wołają je narzędzia czy REST."""
+
+
+@dataclass(frozen=True)
+class Actor:
+    """Kto wykonuje operację. Budowany z sesji logowania, nigdy z danych od klienta ani od modelu."""
+
+    user_id: int
+    role: str
+
+    @property
+    def perms(self) -> frozenset[str]:
+        return ROLE_PERMISSIONS.get(self.role, frozenset())
+
+    def can(self, perm: str) -> bool:
+        return perm in self.perms
+
+    def require(self, perm: str) -> None:
+        if not self.can(perm):
+            raise PermissionDenied(f"Brak uprawnienia: {perm}")
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\rbac.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DEFAULT_DB_PATH = Path(__file__).parent / "data" / "app.db"
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+# Tabele agent_sessions / agent_messages tworzy SDK (SQLiteSession) w tym samym pliku.
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    token TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS user_prefs (
+    user_id INTEGER PRIMARY KEY,
+    lang TEXT, tone TEXT, verbosity TEXT, notify_channel TEXT
+);
+CREATE TABLE IF NOT EXISTS chats (
+    chat_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chats_user ON chats (user_id, updated_at);
+CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages (chat_id);
+CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
+    text, tokenize = 'unicode61 remove_diacritics 2'
+);
+CREATE TABLE IF NOT EXISTS chat_state (
+    chat_id TEXT PRIMARY KEY,
+    facts_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS claims (
+    claim_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    order_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL,
+    assignee_id INTEGER,
+    recommendation_json TEXT,
+    decision_reason TEXT,
+    refunded REAL NOT NULL DEFAULT 0,
+    source_chat_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS claim_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL,
+    from_status TEXT,
+    to_status TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_claim ON claim_events (claim_id);
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    claim_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    delivered_at TEXT
+);
+"""
+
+
+class Database:
+    """Cienka warstwa nad sqlite3: jedno krótkie połączenie na operację (bezpieczne dla wielu wątków)."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = str(path)
+
+    @contextmanager
+    def connect(self):
+        conn = sqlite3.connect(self.path, timeout=10)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def init(self) -> None:
+        """Idempotentnie tworzy schemat i dane startowe."""
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(self.path, timeout=10)
+        try:
+            # WAL: czytelnicy nie blokują zapisu (SDK i nasze tabele w jednym pliku).
+            conn.execute("PRAGMA journal_mode = WAL")
+        finally:
+            conn.close()
+        with self.connect() as conn:
+            conn.executescript(SCHEMA)
+            self._seed(conn)
+
+    @staticmethod
+    def _seed(conn: sqlite3.Connection) -> None:
+        if conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0]:
+            return
+        ts = now()
+        # R-1 z lab 02: reklamacja po rekomendacji LLM czeka na człowieka - kolejka pracownika niepusta od startu.
+        recommendation = {
+            "recommendation": "accept",
+            "reasoning": "Reklamacja w okresie rękojmi, opis wady wiarygodny.",
+            "flags": [],
+        }
+        conn.execute(
+            "INSERT INTO claims (claim_id, user_id, order_id, kind, reason, status, recommendation_json,"
+            " created_at, updated_at) VALUES ('R-1', 2, 1004, 'reklamacja', 'mysz przestała działać',"
+            " 'awaiting_human_review', ?, ?, ?)",
+            (json.dumps(recommendation, ensure_ascii=False), ts, ts),
+        )
+        conn.executemany(
+            "INSERT INTO claim_events (claim_id, from_status, to_status, actor, note, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                ("R-1", None, "received", "user:2", "zgłoszenie przyjęte", ts),
+                ("R-1", "received", "awaiting_human_review", "agent:reviewer", "rekomendacja: accept", ts),
+            ],
+        )
+
+
+def get_db_path() -> Path:
+    return Path(os.environ.get("DB_PATH") or DEFAULT_DB_PATH)
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\db.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+from datetime import date
+
+# Stała "dzisiejsza data" - okno zwrotu jest deterministyczne (jak w lab 02).
+TODAY = date(2026, 12, 15)
+RETURN_WINDOW_DAYS = 14  # zwrot: 14 dni od dostarczenia
+COMPLAINT_WINDOW_DAYS = 730  # reklamacja (rękojmia): 2 lata od dostarczenia
+AUTO_ACCEPT_MAX_TOTAL = 200.0  # zwrot do tej kwoty w oknie jest akceptowany automatycznie
+
+DEFAULT_PREFS = {"lang": "pl", "tone": "swobodny", "verbosity": "krótko", "notify_channel": "email"}
+
+# login: etykieta na ekranie logowania (u1, u2, u3 - klienci, e1, e2 - pracownicy).
+USERS = {
+    1: {"user_id": 1, "login": "u1", "name": "Anna Kowalska", "email": "anna.kowalska@example.com", "role": "customer"},
+    2: {"user_id": 2, "login": "u2", "name": "Jan Nowak", "email": "jan.nowak@example.com", "role": "customer"},
+    3: {"user_id": 3, "login": "u3", "name": "Ewa Wiśniewska", "email": "ewa.wisniewska@example.com", "role": "customer"},  # bez zamówień
+    101: {"user_id": 101, "login": "e1", "name": "Marta Zielińska", "email": "marta.zielinska@sklep.example.com", "role": "employee"},
+    102: {"user_id": 102, "login": "e2", "name": "Piotr Wójcik", "email": "piotr.wojcik@sklep.example.com", "role": "employee"},
+}
+
+ORDERS = {
+    1001: {
+        "order_id": 1001, "user_id": 1, "status": "w realizacji", "tracking_id": None,
+        "item": "Słuchawki bezprzewodowe", "total": 249.00, "delivered_at": None,
+    },
+    1002: {
+        "order_id": 1002, "user_id": 1, "status": "wysłane", "tracking_id": "PL123456789",
+        "item": "Klawiatura mechaniczna", "total": 389.00, "delivered_at": None,
+    },
+    1003: {  # dostarczone 5 dni temu - w oknie zwrotu, 899 zł -> ścieżka z człowiekiem
+        "order_id": 1003, "user_id": 2, "status": "dostarczone", "tracking_id": "PL987654321",
+        "item": "Monitor 27 cali", "total": 899.00, "delivered_at": "2026-12-10",
+    },
+    1004: {  # dostarczone ponad 50 dni temu - poza oknem zwrotu, w okresie rękojmi
+        "order_id": 1004, "user_id": 2, "status": "dostarczone", "tracking_id": "PL555000111",
+        "item": "Mysz bezprzewodowa", "total": 129.00, "delivered_at": "2026-10-20",
+    },
+    1005: {
+        "order_id": 1005, "user_id": 1, "status": "anulowane", "tracking_id": None,
+        "item": "Etui na telefon", "total": 79.00, "delivered_at": None,
+    },
+    1006: {  # dostarczone 3 dni temu, 159 zł -> ścieżka auto-accept
+        "order_id": 1006, "user_id": 1, "status": "dostarczone", "tracking_id": "PL222333444",
+        "item": "Powerbank 20000 mAh", "total": 159.00, "delivered_at": "2026-12-12",
+    },
+}
+
+TRACKING = {
+    "PL123456789": {"carrier": "InPost", "location": "Sortownia Warszawa", "eta": "jutro"},
+    "PL987654321": {"carrier": "DPD", "location": "Odbiorca", "eta": "dostarczone"},
+    "PL555000111": {"carrier": "DPD", "location": "Odbiorca", "eta": "dostarczone"},
+    "PL222333444": {"carrier": "InPost", "location": "Paczkomat WAW01M", "eta": "dostarczone"},
+}
+
+FAQ = [
+    {"id": "zwrot-termin", "topic": "Zwroty - termin",
+     "keywords": ["zwrot", "zwrócić", "odstąpienie", "termin", "dni"],
+     "text": "Na zwrot towaru masz 14 dni od dostarczenia zamówienia."},
+    {"id": "zwrot-koszty", "topic": "Zwroty - koszty",
+     "keywords": ["koszt", "odesłanie", "wysyłka", "zwrot"],
+     "text": "Koszt odesłania paczki przy zwrocie pokrywa kupujący."},
+    {"id": "zwrot-pieniadze", "topic": "Zwroty - zwrot środków",
+     "keywords": ["pieniądze", "środki", "refundacja", "zwrot", "kiedy"],
+     "text": "Pieniądze zwracamy w ciągu 7 dni roboczych od przyjęcia zwrotu, tą samą metodą płatności."},
+    {"id": "zwrot-stan", "topic": "Zwroty - stan towaru",
+     "keywords": ["stan", "używany", "opakowanie", "kompletny", "zwrot"],
+     "text": "Zwracany towar musi być kompletny i bez śladów użytkowania."},
+    {"id": "reklamacja", "topic": "Reklamacje",
+     "keywords": ["reklamacja", "reklamować", "wada", "uszkodzony", "rękojmia", "zepsuty"],
+     "text": "Na reklamację masz 2 lata od zakupu (rękojmia). Rozpatrujemy ją w ciągu 14 dni."},
+    {"id": "dostawa", "topic": "Dostawa",
+     "keywords": ["dostawa", "dostarczenie", "kurier", "czas", "darmowa"],
+     "text": "Standardowa dostawa trwa 2-3 dni robocze, a od 200 zł jest darmowa."},
+    {"id": "anulowanie", "topic": "Anulowanie zamówienia",
+     "keywords": ["anulowanie", "anulować", "odwołać", "zamówienie"],
+     "text": "Zamówienie możesz anulować do momentu wysyłki (status 'w realizacji')."},
+    {"id": "platnosci", "topic": "Płatności",
+     "keywords": ["płatność", "zapłacić", "blik", "karta", "przelew", "pobranie"],
+     "text": "Akceptujemy BLIK, karty i przelew; płatność przy odbiorze jest niedostępna."},
+    {"id": "wymiana", "topic": "Wymiana towaru",
+     "keywords": ["wymiana", "wymienić", "rozmiar", "inny"],
+     "text": "Bezpośredniej wymiany nie realizujemy - złóż zwrot i zamów nowy produkt."},
+    {"id": "adres", "topic": "Zmiana adresu",
+     "keywords": ["adres", "zmiana", "zmienić"],
+     "text": "Adres dostawy można zmienić do momentu wysyłki zamówienia, kontaktując się z obsługą."},
+]
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\services\fixtures.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+import copy
+
+from services.fixtures import FAQ
+
+
+def _matches(word: str, keyword: str) -> bool:
+    """Prosty 'stemming': słowa pasują, jeśli mają wspólny początek (min. 5 znaków)."""
+    n = min(5, len(word), len(keyword))
+    return n >= 3 and word[:n] == keyword[:n]
+
+
+class FaqService:
+    """Wyszukiwarka zasad zamówień i zwrotów - dopasowanie słów kluczowych (jak w lab 02)."""
+
+    def __init__(self, rules: list[dict] | None = None) -> None:
+        self._rules = copy.deepcopy(FAQ) if rules is None else rules
+
+    def search(self, query: str, limit: int = 3) -> list[dict]:
+        words = [w.strip(".,?!;:()\"'").lower() for w in query.split()]
+        words = [w for w in words if len(w) >= 3]
+        scored = []
+        for rule in self._rules:
+            score = sum(
+                1 for kw in rule["keywords"] if any(_matches(w, kw.lower()) for w in words)
+            )
+            if score:
+                scored.append((score, rule))
+        scored.sort(key=lambda pair: -pair[0])
+        return [{"topic": r["topic"], "text": r["text"]} for _, r in scored[:limit]]
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\services\faq.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+from db import Database
+from services.fixtures import DEFAULT_PREFS
+
+# Dozwolone wartości - ten sam słownik waliduje tool update_preferences i REST PATCH.
+PREF_CHOICES: dict[str, tuple[str, ...]] = {
+    "lang": ("pl", "en"),
+    "tone": ("formalny", "swobodny"),
+    "verbosity": ("krótko", "szczegółowo"),
+    "notify_channel": ("email", "sms", "brak"),
+}
+
+
+class PrefsService:
+    """Preferencje użytkownika w SQLite (brakujące pola -> wartości domyślne)."""
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def get(self, user_id: int) -> dict:
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT * FROM user_prefs WHERE user_id = ?", (user_id,)).fetchone()
+        prefs = dict(DEFAULT_PREFS)
+        if row:
+            prefs.update({k: row[k] for k in PREF_CHOICES if row[k]})
+        return prefs
+
+    def update(self, user_id: int, **changes: str | None) -> dict:
+        """Zmienia tylko podane (nie-None) pola. Zły klucz lub wartość -> ValueError."""
+        changes = {k: v for k, v in changes.items() if v is not None}
+        for key, value in changes.items():
+            if key not in PREF_CHOICES:
+                raise ValueError(f"Nieznana preferencja: {key}")
+            if value not in PREF_CHOICES[key]:
+                raise ValueError(f"Niedozwolona wartość {value!r} dla {key}; dozwolone: {', '.join(PREF_CHOICES[key])}")
+        merged = {**self.get(user_id), **changes}
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO user_prefs (user_id, lang, tone, verbosity, notify_channel)"
+                " VALUES (:user_id, :lang, :tone, :verbosity, :notify_channel)"
+                " ON CONFLICT(user_id) DO UPDATE SET lang=excluded.lang, tone=excluded.tone,"
+                " verbosity=excluded.verbosity, notify_channel=excluded.notify_channel",
+                {"user_id": user_id, **merged},
+            )
+        return merged
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\services\prefs.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:04Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+import copy
+
+from rbac import Actor
+from services.fixtures import USERS
+from services.prefs import PrefsService
+
+
+class UserService:
+    """Konta (fixtures) + preferencje z SQLite. Profil to jeden słownik: dane konta + lang/tone/verbosity/notify_channel."""
+
+    def __init__(self, prefs: PrefsService, users: dict[int, dict] | None = None) -> None:
+        self._users = copy.deepcopy(USERS) if users is None else users
+        self._prefs = prefs
+
+    def get_user(self, user_id: int) -> dict | None:
+        user = self._users.get(user_id)
+        if user is None:
+            return None
+        return {**user, **self._prefs.get(user_id)}
+
+    def list_users(self) -> list[dict]:
+        """Lista do ekranu logowania (publiczna, tylko szkoleniowo) - bez preferencji."""
+        return [dict(u) for u in self._users.values()]
+
+    @staticmethod
+    def actor(user: dict) -> Actor:
+        return Actor(user_id=user["user_id"], role=user["role"])
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\services\users.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:05Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+import copy
+
+from rbac import Actor, PermissionDenied
+from services.fixtures import ORDERS, TRACKING
+
+
+class OrderService:
+    """Zamówienia i przesyłki. Klient widzi tylko swoje, pracownik (orders:read_all) wszystkie."""
+
+    def __init__(
+        self,
+        orders: dict[int, dict] | None = None,
+        tracking: dict[str, dict] | None = None,
+    ) -> None:
+        self._orders = copy.deepcopy(ORDERS) if orders is None else orders
+        self._tracking = copy.deepcopy(TRACKING) if tracking is None else tracking
+
+    @staticmethod
+    def _can_see(order: dict, actor: Actor) -> bool:
+        return actor.can("orders:read_all") or (
+            actor.can("orders:read_own") and order["user_id"] == actor.user_id
+        )
+
+    def get_order(self, order_id: int, actor: Actor) -> dict:
+        order = self._orders.get(order_id)
+        # Cudze zamówienie zwracamy jak nieistniejące - nie ujawniamy, że istnieje.
+        if order is None or not self._can_see(order, actor):
+            return {"error": f"Nie znaleziono zamówienia {order_id}"}
+        return order
+
+    def get_user_orders(
+        self, actor: Actor, user_id: int | None = None, limit: int = 50, offset: int = 0
+    ) -> list[dict]:
+        """Własne zamówienia; inny user_id wymaga orders:read_all (PermissionDenied)."""
+        target = actor.user_id if user_id is None else user_id
+        if target != actor.user_id:
+            actor.require("orders:read_all")
+        orders = [o for o in self._orders.values() if o["user_id"] == target]
+        return orders[offset: offset + limit]
+
+    def get_tracking(self, tracking_id: str, actor: Actor) -> dict:
+        owns = any(
+            o["tracking_id"] == tracking_id and self._can_see(o, actor)
+            for o in self._orders.values()
+        )
+        if not owns or tracking_id not in self._tracking:
+            return {"error": f"Nie znaleziono przesyłki {tracking_id}"}
+        return self._tracking[tracking_id]
+
+
+__all__ = ["OrderService", "PermissionDenied"]
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\services\orders.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:05Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\services\__init__.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:05Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```ini
+[pytest]
+pythonpath = .
+testpaths = tests
+asyncio_mode = auto
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\pytest.ini (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:11Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check Python version, pytest plugins; tidy orders and pytest.ini
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && .venv/Scripts/python -V 2>/dev/null; ../../.venv/Scripts/python -c "import sys;print(sys.version)"; ../../.venv/Scripts/python -m pip list 2>/dev/null | grep -i -E "pytest|anyio|httpx"; python - <<'EOF'
+p='services/orders.py'
+s=open(p,encoding='utf-8').read()
+s=s.replace("from rbac import Actor, PermissionDenied","from rbac import Actor").replace('\n\n__all__ = ["OrderService", "PermissionDenied"]\n','\n')
+open(p,'w',encoding='utf-8').write(s)
+p='pytest.ini'
+open(p,'w').write("[pytest]\npythonpath = .\ntestpaths = tests\n")
+EOF
+```
+
+```text
+3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]
+anyio                                    4.16.0
+httpx                                    0.29.0
+httpx2                                   2.18.1
+pytest                                   9.2.0
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:41:22Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add stage 1 tests and run pytest
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && mkdir -p tests && cat > tests/__init__.py <<'EOF'
+EOF
+cat > tests/conftest.py <<'EOF'
+#!/usr/bin/env python3
+
+import pytest
+
+from db import Database
+from rbac import Actor
+from services.orders import OrderService
+from services.prefs import PrefsService
+from services.users import UserService
+
+
+@pytest.fixture
+def db(tmp_path) -> Database:
+    """Świeża baza SQLite w katalogu tymczasowym - bez wspólnego stanu między testami."""
+    database = Database(tmp_path / "test.db")
+    database.init()
+    return database
+
+
+@pytest.fixture
+def prefs(db) -> PrefsService:
+    return PrefsService(db)
+
+
+@pytest.fixture
+def users(prefs) -> UserService:
+    return UserService(prefs)
+
+
+@pytest.fixture
+def orders() -> OrderService:
+    return OrderService()
+
+
+ANNA = Actor(user_id=1, role="customer")
+JAN = Actor(user_id=2, role="customer")
+EMP1 = Actor(user_id=101, role="employee")
+EMP2 = Actor(user_id=102, role="employee")
+EOF
+cat > tests/test_services.py <<'EOF'
+#!/usr/bin/env python3
+
+import pytest
+
+from db import Database
+from rbac import PermissionDenied
+from tests.conftest import ANNA, EMP1, JAN
+
+
+def test_init_jest_idempotentne(db: Database):
+    db.init()
+    with db.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0] == 1  # seed tylko raz
+
+
+def test_prefs_domyslne_i_zmiana(prefs):
+    assert prefs.get(1)["lang"] == "pl"
+    prefs.update(1, lang="en", tone=None)
+    assert prefs.get(1)["lang"] == "en"
+    assert prefs.get(1)["tone"] == "swobodny"  # None = bez zmiany
+    assert prefs.get(2)["lang"] == "pl"  # inny użytkownik bez zmian
+
+
+def test_prefs_walidacja(prefs):
+    with pytest.raises(ValueError):
+        prefs.update(1, lang="de")
+    with pytest.raises(ValueError):
+        prefs.update(1, kolor="czerwony")
+
+
+def test_profil_laczy_konto_i_prefs(users, prefs):
+    prefs.update(1, lang="en")
+    user = users.get_user(1)
+    assert user["name"] == "Anna Kowalska" and user["role"] == "customer" and user["lang"] == "en"
+    assert users.get_user(999) is None
+
+
+def test_klient_nie_widzi_cudzego_zamowienia(orders):
+    assert "error" in orders.get_order(1003, ANNA)  # zamówienie Jana
+    assert orders.get_order(1006, ANNA)["item"] == "Powerbank 20000 mAh"
+
+
+def test_pracownik_widzi_zamowienia_klienta(orders):
+    assert orders.get_order(1003, EMP1)["user_id"] == 2
+    assert [o["order_id"] for o in orders.get_user_orders(EMP1, user_id=2)] == [1003, 1004]
+    assert len(orders.get_user_orders(EMP1, user_id=2, limit=1, offset=1)) == 1
+
+
+def test_klient_nie_listuje_cudzych_zamowien(orders):
+    with pytest.raises(PermissionDenied):
+        orders.get_user_orders(ANNA, user_id=2)
+
+
+def test_tracking_wlasnosc(orders):
+    assert orders.get_tracking("PL123456789", ANNA)["carrier"] == "InPost"
+    assert "error" in orders.get_tracking("PL123456789", JAN)
+EOF
+../../.venv/Scripts/python -m pytest -q 2>&1 | tail -15
+```
+
+```text
+........                                                                 [100%]
+8 passed in 0.27s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:42:06Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+```python
+#!/usr/bin/env python3
+
+import json
+from datetime import date
+
+from db import Database, now
+from rbac import Actor
+from services.fixtures import (
+    AUTO_ACCEPT_MAX_TOTAL, COMPLAINT_WINDOW_DAYS, RETURN_WINDOW_DAYS, TODAY,
+)
+from services.orders import OrderService
+
+# Maszyna stanów reklamacji: jedyne dozwolone przejścia (sekcja 11 planu).
+RECEIVED = "received"
+AUTO_REVIEW = "auto_review"
+AWAITING = "awaiting_human_review"
+UNDER_REVIEW = "under_review"
+ACCEPTED = "accepted"
+REJECTED = "rejected"
+
+TRANSITIONS: dict[str, set[str]] = {
+    RECEIVED: {AUTO_REVIEW},
+    AUTO_REVIEW: {ACCEPTED, AWAITING},
+    AWAITING: {UNDER_REVIEW},
+    UNDER_REVIEW: {ACCEPTED, REJECTED},
+}
+
+# Polskie etykiety dla UI i komunikatów (w DB/API zostają identyfikatory angielskie).
+STATUS_LABELS = {
+    RECEIVED: "przyjęte",
+    AUTO_REVIEW: "automatyczne review",
+    AWAITING: "oczekuje na pracownika",
+    UNDER_REVIEW: "rozpatrywane przez pracownika",
+    ACCEPTED: "zaakceptowane",
+    REJECTED: "odrzucone",
+}
+
+
+class ClaimError(Exception):
+    """Błąd domenowy. code: not_found | invalid | conflict (REST mapuje na 404 / 422 / 409)."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+class ClaimService:
+    """Reklamacje i zwroty zapisane w SQLite, z jednym punktem zmiany stanu: transition()."""
+
+    def __init__(self, db: Database, orders: OrderService, today: date = TODAY) -> None:
+        self.db = db
+        self._orders = orders
+        self._today = today
+
+    # --- odczyt ---
+    @staticmethod
+    def _to_dict(row) -> dict:
+        claim = dict(row)
+        raw = claim.pop("recommendation_json")
+        claim["recommendation"] = json.loads(raw) if raw else None
+        claim["status_label"] = STATUS_LABELS.get(claim["status"], claim["status"])
+        return claim
+
+    def _load(self, conn, claim_id: str, actor: Actor | None = None):
+        row = conn.execute("SELECT * FROM claims WHERE claim_id = ?", (claim_id,)).fetchone()
+        # Cudze zgłoszenie klienta wygląda jak nieistniejące.
+        if row is None or (actor is not None and not self._can_see(row, actor)):
+            raise ClaimError("not_found", f"Nie znaleziono zgłoszenia {claim_id}")
+        return row
+
+    @staticmethod
+    def _can_see(row, actor: Actor) -> bool:
+        return actor.can("claims:read_all") or (
+            actor.can("claims:read_own") and row["user_id"] == actor.user_id
+        )
+
+    def get_claim(self, claim_id: str, actor: Actor) -> dict:
+        with self.db.connect() as conn:
+            claim = self._to_dict(self._load(conn, claim_id, actor))
+            events = conn.execute(
+                "SELECT from_status, to_status, actor, note, created_at FROM claim_events"
+                " WHERE claim_id = ? ORDER BY id", (claim_id,)
+            ).fetchall()
+        claim["events"] = [dict(e) for e in events]
+        return claim
+
+    def list_claims(
+        self, actor: Actor, status: str | None = None, user_id: int | None = None,
+        limit: int = 50, offset: int = 0,
+    ) -> list[dict]:
+        """Klient: własne zgłoszenia. Pracownik (claims:read_all): wszystkie, z filtrami."""
+        if actor.can("claims:read_all"):
+            target = user_id
+        else:
+            actor.require("claims:read_own")
+            if user_id is not None and user_id != actor.user_id:
+                actor.require("claims:read_all")
+            target = actor.user_id
+        sql, params = "SELECT * FROM claims WHERE 1=1", []
+        if target is not None:
+            sql += " AND user_id = ?"
+            params.append(target)
+        if status:
+            sql += " AND status = ?"
+            params.append(status)
+        sql += " ORDER BY created_at, claim_id LIMIT ? OFFSET ?"
+        params += [max(1, min(limit, 100)), max(0, offset)]
+        with self.db.connect() as conn:
+            return [self._to_dict(r) for r in conn.execute(sql, params).fetchall()]
+
+    # --- tworzenie ---
+    def create_claim(
+        self, actor: Actor, order_id: int, kind: str, reason: str, chat_id: str | None = None
+    ) -> dict:
+        actor.require("claims:create_own")
+        if kind not in ("zwrot", "reklamacja"):
+            raise ClaimError("invalid", "Rodzaj zgłoszenia musi być 'zwrot' lub 'reklamacja'")
+        order = self._orders.get_order(order_id, actor)
+        if "error" in order:
+            raise ClaimError("not_found", order["error"])
+        if order["status"] != "dostarczone" or not order["delivered_at"]:
+            raise ClaimError("invalid", f"Zamówienie {order_id} nie zostało dostarczone - nie można złożyć zgłoszenia")
+        days = (self._today - date.fromisoformat(order["delivered_at"])).days
+        limit = RETURN_WINDOW_DAYS if kind == "zwrot" else COMPLAINT_WINDOW_DAYS
+        if days > limit:
+            raise ClaimError("invalid", f"Minął termin na {kind} ({days} dni od dostarczenia, limit {limit} dni)")
+        ts = now()
+        with self.db.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if conn.execute(
+                "SELECT 1 FROM claims WHERE user_id = ? AND order_id = ? AND kind = ?",
+                (actor.user_id, order_id, kind),
+            ).fetchone():
+                raise ClaimError("conflict", f"Zgłoszenie ({kind}) dla zamówienia {order_id} już istnieje")
+            last = conn.execute(
+                "SELECT MAX(CAST(SUBSTR(claim_id, 3) AS INTEGER)) FROM claims"
+            ).fetchone()[0] or 0
+            claim_id = f"R-{last + 1}"
+            conn.execute(
+                "INSERT INTO claims (claim_id, user_id, order_id, kind, reason, status, source_chat_id,"
+                " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (claim_id, actor.user_id, order_id, kind, reason, RECEIVED, chat_id, ts, ts),
+            )
+            self._event(conn, claim_id, None, RECEIVED, f"user:{actor.user_id}", "zgłoszenie przyjęte")
+            return self._to_dict(conn.execute("SELECT * FROM claims WHERE claim_id = ?", (claim_id,)).fetchone())
+
+    # --- silnik przejść ---
+    @staticmethod
+    def _event(conn, claim_id, from_status, to_status, who, note="") -> None:
+        conn.execute(
+            "INSERT INTO claim_events (claim_id, from_status, to_status, actor, note, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (claim_id, from_status, to_status, who, note, now()),
+        )
+
+    def transition(self, claim_id: str, to: str, who: str, note: str = "", **fields) -> dict:
+        """Jedyny punkt zmiany stanu: sprawdza tabelę przejść, zapisuje stan, zdarzenie i (dla accepted/rejected)
+        powiadomienie w jednej transakcji. `fields` to dodatkowe kolumny (assignee_id, decision_reason, ...)."""
+        allowed_columns = {"assignee_id", "decision_reason", "recommendation_json", "refunded"}
+        if not set(fields) <= allowed_columns:
+            raise ValueError(f"Niedozwolone pola: {set(fields) - allowed_columns}")
+        with self.db.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = self._load(conn, claim_id)
+            if to not in TRANSITIONS.get(row["status"], set()):
+                raise ClaimError("conflict", f"Niedozwolone przejście {row['status']} -> {to} dla {claim_id}")
+            sets = ", ".join([f"{k} = ?" for k in fields] + ["status = ?", "updated_at = ?"])
+            conn.execute(
+                f"UPDATE claims SET {sets} WHERE claim_id = ?",
+                [*fields.values(), to, now(), claim_id],
+            )
+            self._event(conn, claim_id, row["status"], to, who, note)
+            if to in (ACCEPTED, REJECTED):
+                self._notify(conn, row, to, fields)
+            return self._to_dict(conn.execute("SELECT * FROM claims WHERE claim_id = ?", (claim_id,)).fetchone())
+
+    @staticmethod
+    def _notify(conn, row, to: str, fields: dict) -> None:
+        text = f"Zgłoszenie {row['claim_id']} ({row['kind']}, zamówienie {row['order_id']}) zostało "
+        if to == ACCEPTED:
+            text += "zaakceptowane"
+            if fields.get("refunded"):
+                text += f"; zwrócono {fields['refunded']:.2f} PLN"
+        else:
+            text += f"odrzucone. Powód: {fields.get('decision_reason') or 'brak'}"
+        conn.execute(
+            "INSERT INTO notifications (user_id, claim_id, text, created_at) VALUES (?, ?, ?, ?)",
+            (row["user_id"], row["claim_id"], text, now()),
+        )
+
+    def _accept(self, claim_id: str, who: str, note: str, **fields) -> dict:
+        """accepted + auto-refund dla zwrotu (kwota z zamówienia) - w jednej transakcji."""
+        with self.db.connect() as conn:
+            row = self._load(conn, claim_id)
+        if row["kind"] == "zwrot":
+            order = self._orders.get_order(row["order_id"], Actor(row["user_id"], "customer"))
+            fields["refunded"] = order["total"]
+            note = f"{note}; auto-refund {order['total']:.2f} PLN".lstrip("; ")
+        return self.transition(claim_id, ACCEPTED, who, note, **fields)
+
+    # --- kroki grafu: auto-review ---
+    def start_auto_review(self, claim_id: str) -> dict:
+        return self.transition(claim_id, AUTO_REVIEW, "system:auto_review", "start automatycznego review")
+
+    def check_auto_accept(self, claim: dict) -> tuple[bool, str]:
+        """Reguły łatwego przypadku: zwrot + okno 14 dni + kwota <= limit (duplikat odrzuca create_claim)."""
+        if claim["kind"] != "zwrot":
+            return False, "reklamacje zawsze rozpatruje człowiek"
+        order = self._orders.get_order(claim["order_id"], Actor(claim["user_id"], "customer"))
+        if "error" in order or not order["delivered_at"]:
+            return False, "brak danych o dostawie"
+        days = (self._today - date.fromisoformat(order["delivered_at"])).days
+        if days > RETURN_WINDOW_DAYS:
+            return False, f"poza oknem zwrotu ({days} dni)"
+        if order["total"] > AUTO_ACCEPT_MAX_TOTAL:
+            return False, f"kwota {order['total']:.2f} PLN powyżej limitu {AUTO_ACCEPT_MAX_TOTAL:.0f} PLN"
+        return True, f"zwrot w oknie {RETURN_WINDOW_DAYS} dni, kwota {order['total']:.2f} PLN"
+
+    def auto_accept(self, claim_id: str, why: str) -> dict:
+        return self._accept(claim_id, "system:rules", why)
+
+    def to_human_gate(self, claim_id: str, recommendation: dict) -> dict:
+        return self.transition(
+            claim_id, AWAITING, "agent:reviewer",
+            f"rekomendacja: {recommendation.get('recommendation', '?')}",
+            recommendation_json=json.dumps(recommendation, ensure_ascii=False),
+        )
+
+    def log_review_error(self, claim_id: str, error: str) -> None:
+        """Błąd auto-review nie gubi zgłoszenia - zostaje w auto_review, a start serwera ponowi review."""
+        with self.db.connect() as conn:
+            row = self._load(conn, claim_id)
+            self._event(conn, claim_id, row["status"], row["status"], "system:auto_review", f"błąd: {error}")
+
+    def unfinished_reviews(self) -> list[str]:
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT claim_id FROM claims WHERE status IN (?, ?) ORDER BY created_at", (RECEIVED, AUTO_REVIEW)
+            ).fetchall()
+        return [r["claim_id"] for r in rows]
+
+    # --- kroki grafu: pracownik ---
+    def take(self, claim_id: str, actor: Actor) -> dict:
+        actor.require("claims:review")
+        return self.transition(
+            claim_id, UNDER_REVIEW, f"staff:{actor.user_id}", "przejęte do rozpatrzenia",
+            assignee_id=actor.user_id,
+        )
+
+    def decide(self, claim_id: str, actor: Actor, decision: str, reason: str = "") -> dict:
+        actor.require("claims:review")
+        if decision not in ("accept", "reject"):
+            raise ClaimError("invalid", "Decyzja musi być 'accept' albo 'reject'")
+        reason = (reason or "").strip()
+        if decision == "reject" and not reason:
+            raise ClaimError("invalid", "Odrzucenie wymaga uzasadnienia")
+        with self.db.connect() as conn:
+            row = self._load(conn, claim_id)
+        if row["status"] == UNDER_REVIEW and row["assignee_id"] != actor.user_id:
+            raise ClaimError("conflict", f"Zgłoszenie {claim_id} rozpatruje inny pracownik")
+        who = f"staff:{actor.user_id}"
+        if decision == "accept":
+            return self._accept(claim_id, who, reason, decision_reason=reason)
+        return self.transition(claim_id, REJECTED, who, reason, decision_reason=reason)
+
+    # --- powiadomienia dla klienta ---
+    def pending_notifications(self, user_id: int) -> list[dict]:
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT id, claim_id, text FROM notifications WHERE user_id = ? AND delivered_at IS NULL ORDER BY id",
+                (user_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def mark_delivered(self, ids: list[int]) -> None:
+        if not ids:
+            return
+        with self.db.connect() as conn:
+            conn.executemany("UPDATE notifications SET delivered_at = ? WHERE id = ?", [(now(), i) for i in ids])
+
+```
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\services\claims.py (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:42:09Z)**_
+
+Piszę testy grafu reklamacji (etap 2): przejścia, reguły auto-accept, blokada przypisania i powiadomienia.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:42:20Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write claims tests and run pytest
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && cat > tests/test_claims.py <<'EOF'
+#!/usr/bin/env python3
+
+import pytest
+
+from rbac import PermissionDenied
+from services.claims import ClaimError, ClaimService
+from tests.conftest import ANNA, EMP1, EMP2, JAN
+
+
+@pytest.fixture
+def claims(db, orders) -> ClaimService:
+    return ClaimService(db, orders)
+
+
+def test_create_claim_walidacje(claims):
+    assert claims.create_claim(ANNA, 1006, "zwrot", "nie pasuje")["status"] == "received"
+    with pytest.raises(ClaimError) as dup:  # duplikat
+        claims.create_claim(ANNA, 1006, "zwrot", "jeszcze raz")
+    assert dup.value.code == "conflict"
+    with pytest.raises(ClaimError):  # nie dostarczone
+        claims.create_claim(ANNA, 1002, "zwrot", "x")
+    with pytest.raises(ClaimError):  # poza oknem zwrotu
+        claims.create_claim(JAN, 1004, "zwrot", "x")
+    with pytest.raises(ClaimError) as other:  # cudze zamówienie
+        claims.create_claim(ANNA, 1003, "zwrot", "x")
+    assert other.value.code == "not_found"
+    with pytest.raises(PermissionDenied):  # pracownik nie tworzy zgłoszeń
+        claims.create_claim(EMP1, 1003, "zwrot", "x")
+
+
+def test_sciezka_auto_accept_z_refundem_i_powiadomieniem(claims):
+    claim = claims.create_claim(ANNA, 1006, "zwrot", "nie pasuje")  # 159 zł, w oknie
+    claims.start_auto_review(claim["claim_id"])
+    ok, _ = claims.check_auto_accept(claim)
+    assert ok
+    done = claims.auto_accept(claim["claim_id"], "reguły OK")
+    assert done["status"] == "accepted" and done["refunded"] == 159.0
+    assert [e["to_status"] for e in claims.get_claim(claim["claim_id"], ANNA)["events"]] == [
+        "received", "auto_review", "accepted"]
+    notes = claims.pending_notifications(1)
+    assert len(notes) == 1 and "zaakceptowane" in notes[0]["text"]
+    claims.mark_delivered([n["id"] for n in notes])
+    assert claims.pending_notifications(1) == []
+
+
+def test_reguly_nie_akceptuja_drogiego_zwrotu_ani_reklamacji(claims):
+    drogi = claims.create_claim(JAN, 1003, "zwrot", "wada")  # 899 zł
+    assert claims.check_auto_accept(drogi)[0] is False
+    reklamacja = claims.get_claim("R-1", JAN)  # seed
+    assert claims.check_auto_accept(reklamacja)[0] is False
+
+
+def test_sciezka_z_czlowiekiem_i_blokada_przypisania(claims):
+    claim = claims.create_claim(JAN, 1003, "zwrot", "wada")
+    cid = claim["claim_id"]
+    claims.start_auto_review(cid)
+    gated = claims.to_human_gate(cid, {"recommendation": "accept", "reasoning": "ok", "flags": []})
+    assert gated["status"] == "awaiting_human_review" and gated["recommendation"]["recommendation"] == "accept"
+    with pytest.raises(ClaimError):  # nie można decydować bez przejęcia
+        claims.decide(cid, EMP1, "accept")
+    assert claims.take(cid, EMP1)["assignee_id"] == 101
+    with pytest.raises(ClaimError) as blocked:  # e2 nie rozstrzygnie zgłoszenia e1
+        claims.decide(cid, EMP2, "accept")
+    assert blocked.value.code == "conflict"
+    with pytest.raises(ClaimError):  # odrzucenie wymaga powodu
+        claims.decide(cid, EMP1, "reject", "")
+    done = claims.decide(cid, EMP1, "accept", "ok")
+    assert done["status"] == "accepted" and done["refunded"] == 899.0
+    with pytest.raises(ClaimError):  # stan końcowy
+        claims.decide(cid, EMP1, "reject", "za późno")
+
+
+def test_klient_nie_moze_przejmowac_ani_widziec_cudzych(claims):
+    with pytest.raises(PermissionDenied):
+        claims.take("R-1", JAN)
+    with pytest.raises(ClaimError):
+        claims.get_claim("R-1", ANNA)  # R-1 należy do Jana
+    assert claims.get_claim("R-1", JAN)["claim_id"] == "R-1"
+    assert [c["claim_id"] for c in claims.list_claims(ANNA)] == []
+    assert [c["claim_id"] for c in claims.list_claims(EMP1, status="awaiting_human_review")] == ["R-1"]
+    assert claims.list_claims(EMP1, user_id=1) == []
+
+
+def test_niedozwolone_przejscie(claims):
+    with pytest.raises(ClaimError):
+        claims.transition("R-1", "accepted", "test")  # awaiting -> accepted jest zabronione
+EOF
+../../.venv/Scripts/python -m pytest -q 2>&1 | tail -20
+```
+
+```text
+..............                                                           [100%]
+14 passed in 0.63s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:42:28Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Update PROGRESS with stages 1-2 and decisions
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && python - <<'EOF'
+p='PROGRESS.md'
+s=open(p,encoding='utf-8').read()
+s=s.replace("| 0 | PROGRESS.md, .gitignore, konfiguracja | 🔄 | |","| 0 | PROGRESS.md, .gitignore, konfiguracja | ✅ | `.gitignore` z bazą już dodany |")
+s=s.replace("| 1 | `db.py`, fixtures, serwisy (users, prefs, orders, faq), `rbac.py`, testy | ⬜ | |","| 1 | `db.py`, fixtures, serwisy (users, prefs, orders, faq), `rbac.py`, testy | ✅ | 8 testów |")
+s=s.replace("| 2 | Graf reklamacji (`claims`, zdarzenia, `transition`, reguły), testy | ⬜ | |","| 2 | Graf reklamacji (`claims`, zdarzenia, `transition`, reguły), testy | ✅ | 6 testów; `auto_review` jako osobny stan (X2) |")
+s=s.replace("| - | brak | - | - |","| - | brak | - | - |",1)
+s=s.replace("\n## Problemy","| X2 | Plan (diagram) pomija stan `auto_review`, a wybrana opcja nazw (D18) go wymieniała | Dodaję `auto_review` jako **prawdziwy stan**: `received -> auto_review -> accepted/awaiting_human_review`. Błąd LLM zostawia zgłoszenie w `auto_review` (+ zdarzenie), a start serwera ponawia review |\n| X3 | Błędy domenowe: słowniki `{error}` (lab 02) vs wyjątki | Serwisy rzucają `ClaimError(code)` / `PermissionDenied`; tools zamieniają je na `{\"error\": ...}`, REST na 404/409/422/403 |\n| X4 | Brak `pytest-asyncio` w venv | Testy async przez `asyncio.run`, bez nowych zależności |\n\n## Problemy",1)
+open(p,'w',encoding='utf-8').write(s)
+EOF
+```
+
+```text
+(Bash completed with no output)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:43:01Z)**_
+
+Etap 3: usługi czatów i logowania (FTS5, fakty, tytuły), potem agenci i narzędzia.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:43:27Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add chat/auth/container services and tests
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && cat > services/chats.py <<'EOF'
+#!/usr/bin/env python3
+
+import json
+import re
+import uuid
+
+from db import Database, now
+from rbac import Actor
+
+TITLE_MAX = 60
+
+
+class ChatNotFound(Exception):
+    """Czat nie istnieje albo należy do kogoś innego (nie ujawniamy różnicy)."""
+
+
+def fts_query(text: str) -> str | None:
+    """Zamienia zapytanie w naturalnym języku na bezpieczne zapytanie FTS5: słowa >= 3 znaki, prefiksy, OR.
+
+    FTS5 nie ma stemmingu dla polskiego - skracamy słowo o 2 znaki (min. 4), więc "paczce" i "paczka" pasują do "pacz*".
+    """
+    words = [w.lower() for w in re.findall(r"\w+", text) if len(w) >= 3]
+    terms = [f'"{w[: max(4, len(w) - 2)] if len(w) > 4 else w}"*' for w in words]
+    return " OR ".join(terms) or None
+
+
+class ChatService:
+    """Lista czatów, kopia tekstów do wyszukiwania (FTS5) i fakty z rozmowy. Elementy dla modelu trzyma SQLiteSession."""
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    # --- czaty ---
+    def create(self, user_id: int) -> dict:
+        chat_id, ts = uuid.uuid4().hex[:12], now()
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO chats (chat_id, user_id, title, created_at, updated_at) VALUES (?, ?, '', ?, ?)",
+                (chat_id, user_id, ts, ts),
+            )
+        return self.get(chat_id, user_id)
+
+    def get(self, chat_id: str, user_id: int) -> dict:
+        with self.db.connect() as conn:
+            row = conn.execute(
+                "SELECT chat_id, user_id, title, created_at, updated_at FROM chats WHERE chat_id = ? AND user_id = ?",
+                (chat_id, user_id),
+            ).fetchone()
+        if row is None:
+            raise ChatNotFound(chat_id)
+        return dict(row)
+
+    def list(self, user_id: int, limit: int = 50, offset: int = 0) -> list[dict]:
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT chat_id, user_id, title, created_at, updated_at FROM chats WHERE user_id = ?"
+                " ORDER BY updated_at DESC, rowid DESC LIMIT ? OFFSET ?",
+                (user_id, max(1, min(limit, 100)), max(0, offset)),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def record_turn(self, chat_id: str, user_id: int, user_text: str, assistant_text: str) -> None:
+        """Po udanej turze: tytuł z pierwszej wiadomości (D19), kopia tekstów do FTS, updated_at."""
+        ts = now()
+        with self.db.connect() as conn:
+            for role, text in (("user", user_text), ("assistant", assistant_text)):
+                if not text:
+                    continue
+                cur = conn.execute(
+                    "INSERT INTO messages (chat_id, user_id, role, text, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (chat_id, user_id, role, text, ts),
+                )
+                conn.execute("INSERT INTO messages_fts (rowid, text) VALUES (?, ?)", (cur.lastrowid, text))
+            title = user_text.strip().replace("\n", " ")
+            title = title if len(title) <= TITLE_MAX else title[: TITLE_MAX - 1] + "…"
+            conn.execute(
+                "UPDATE chats SET updated_at = ?, title = CASE WHEN title = '' THEN ? ELSE title END WHERE chat_id = ?",
+                (ts, title, chat_id),
+            )
+
+    # --- wyszukiwanie rozmów (D13) ---
+    def search(
+        self, actor: Actor, query: str, user_id: int | None = None,
+        exclude_chat_id: str | None = None, limit: int = 5, offset: int = 0,
+    ) -> list[dict]:
+        """Klient szuka tylko we własnych rozmowach; cudzy user_id wymaga chats:read_all."""
+        if user_id is not None and user_id != actor.user_id:
+            actor.require("chats:read_all")
+        elif user_id is None and not actor.can("chats:read_all"):
+            actor.require("chats:read_own")
+        match = fts_query(query)
+        if match is None:
+            return []
+        sql = (
+            "SELECT m.chat_id, c.title, m.user_id, m.role, m.created_at,"
+            " snippet(messages_fts, 0, '[', ']', '…', 12) AS snippet"
+            " FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid"
+            " JOIN chats c ON c.chat_id = m.chat_id WHERE messages_fts MATCH ?"
+        )
+        params: list = [match]
+        # Bez user_id: klient -> własne, pracownik -> wszystkie. Z user_id: tylko ten użytkownik.
+        scope = user_id if user_id is not None else (None if actor.can("chats:read_all") else actor.user_id)
+        if scope is not None:
+            sql += " AND m.user_id = ?"
+            params.append(scope)
+        if exclude_chat_id:
+            sql += " AND m.chat_id != ?"
+            params.append(exclude_chat_id)
+        sql += " ORDER BY bm25(messages_fts) LIMIT ? OFFSET ?"
+        params += [max(1, min(limit, 20)), max(0, offset)]
+        with self.db.connect() as conn:
+            return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+    # --- fakty z rozmowy (D8) ---
+    def load_facts(self, chat_id: str) -> dict:
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT facts_json FROM chat_state WHERE chat_id = ?", (chat_id,)).fetchone()
+        return json.loads(row["facts_json"]) if row else {}
+
+    def save_facts(self, chat_id: str, facts: dict) -> None:
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO chat_state (chat_id, facts_json, updated_at) VALUES (?, ?, ?)"
+                " ON CONFLICT(chat_id) DO UPDATE SET facts_json = excluded.facts_json, updated_at = excluded.updated_at",
+                (chat_id, json.dumps(facts, ensure_ascii=False), now()),
+            )
+EOF
+cat > services/auth.py <<'EOF'
+#!/usr/bin/env python3
+
+import secrets
+
+from db import Database, now
+
+
+class AuthService:
+    """Sesje logowania w SQLite: token z ciasteczka -> user_id. Przetrwają restart i --reload serwera."""
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def create(self, user_id: int) -> str:
+        token = secrets.token_urlsafe(32)
+        with self.db.connect() as conn:
+            conn.execute(
+                "INSERT INTO auth_sessions (token, user_id, created_at) VALUES (?, ?, ?)", (token, user_id, now())
+            )
+        return token
+
+    def get_user_id(self, token: str | None) -> int | None:
+        if not token:
+            return None
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT user_id FROM auth_sessions WHERE token = ?", (token,)).fetchone()
+        return row["user_id"] if row else None
+
+    def delete(self, token: str | None) -> None:
+        if token:
+            with self.db.connect() as conn:
+                conn.execute("DELETE FROM auth_sessions WHERE token = ?", (token,))
+EOF
+cat > services/container.py <<'EOF'
+#!/usr/bin/env python3
+
+from dataclasses import dataclass
+
+from db import Database
+from services.auth import AuthService
+from services.chats import ChatService
+from services.claims import ClaimService
+from services.faq import FaqService
+from services.orders import OrderService
+from services.prefs import PrefsService
+from services.users import UserService
+
+
+@dataclass
+class Services:
+    """Komplet serwisów aplikacji (composition root: deps.py, run_chat.py, testy)."""
+
+    db: Database
+    prefs: PrefsService
+    users: UserService
+    orders: OrderService
+    faq: FaqService
+    claims: ClaimService
+    chats: ChatService
+    auth: AuthService
+
+
+def build_services(db: Database) -> Services:
+    prefs = PrefsService(db)
+    orders = OrderService()
+    return Services(
+        db=db,
+        prefs=prefs,
+        users=UserService(prefs),
+        orders=orders,
+        faq=FaqService(),
+        claims=ClaimService(db, orders),
+        chats=ChatService(db),
+        auth=AuthService(db),
+    )
+EOF
+cat > tests/test_chats.py <<'EOF'
+#!/usr/bin/env python3
+
+import pytest
+
+from services.auth import AuthService
+from services.chats import ChatNotFound, ChatService, fts_query
+from rbac import PermissionDenied
+from tests.conftest import ANNA, EMP1, JAN
+
+
+@pytest.fixture
+def chats(db) -> ChatService:
+    return ChatService(db)
+
+
+def test_czat_nalezy_do_wlasciciela(chats):
+    chat = chats.create(1)
+    assert chats.get(chat["chat_id"], 1)["user_id"] == 1
+    with pytest.raises(ChatNotFound):
+        chats.get(chat["chat_id"], 2)  # cudzy czat = nie znaleziono
+
+
+def test_tytul_z_pierwszej_wiadomosci_i_kolejnosc(chats):
+    a, b = chats.create(1), chats.create(1)
+    chats.record_turn(a["chat_id"], 1, "Gdzie jest moja paczka 1002?", "Jest w drodze.")
+    chats.record_turn(a["chat_id"], 1, "Dziękuję", "Proszę.")
+    assert chats.get(a["chat_id"], 1)["title"] == "Gdzie jest moja paczka 1002?"  # tytuł nie zmienia się po 1. turze
+    assert chats.list(1)[0]["chat_id"] == a["chat_id"]  # ostatnio aktualizowany pierwszy
+    chats.record_turn(b["chat_id"], 1, "x" * 100, "ok")
+    assert chats.get(b["chat_id"], 1)["title"].endswith("…")
+
+
+def test_fts_odmiana_i_izolacja(chats):
+    a = chats.create(1)
+    chats.record_turn(a["chat_id"], 1, "Gdzie jest paczka z klawiaturą?", "Paczka jest w sortowni.")
+    j = chats.create(2)
+    chats.record_turn(j["chat_id"], 2, "Mam problem z paczką od kuriera", "Sprawdzę.")
+    wyniki = chats.search(ANNA, "co z moją paczce")
+    assert wyniki and all(w["user_id"] == 1 for w in wyniki)  # odmiana "paczce" ~ "paczka", tylko własne
+    assert chats.search(ANNA, "kurier") == []  # cudza rozmowa niewidoczna
+    assert chats.search(ANNA, "paczka", exclude_chat_id=a["chat_id"]) == []
+    assert {w["user_id"] for w in chats.search(EMP1, "paczka")} == {1, 2}  # pracownik widzi wszystkich
+    assert {w["user_id"] for w in chats.search(EMP1, "paczka", user_id=2)} == {2}
+    assert len(chats.search(EMP1, "paczka", limit=1, offset=1)) == 1
+    with pytest.raises(PermissionDenied):
+        chats.search(JAN, "paczka", user_id=1)
+
+
+def test_fts_query_bezpieczne():
+    assert fts_query("a? !!") is None
+    assert '"' not in fts_query('zwrot" OR *').replace('"zwro"*', "").replace('"or"*', "")
+
+
+def test_fakty_zapis_odczyt(chats):
+    chat = chats.create(1)
+    assert chats.load_facts(chat["chat_id"]) == {}
+    chats.save_facts(chat["chat_id"], {"active_order_id": 1006})
+    assert chats.load_facts(chat["chat_id"])["active_order_id"] == 1006
+
+
+def test_sesje_logowania_trwale(db):
+    token = AuthService(db).create(1)
+    assert AuthService(db).get_user_id(token) == 1  # nowa instancja = "restart"
+    AuthService(db).delete(token)
+    assert AuthService(db).get_user_id(token) is None
+EOF
+../../.venv/Scripts/python -m pytest -q 2>&1 | tail -20
+```
+
+```text
+=================================== ERRORS ====================================
+____________________ ERROR collecting tests/test_chats.py _____________________
+tests\test_chats.py:6: in <module>
+    from services.chats import ChatNotFound, ChatService, fts_query
+services\chats.py:27: in <module>
+    class ChatService:
+services\chats.py:85: in ChatService
+    ) -> list[dict]:
+         ^^^^^^^^^^
+E   TypeError: 'function' object is not subscriptable
+=========================== short test summary info ===========================
+ERROR tests/test_chats.py - TypeError: 'function' object is not subscriptable
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.35s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:43:34Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Rename list method, rerun tests
+
+`cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && sed -i 's/    def list(self, user_id/    def list_chats(self, user_id/' services/chats.py && sed -i 's/chats\.list(/chats.list_chats(/' tests/test_chats.py && ../../.venv/Scripts/python -m pytest -q 2>&1 | tail -20`
+
+```text
+________________ test_tytul_z_pierwszej_wiadomosci_i_kolejnosc ________________
+
+chats = <services.chats.ChatService object at 0x00000220330B6060>
+
+    def test_tytul_z_pierwszej_wiadomosci_i_kolejnosc(chats):
+        a, b = chats.create(1), chats.create(1)
+        chats.record_turn(a["chat_id"], 1, "Gdzie jest moja paczka 1002?", "Jest w drodze.")
+        chats.record_turn(a["chat_id"], 1, "Dziękuję", "Proszę.")
+        assert chats.get(a["chat_id"], 1)["title"] == "Gdzie jest moja paczka 1002?"  # tytuł nie zmienia się po 1. turze
+>       assert chats.list_chats(1)[0]["chat_id"] == a["chat_id"]  # ostatnio aktualizowany pierwszy
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert '05e541315899' == '3a4831f26126'
+E         
+E         - 3a4831f26126
+E         + 05e541315899
+
+tests\test_chats.py:28: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_chats.py::test_tytul_z_pierwszej_wiadomosci_i_kolejnosc - A...
+1 failed, 19 passed in 1.24s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:43:41Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Use microsecond timestamps, rerun tests
+
+`cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && sed -i 's/timespec="seconds"/timespec="microseconds"/' db.py && ../../.venv/Scripts/python -m pytest -q 2>&1 | tail -5`
+
+```text
+....................                                                     [100%]
+20 passed in 1.49s
+[This command modified 1 file you've previously read: db.py. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:44:07Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write agent context, turn, instructions, history modules
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && mkdir -p shop_agents && : > shop_agents/__init__.py && cat > shop_agents/context.py <<'EOF'
+#!/usr/bin/env python3
+
+from dataclasses import asdict, dataclass, field
+
+from rbac import Actor
+from services.container import Services
+
+
+@dataclass
+class ConversationFacts:
+    """Fakty z rozmowy - JEDEN obiekt współdzielony przez triage, handoffy i agentów-jako-narzędzia.
+
+    Zapisywany per czat w SQLite (chat_state) i wstrzykiwany do instrukcji, więc przeżywa
+    skracanie historii (SessionSettings.limit).
+    """
+
+    active_order_id: int | None = None
+    active_claim_id: str | None = None
+    issue: str | None = None
+    notes: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "ConversationFacts":
+        known = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        return cls(**known)
+
+    def describe(self) -> str:
+        """Linie do bloku instrukcji; pusty string, gdy nic nie wiemy."""
+        lines = []
+        if self.active_order_id is not None:
+            lines.append(f"- aktywne zamówienie: {self.active_order_id}")
+        if self.active_claim_id:
+            lines.append(f"- aktywne zgłoszenie: {self.active_claim_id}")
+        if self.issue:
+            lines.append(f"- problem zgłoszony przez klienta: {self.issue}")
+        lines += [f"- notatka: {n}" for n in self.notes]
+        return "\n".join(lines)
+
+
+@dataclass
+class AppContext:
+    """Kontekst wykonania. Model go nie widzi - dostaje tylko to, co wstrzykną instrukcje i zwrócą narzędzia."""
+
+    user: dict  # profil: konto + lang/tone/verbosity/notify_channel (update_preferences go aktualizuje)
+    actor: Actor
+    chat_id: str
+    svc: Services
+    facts: ConversationFacts = field(default_factory=ConversationFacts)
+    notifications: list[dict] = field(default_factory=list)  # niedoręczone zmiany statusu zgłoszeń
+    new_claims: list[str] = field(default_factory=list)  # zgłoszenia z tej tury -> auto-review w tle
+    calls: list[str] = field(default_factory=list)  # nazwy wywołanych narzędzi (logi, testy)
+EOF
+cat > shop_agents/turn.py <<'EOF'
+#!/usr/bin/env python3
+
+from agents import SQLiteSession
+
+from rbac import Actor
+from services.container import Services
+from shop_agents.context import AppContext, ConversationFacts
+
+
+def session_for(svc: Services, user_id: int, chat_id: str) -> SQLiteSession:
+    """Sesja SDK per (user, czat) w tym samym pliku co reszta danych. user_id jest częścią klucza (D1)."""
+    return SQLiteSession(f"u{user_id}:{chat_id}", svc.db.path)
+
+
+def prepare_context(svc: Services, user: dict, chat_id: str) -> AppContext:
+    """Początek tury: fakty czatu i niedoręczone powiadomienia (dla klienta) z bazy."""
+    return AppContext(
+        user=dict(user),
+        actor=Actor(user_id=user["user_id"], role=user["role"]),
+        chat_id=chat_id,
+        svc=svc,
+        facts=ConversationFacts.from_dict(svc.chats.load_facts(chat_id)),
+        notifications=svc.claims.pending_notifications(user["user_id"]),
+    )
+
+
+def finish_turn(ctx: AppContext, user_text: str, reply: str) -> None:
+    """Koniec UDANEJ tury: zapis faktów, kopia tekstów do FTS i tytuł, powiadomienia oznaczone jako doręczone."""
+    svc = ctx.svc
+    svc.chats.save_facts(ctx.chat_id, ctx.facts.to_dict())
+    svc.chats.record_turn(ctx.chat_id, ctx.user["user_id"], user_text, reply)
+    svc.claims.mark_delivered([n["id"] for n in ctx.notifications])
+EOF
+cat > shop_agents/instructions.py <<'EOF'
+#!/usr/bin/env python3
+
+from agents import RunContextWrapper
+
+from shop_agents.context import AppContext
+
+LANG = {"pl": "po polsku", "en": "po angielsku (in English)"}
+TONE = {
+    "formalny": "formalnym tonem, zwracaj się do klienta per Pan/Pani",
+    "swobodny": "swobodnym, przyjaznym tonem",
+}
+VERBOSITY = {
+    "krótko": "Odpowiadaj krótko i konkretnie.",
+    "szczegółowo": "Odpowiadaj szczegółowo, z wyjaśnieniem kroków.",
+}
+ROLE_NAMES = {"customer": "klient sklepu", "employee": "pracownik obsługi sklepu"}
+
+
+def instructions(base: str, extra: str = ""):
+    """Dynamiczne instrukcje: treść agenta + użytkownik, preferencje, fakty rozmowy i powiadomienia z AppContext.
+
+    SDK woła tę funkcję przy każdym wywołaniu modelu, więc zmiana preferencji (update_preferences)
+    działa już od następnego kroku w tej samej turze.
+    """
+
+    def build(ctx: RunContextWrapper[AppContext], agent) -> str:
+        app = ctx.context
+        user = app.user
+        parts = [
+            base,
+            f"Rozmówca: {user['name']} ({ROLE_NAMES.get(user['role'], user['role'])}).",
+            f"Preferencje rozmówcy - odpowiadaj {LANG[user['lang']]}, {TONE[user['tone']]}. {VERBOSITY[user['verbosity']]}\n"
+            f"Preferowany kanał kontaktu o statusach: {user['notify_channel']}. "
+            "Gdy rozmówca prosi o zmianę języka, tonu, długości odpowiedzi lub kanału, użyj narzędzia update_preferences.",
+        ]
+        facts = app.facts.describe()
+        if facts:
+            parts.append(f"Fakty z tej rozmowy (nie dopytuj o nie ponownie):\n{facts}")
+        parts.append(
+            "Gdy rozmówca poda numer zamówienia, numer zgłoszenia lub opis problemu, zapamiętaj to narzędziami remember_*."
+        )
+        if app.notifications:
+            lines = "\n".join(f"- {n['text']}" for n in app.notifications)
+            parts.append(
+                "Nowe informacje o zgłoszeniach rozmówcy - przekaż je w tej odpowiedzi "
+                f"(wspomnij o preferowanym kanale kontaktu):\n{lines}"
+            )
+        if extra:
+            parts.append(extra)
+        return "\n\n".join(parts)
+
+    return build
+EOF
+cat > shop_agents/history.py <<'EOF'
+#!/usr/bin/env python3
+
+
+def _text(content) -> str:
+    """Treść elementu: zwykły string albo lista części (input_text / output_text)."""
+    if isinstance(content, str):
+        return content
+    return "".join(part.get("text", "") for part in content or [] if isinstance(part, dict))
+
+
+def to_ui_items(items: list[dict]) -> list[dict]:
+    """Elementy SQLiteSession -> lista dla frontu (D17): wiadomości + wywołania narzędzi (zwijane po stronie UI).
+
+    kind: message | tool_call | tool_output. Elementy rozumowania modelu pomijamy.
+    """
+    ui: list[dict] = []
+    for item in items:
+        kind = item.get("type")
+        if kind == "function_call":
+            ui.append({
+                "kind": "tool_call", "name": item.get("name"),
+                "arguments": item.get("arguments"), "call_id": item.get("call_id"),
+            })
+        elif kind == "function_call_output":
+            ui.append({"kind": "tool_output", "call_id": item.get("call_id"), "output": item.get("output")})
+        elif item.get("role") in ("user", "assistant") and kind in (None, "message"):
+            text = _text(item.get("content"))
+            if text:
+                ui.append({"kind": "message", "role": item["role"], "text": text})
+    return ui
+EOF
+../../.venv/Scripts/python -c "import shop_agents.turn, shop_agents.instructions, shop_agents.history; print('ok')"
+```
+
+```text
+ok
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:44:37Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write tools and inspect generated strict schemas
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && cat > shop_agents/tools.py <<'EOF'
+#!/usr/bin/env python3
+
+from typing import Literal
+
+from agents import RunContextWrapper, function_tool
+
+from rbac import PermissionDenied
+from services.chats import fts_query  # noqa: F401 - dokumentacja: wyszukiwanie przez FTS5
+from services.claims import ClaimError
+from shop_agents.context import AppContext
+
+Ctx = RunContextWrapper[AppContext]
+
+
+def _call(ctx: Ctx, name: str, fn, *args, **kwargs):
+    """Wspólne wywołanie narzędzia: zapis nazwy (logi) + zamiana błędów domenowych i RBAC na {"error": ...}."""
+    ctx.context.calls.append(name)
+    try:
+        return fn(*args, **kwargs)
+    except (ClaimError, PermissionDenied, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+def requires(perm: str):
+    """is_enabled dla narzędzia: model widzi je tylko, gdy rola rozmówcy ma uprawnienie (RBAC, poziom 1)."""
+
+    def check(ctx: Ctx, agent) -> bool:
+        return ctx.context.actor.can(perm)
+
+    return check
+
+
+# --- orders ---
+@function_tool(is_enabled=requires("orders:read_own"))
+def get_user_orders(ctx: Ctx) -> list[dict]:
+    """Pobiera listę wszystkich zamówień aktualnego klienta (status, towar, kwota, numer przesyłki)."""
+    ctx.context.calls.append("get_user_orders")
+    return ctx.context.svc.orders.get_user_orders(ctx.context.actor)
+
+
+@function_tool(is_enabled=requires("orders:read_own"))
+def get_order(ctx: Ctx, order_id: int) -> dict:
+    """Pobiera szczegóły i status zamówienia aktualnego klienta.
+
+    Args:
+        order_id: Numer zamówienia klienta.
+    """
+    ctx.context.calls.append("get_order")
+    return ctx.context.svc.orders.get_order(order_id, ctx.context.actor)
+
+
+@function_tool(is_enabled=requires("orders:read_own"))
+def get_tracking(ctx: Ctx, tracking_id: str) -> dict:
+    """Pobiera informacje o przesyłce (przewoźnik, lokalizacja, termin dostawy).
+
+    Args:
+        tracking_id: Numer śledzenia przesyłki w formacie "PL" + 9 cyfr, z zamówienia klienta.
+    """
+    ctx.context.calls.append("get_tracking")
+    return ctx.context.svc.orders.get_tracking(tracking_id, ctx.context.actor)
+
+
+# --- faq ---
+@function_tool
+def search_rules(ctx: Ctx, query: str) -> list[dict]:
+    """Wyszukuje zasady sklepu (zwroty, reklamacje, dostawa, płatności, anulowanie).
+
+    Args:
+        query: Pytanie lub słowa kluczowe, np. "termin zwrotu".
+    """
+    ctx.context.calls.append("search_rules")
+    return ctx.context.svc.faq.search(query)
+
+
+# --- claims (klient) ---
+@function_tool(is_enabled=requires("claims:read_own"))
+def get_user_claims(ctx: Ctx) -> list[dict]:
+    """Pobiera listę reklamacji i zwrotów aktualnego klienta wraz ze statusami."""
+    return _call(ctx, "get_user_claims", ctx.context.svc.claims.list_claims, ctx.context.actor)
+
+
+@function_tool(is_enabled=requires("claims:read_own"))
+def get_claim_status(ctx: Ctx, claim_id: str) -> dict:
+    """Pobiera status zgłoszenia klienta i historię jego zdarzeń.
+
+    Args:
+        claim_id: Numer zgłoszenia, np. "R-2".
+    """
+    return _call(ctx, "get_claim_status", ctx.context.svc.claims.get_claim, claim_id, ctx.context.actor)
+
+
+@function_tool(is_enabled=requires("claims:create_own"))
+def create_claim(
+    ctx: Ctx, order_id: int, kind: Literal["zwrot", "reklamacja"], reason: str
+) -> dict:
+    """Rejestruje zgłoszenie (zwrot lub reklamację) do dostarczonego zamówienia klienta.
+
+    Zgłoszenie dostaje status "received" i jest automatycznie rozpatrywane w tle: łatwe zwroty bywają
+    akceptowane od razu (wraz ze zwrotem pieniędzy), pozostałe trafiają do pracownika. Zwrot pieniędzy
+    wykonuje system - nie obiecuj go, tylko podaj numer zgłoszenia i że status można sprawdzić.
+
+    Args:
+        order_id: Numer zamówienia klienta.
+        kind: "zwrot" albo "reklamacja".
+        reason: Krótki powód zgłoszenia podany przez klienta.
+    """
+    app = ctx.context
+    result = _call(ctx, "create_claim", app.svc.claims.create_claim, app.actor, order_id, kind, reason, app.chat_id)
+    if "error" not in result:
+        app.new_claims.append(result["claim_id"])  # auto-review ruszy po turze (w tle)
+        app.facts.active_claim_id, app.facts.active_order_id = result["claim_id"], order_id
+    return result
+
+
+# --- wspólne: preferencje, fakty, wyszukiwanie rozmów ---
+@function_tool
+def update_preferences(
+    ctx: Ctx,
+    lang: Literal["pl", "en"] | None = None,
+    tone: Literal["formalny", "swobodny"] | None = None,
+    verbosity: Literal["krótko", "szczegółowo"] | None = None,
+    notify_channel: Literal["email", "sms", "brak"] | None = None,
+) -> dict:
+    """Zapisuje preferencje rozmówcy (trwale). Podaj tylko te pola, które rozmówca chce zmienić.
+
+    Args:
+        lang: Język odpowiedzi - "pl" albo "en".
+        tone: Ton wypowiedzi - "formalny" albo "swobodny".
+        verbosity: Długość odpowiedzi - "krótko" albo "szczegółowo".
+        notify_channel: Kanał kontaktu o statusach zgłoszeń - "email", "sms" albo "brak".
+    """
+    app = ctx.context
+    result = _call(
+        ctx, "update_preferences", app.svc.prefs.update, app.user["user_id"],
+        lang=lang, tone=tone, verbosity=verbosity, notify_channel=notify_channel,
+    )
+    if "error" not in result:
+        app.user.update(result)  # od następnego wywołania modelu instrukcje widzą nowe wartości
+    return result
+
+
+@function_tool
+def remember_order(ctx: Ctx, order_id: int) -> dict:
+    """Zapamiętuje numer zamówienia, o którym toczy się rozmowa.
+
+    Args:
+        order_id: Numer zamówienia podany przez rozmówcę.
+    """
+    ctx.context.calls.append("remember_order")
+    ctx.context.facts.active_order_id = order_id
+    return ctx.context.facts.to_dict()
+
+
+@function_tool
+def remember_claim(ctx: Ctx, claim_id: str) -> dict:
+    """Zapamiętuje numer zgłoszenia (reklamacji lub zwrotu), o którym toczy się rozmowa.
+
+    Args:
+        claim_id: Numer zgłoszenia, np. "R-2".
+    """
+    ctx.context.calls.append("remember_claim")
+    ctx.context.facts.active_claim_id = claim_id
+    return ctx.context.facts.to_dict()
+
+
+@function_tool
+def remember_issue(ctx: Ctx, issue: str) -> dict:
+    """Zapamiętuje problem zgłoszony przez klienta (jedno zdanie).
+
+    Args:
+        issue: Krótki opis problemu własnymi słowami klienta.
+    """
+    ctx.context.calls.append("remember_issue")
+    ctx.context.facts.issue = issue
+    return ctx.context.facts.to_dict()
+
+
+@function_tool
+def remember_note(ctx: Ctx, note: str) -> dict:
+    """Zapamiętuje inny istotny fakt z rozmowy (krótka notatka, np. preferencja dostawy).
+
+    Args:
+        note: Jedno krótkie zdanie.
+    """
+    ctx.context.calls.append("remember_note")
+    facts = ctx.context.facts
+    if note not in facts.notes:
+        facts.notes = [*facts.notes[-4:], note]  # maksymalnie 5 notatek
+    return facts.to_dict()
+
+
+@function_tool(is_enabled=requires("chats:read_own"))
+def search_my_chats(ctx: Ctx, query: str, limit: int = 5, offset: int = 0) -> list[dict]:
+    """Przeszukuje WCZEŚNIEJSZE rozmowy rozmówcy (poza bieżącą) i zwraca fragmenty z datą i numerem czatu.
+
+    Args:
+        query: Słowa kluczowe, np. "paczka klawiatura".
+        limit: Ile wyników zwrócić (1-20).
+        offset: Ile wyników pominąć (stronicowanie).
+    """
+    app = ctx.context
+    return _call(
+        ctx, "search_my_chats", app.svc.chats.search, app.actor, query,
+        user_id=app.user["user_id"], exclude_chat_id=app.chat_id, limit=limit, offset=offset,
+    )
+
+
+COMMON_TOOLS = [
+    update_preferences, remember_order, remember_claim, remember_issue, remember_note, search_my_chats,
+]
+EOF
+cat > shop_agents/tools_staff.py <<'EOF'
+#!/usr/bin/env python3
+
+from typing import Literal
+
+from agents import function_tool
+
+from shop_agents.tools import Ctx, _call, requires
+
+# Narzędzia pracownika. is_enabled ukrywa je przed klientem; serwisy i tak sprawdzają uprawnienia (RBAC, poziom 2).
+
+
+@function_tool(is_enabled=requires("claims:read_all"))
+def list_claims_queue(
+    ctx: Ctx,
+    status: Literal[
+        "received", "auto_review", "awaiting_human_review", "under_review", "accepted", "rejected"
+    ] | None = None,
+    user_id: int | None = None,
+    limit: int = 10,
+    offset: int = 0,
+) -> list[dict]:
+    """Lista zgłoszeń wszystkich klientów (kolejka). Do rozpatrzenia: status "awaiting_human_review".
+
+    Args:
+        status: Filtr po statusie zgłoszenia (puste = wszystkie).
+        user_id: Filtr po numerze klienta (puste = wszyscy).
+        limit: Ile zgłoszeń zwrócić (1-100).
+        offset: Ile pominąć (stronicowanie).
+    """
+    app = ctx.context
+    return _call(ctx, "list_claims_queue", app.svc.claims.list_claims, app.actor, status, user_id, limit, offset)
+
+
+@function_tool(is_enabled=requires("claims:read_all"))
+def get_claim(ctx: Ctx, claim_id: str) -> dict:
+    """Szczegóły zgłoszenia: powód, rekomendacja automatycznego review, przypisanie i historia zdarzeń.
+
+    Args:
+        claim_id: Numer zgłoszenia, np. "R-1".
+    """
+    app = ctx.context
+    return _call(ctx, "get_claim", app.svc.claims.get_claim, claim_id, app.actor)
+
+
+@function_tool(is_enabled=requires("claims:review"))
+def take_claim(ctx: Ctx, claim_id: str) -> dict:
+    """Przejmuje zgłoszenie oczekujące na pracownika (awaiting_human_review -> under_review) na swoje konto.
+
+    Args:
+        claim_id: Numer zgłoszenia.
+    """
+    app = ctx.context
+    return _call(ctx, "take_claim", app.svc.claims.take, claim_id, app.actor)
+
+
+@function_tool(is_enabled=requires("claims:review"))
+def decide_claim(
+    ctx: Ctx, claim_id: str, decision: Literal["accept", "reject"], reason: str
+) -> dict:
+    """Rozstrzyga przejęte przez siebie zgłoszenie. Zaakceptowany zwrot automatycznie uruchamia zwrot pieniędzy.
+
+    Wolno wywołać DOPIERO po wyraźnej decyzji pracownika w rozmowie.
+
+    Args:
+        claim_id: Numer zgłoszenia przejętego przez tego pracownika.
+        decision: "accept" albo "reject".
+        reason: Uzasadnienie (wymagane przy odrzuceniu).
+    """
+    app = ctx.context
+    return _call(ctx, "decide_claim", app.svc.claims.decide, claim_id, app.actor, decision, reason)
+
+
+@function_tool(is_enabled=requires("orders:read_all"))
+def get_customer_orders(ctx: Ctx, user_id: int, limit: int = 10, offset: int = 0) -> list[dict]:
+    """Zamówienia wskazanego klienta (do weryfikacji zgłoszenia).
+
+    Args:
+        user_id: Numer klienta.
+        limit: Ile zamówień zwrócić.
+        offset: Ile pominąć.
+    """
+    app = ctx.context
+    return _call(ctx, "get_customer_orders", app.svc.orders.get_user_orders, app.actor, user_id, limit, offset)
+
+
+@function_tool(is_enabled=requires("chats:read_all"))
+def search_chats(
+    ctx: Ctx, query: str, user_id: int | None = None, limit: int = 5, offset: int = 0
+) -> list[dict]:
+    """Przeszukuje rozmowy klientów (fragmenty z datą, numerem czatu i właścicielem).
+
+    Args:
+        query: Słowa kluczowe.
+        user_id: Ogranicz do jednego klienta (puste = wszyscy).
+        limit: Ile wyników zwrócić (1-20).
+        offset: Ile pominąć.
+    """
+    app = ctx.context
+    return _call(
+        ctx, "search_chats", app.svc.chats.search, app.actor, query,
+        user_id=user_id, limit=limit, offset=offset,
+    )
+
+
+STAFF_TOOLS = [list_claims_queue, get_claim, take_claim, decide_claim, get_customer_orders, search_chats]
+EOF
+../../.venv/Scripts/python - <<'EOF'
+import json
+from shop_agents.tools import update_preferences, search_my_chats
+from shop_agents.tools_staff import list_claims_queue
+for t in (update_preferences, search_my_chats, list_claims_queue):
+    print(t.name, json.dumps(t.params_json_schema, ensure_ascii=False)[:600])
+EOF
+```
+
+```text
+update_preferences {"properties": {"lang": {"anyOf": [{"enum": ["pl", "en"], "type": "string"}, {"type": "null"}], "description": "Język odpowiedzi - \"pl\" albo \"en\".", "title": "Lang"}, "tone": {"anyOf": [{"enum": ["formalny", "swobodny"], "type": "string"}, {"type": "null"}], "description": "Ton wypowiedzi - \"formalny\" albo \"swobodny\".", "title": "Tone"}, "verbosity": {"anyOf": [{"enum": ["krótko", "szczegółowo"], "type": "string"}, {"type": "null"}], "description": "Długość odpowiedzi - \"krótko\" albo \"szczegółowo\".", "title": "Verbosity"}, "notify_channel": {"anyOf": [{"enum": ["email", "sms", "bra
+search_my_chats {"properties": {"query": {"description": "Słowa kluczowe, np. \"paczka klawiatura\".", "title": "Query", "type": "string"}, "limit": {"default": 5, "description": "Ile wyników zwrócić (1-20).", "title": "Limit", "type": "integer"}, "offset": {"default": 0, "description": "Ile wyników pominąć (stronicowanie).", "title": "Offset", "type": "integer"}}, "required": ["query", "limit", "offset"], "title": "search_my_chats_args", "type": "object", "additionalProperties": false}
+list_claims_queue {"properties": {"status": {"anyOf": [{"enum": ["received", "auto_review", "awaiting_human_review", "under_review", "accepted", "rejected"], "type": "string"}, {"type": "null"}], "description": "Filtr po statusie zgłoszenia (puste = wszystkie).", "title": "Status"}, "user_id": {"anyOf": [{"type": "integer"}, {"type": "null"}], "description": "Filtr po numerze klienta (puste = wszyscy).", "title": "User Id"}, "limit": {"default": 10, "description": "Ile zgłoszeń zwrócić (1-100).", "title": "Limit", "type": "integer"}, "offset": {"default": 0, "description": "Ile pominąć (stronicowanie).", "title
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:45:15Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write agents module and internal claim read
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && sed -i '/from services.chats import fts_query/d' shop_agents/tools.py && python - <<'EOF'
+p='services/claims.py'
+s=open(p,encoding='utf-8').read()
+s=s.replace("    def get_claim(self, claim_id: str, actor: Actor) -> dict:","""    def get_internal(self, claim_id: str) -> dict:
+        \"\"\"Odczyt dla procesów systemowych (auto-review) - bez kontroli RBAC.\"\"\"
+        with self.db.connect() as conn:
+            return self._to_dict(self._load(conn, claim_id))
+
+    def get_claim(self, claim_id: str, actor: Actor) -> dict:""",1)
+open(p,'w',encoding='utf-8').write(s)
+EOF
+cat > shop_agents/agents.py <<'EOF'
+#!/usr/bin/env python3
+
+import os
+from typing import Literal
+
+from agents import Agent, handoff
+from dotenv import load_dotenv
+from pydantic import BaseModel
+
+from shop_agents.instructions import instructions
+from shop_agents.tools import (
+    COMMON_TOOLS, create_claim, get_claim_status, get_order, get_tracking, get_user_claims,
+    get_user_orders, search_rules,
+)
+from shop_agents.tools_staff import STAFF_TOOLS
+
+load_dotenv()
+
+# Jeden model dla wszystkich agentów.
+MODEL = os.environ["OPENAI_MODEL"]
+
+# --- agenci klienta (hybryda: triage + handoffy + faq jako narzędzie) ---
+
+TRIAGE = """Jesteś agentem triage w sklepie internetowym i rozmawiasz z klientem.
+- Pytania o ZASADY i terminy sklepu (zwroty, reklamacje, dostawa, płatności) - także ogólne pytania typu
+  "ile trwa zwrot środków" - obsługujesz sam narzędziem check_policy_rules.
+- Status zamówień i dostaw: przekaż rozmowę do orders.
+- Gdy klient chce coś zgłosić (reklamacja lub zwrot do konkretnego zamówienia) albo pyta o status swojego
+  zgłoszenia: przekaż rozmowę do claims.
+- Pytania o to, co było w poprzednich rozmowach: użyj search_my_chats.
+- Zmiany języka, tonu, długości odpowiedzi i kanału kontaktu zapisujesz sam narzędziem update_preferences.
+Jeśli pytanie dotyczy zasad ORAZ zamówienia lub zgłoszenia, najpierw sprawdź zasady narzędziem,
+a potem przekaż rozmowę do właściwego specjalisty.
+Jeśli pytanie jest niejasne, dopytaj klienta jednym krótkim pytaniem. Jeśli nie dotyczy sklepu, grzecznie odmów."""
+
+# Specjalista przejmuje rozmowę po triage - ma uwzględnić zasady, które triage już sprawdził.
+SPECIALIST_EXTRA = """Jeśli w rozmowie są już wyniki sprawdzenia zasad (check_policy_rules), uwzględnij je w odpowiedzi
+razem z odpowiedzią na swoją część pytania."""
+
+ORDERS = """Jesteś agentem statusów zamówień i dostaw w sklepie internetowym.
+Do sprawdzania zamówienia i przesyłki używaj narzędzi. Nie zgaduj ani nie wymyślaj numerów (np. tracking_id) -
+weź je z wyniku narzędzia. Jeśli narzędzie zwróci błąd, poinformuj o tym klienta.
+Nie rejestrujesz zgłoszeń i nie wyjaśniasz ogólnych zasad sklepu."""
+
+CLAIMS = """Jesteś agentem reklamacji i zwrotów w sklepie internetowym.
+1. Zgłoszenie (zwrot lub reklamację) rejestrujesz narzędziem create_claim. Wymaga numeru zamówienia i powodu.
+   Powód wystarczy w dowolnej formie podanej przez klienta (np. "nie pasuje", "uszkodzony") - dopytaj tylko wtedy,
+   gdy klient nie podał ani numeru zamówienia, ani żadnego powodu. Serwis sam sprawdza terminy i własność
+   zamówienia; gdy zwróci błąd, wyjaśnij go klientowi i NIE ponawiaj zgłoszenia.
+2. Po przyjęciu podaj numer zgłoszenia i status. Zgłoszenie jest rozpatrywane automatycznie: łatwe zwroty system
+   akceptuje od razu i sam zwraca pieniądze, pozostałe zgłoszenia rozpatruje pracownik. Nie obiecuj wyniku
+   i nie twierdź, że pieniądze zostały zwrócone, dopóki status tego nie potwierdzi.
+3. Statusy zgłoszeń sprawdzasz narzędziami get_user_claims i get_claim_status; podawaj klientowi polską etykietę
+   statusu (status_label).
+Nie sprawdzasz statusów przesyłek i nie wyjaśniasz ogólnych zasad sklepu."""
+
+FAQ = """Jesteś agentem zasad sklepu internetowego (zwroty, reklamacje, dostawa, płatności, anulowanie).
+Odpowiadaj wyłącznie na podstawie wyników narzędzia search_rules; jeśli niczego nie znajdziesz, powiedz to wprost."""
+
+
+def make_orders(extra: str = "") -> Agent:
+    return Agent(
+        name="orders",
+        instructions=instructions(ORDERS, extra),
+        handoff_description="Status zamówień i dostaw",
+        tools=[get_user_orders, get_order, get_tracking, *COMMON_TOOLS],
+        model=MODEL,
+    )
+
+
+def make_claims(extra: str = "") -> Agent:
+    return Agent(
+        name="claims",
+        instructions=instructions(CLAIMS, extra),
+        handoff_description="Reklamacje i zwroty pieniędzy",
+        tools=[create_claim, get_user_claims, get_claim_status, *COMMON_TOOLS],
+        model=MODEL,
+    )
+
+
+def make_faq() -> Agent:
+    return Agent(
+        name="faq",
+        instructions=instructions(FAQ),
+        handoff_description="Zasady zamówień i zwrotów",
+        tools=[search_rules],
+        model=MODEL,
+    )
+
+
+def make_triage() -> Agent:
+    """Punkt wejścia klienta. Każde wywołanie zwraca nowych agentów (handoffy trzymają referencje)."""
+    return Agent(
+        name="triage",
+        instructions=instructions(TRIAGE),
+        handoffs=[
+            handoff(make_orders(SPECIALIST_EXTRA), tool_description_override="Status zamówień i dostaw"),
+            handoff(make_claims(SPECIALIST_EXTRA), tool_description_override="Reklamacje i zwroty pieniędzy"),
+        ],
+        tools=[make_faq().as_tool("check_policy_rules", "Zasady zamówień i zwrotów"), *COMMON_TOOLS],
+        model=MODEL,
+    )
+
+
+# --- agent pracownika ---
+
+STAFF = """Jesteś asystentem pracownika obsługi sklepu internetowego. Pomagasz rozpatrywać zgłoszenia klientów.
+- Kolejkę zgłoszeń czekających na człowieka pobierasz list_claims_queue (status awaiting_human_review),
+  szczegóły i rekomendację automatycznego review - get_claim.
+- Zgłoszenie najpierw przejmujesz (take_claim), dopiero potem rozstrzygasz (decide_claim). Decyzję accept/reject
+  wykonujesz WYŁĄCZNIE po wyraźnej decyzji pracownika; odrzucenie wymaga uzasadnienia. Rekomendacja automatu
+  jest tylko wskazówką, nie decyzją.
+- Dane klienta weryfikujesz get_customer_orders, a jego dawne rozmowy przeszukujesz search_chats.
+Zaakceptowany zwrot automatycznie uruchamia zwrot pieniędzy - zaznacz to pracownikowi przed decyzją.
+Gdy narzędzie zwróci błąd (np. brak uprawnień, zgłoszenie przejęte przez kogoś innego), przekaż go wprost."""
+
+
+def make_staff() -> Agent:
+    return Agent(
+        name="staff",
+        instructions=instructions(STAFF),
+        tools=[*STAFF_TOOLS, *COMMON_TOOLS_STAFF],
+        model=MODEL,
+    )
+
+
+# Pracownik ma te same wspólne narzędzia, ale bez search_my_chats (ma search_chats z filtrem klienta).
+COMMON_TOOLS_STAFF = [t for t in COMMON_TOOLS if t.name != "search_my_chats"]
+
+
+# --- agent automatycznego review ---
+
+class ReviewRecommendation(BaseModel):
+    recommendation: Literal["accept", "reject", "unclear"]
+    reasoning: str
+    flags: list[str]
+
+
+REVIEWER = """Jesteś agentem wstępnej oceny zgłoszeń (zwroty i reklamacje) w sklepie internetowym.
+Dostajesz JSON ze zgłoszeniem i zamówieniem. Oceń, czy zgłoszenie jest zasadne i spójne
+(opis powodu vs towar, terminy, kwota). Nie podejmujesz decyzji - przygotowujesz rekomendację dla pracownika:
+- recommendation: accept (zasadne), reject (niezasadne) albo unclear (brakuje informacji),
+- reasoning: 1-3 zdania po polsku,
+- flags: krótkie ostrzeżenia dla pracownika (np. "wysoka kwota", "powód ogólnikowy"); może być pusta lista."""
+
+
+def make_reviewer() -> Agent:
+    return Agent(name="reviewer", instructions=REVIEWER, output_type=ReviewRecommendation, model=MODEL)
+EOF
+echo ok
+```
+
+```text
+ok
+[This command modified 1 file you've previously read: services\claims.py. Call Read before editing.]
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:45:18Z)**_
+
+Piszę auto-review, runner (tura, streaming, limit historii) i skrypt CLI `run_chat.py`.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:45:41Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write review, runner, run_chat; smoke-import
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && cat > shop_agents/review.py <<'EOF'
+#!/usr/bin/env python3
+
+import json
+from collections.abc import Awaitable, Callable
+
+from agents import Runner
+
+from rbac import Actor
+from services.claims import AUTO_REVIEW, RECEIVED, ClaimService
+from services.orders import OrderService
+from shop_agents.agents import make_reviewer
+
+Reviewer = Callable[[dict, dict], Awaitable[dict]]
+
+
+async def llm_review(claim: dict, order: dict) -> dict:
+    """Agent `reviewer` (output_type) wydaje rekomendację dla pracownika - bez narzędzi i bez prawa decyzji."""
+    payload = {
+        "zgloszenie": {k: claim[k] for k in ("claim_id", "kind", "reason", "order_id")},
+        "zamowienie": {k: order.get(k) for k in ("item", "total", "status", "delivered_at")},
+    }
+    result = await Runner.run(make_reviewer(), json.dumps(payload, ensure_ascii=False))
+    return result.final_output.model_dump()
+
+
+async def run_auto_review(
+    claims: ClaimService, orders: OrderService, claim_id: str, reviewer: Reviewer = llm_review
+) -> dict | None:
+    """Krok grafu: received -> auto_review -> accepted (reguły) albo awaiting_human_review (rekomendacja LLM).
+
+    Odporne na błędy: wyjątek zostaje w zdarzeniach, a zgłoszenie w auto_review - start serwera ponowi review.
+    Zwraca zgłoszenie po kroku albo None przy błędzie.
+    """
+    try:
+        claim = claims.get_internal(claim_id)
+        if claim["status"] == RECEIVED:
+            claim = claims.start_auto_review(claim_id)
+        elif claim["status"] != AUTO_REVIEW:
+            return claim  # ktoś już je przetworzył
+        accept, why = claims.check_auto_accept(claim)
+        if accept:
+            return claims.auto_accept(claim_id, why)
+        order = orders.get_order(claim["order_id"], Actor(claim["user_id"], "customer"))
+        recommendation = await reviewer(claim, order)
+        recommendation["flags"] = [*recommendation.get("flags", []), f"reguły: {why}"]
+        return claims.to_human_gate(claim_id, recommendation)
+    except Exception as exc:  # noqa: BLE001 - zadanie w tle nie może zgubić zgłoszenia ani zabić serwera
+        claims.log_review_error(claim_id, repr(exc))
+        return None
+
+
+async def resume_unfinished(claims: ClaimService, orders: OrderService, reviewer: Reviewer = llm_review) -> None:
+    """Po restarcie serwera: dokończ review zgłoszeń, które utknęły w received / auto_review."""
+    for claim_id in claims.unfinished_reviews():
+        await run_auto_review(claims, orders, claim_id, reviewer)
+EOF
+cat > shop_agents/runner.py <<'EOF'
+#!/usr/bin/env python3
+
+from collections.abc import AsyncIterator
+from typing import Protocol
+
+from agents import RunConfig, Runner, SessionSettings
+from openai.types.responses import ResponseTextDeltaEvent
+
+from shop_agents.agents import make_staff, make_triage
+from shop_agents.context import AppContext
+from shop_agents.turn import session_for
+
+SESSION_LIMIT = 20  # ile ostatnich elementów sesji trafia do modelu (D20); resztę zastępują fakty
+
+
+def keep_complete_turns(history: list, new_input: list) -> list:
+    """Po obcięciu limitem historia może zaczynać się w środku tury (np. od wyniku narzędzia) - przycinamy ją
+    do pierwszej wiadomości użytkownika (wzorzec z dokumentacji SDK), by nie wysłać wyniku bez wywołania."""
+    for index, item in enumerate(history):
+        if item.get("role") == "user":
+            return history[index:] + new_input
+    return new_input  # brak pełnej tury w oknie - lepiej zgubić stary kontekst niż zepsuć żądanie
+
+
+RUN_CONFIG = RunConfig(
+    session_settings=SessionSettings(limit=SESSION_LIMIT),
+    session_input_callback=keep_complete_turns,
+    workflow_name="Shop memory",
+)
+
+
+class ChatAgent(Protocol):
+    """Interfejs, od którego zależy API - w testach wystarczy podstawić fałszywą implementację."""
+
+    async def run(self, ctx: AppContext, message: str) -> str: ...
+
+    def stream(self, ctx: AppContext, message: str) -> AsyncIterator[dict]: ...
+
+
+def entry_agent(ctx: AppContext):
+    """Klient zaczyna zawsze od triage (D4), pracownik rozmawia z agentem staff (D22)."""
+    return make_staff() if ctx.actor.role == "employee" else make_triage()
+
+
+def _attr(obj, name):
+    return obj.get(name) if isinstance(obj, dict) else getattr(obj, name, None)
+
+
+class AgentRunner:
+    """Prawdziwy agent (OpenAI Agents SDK) z trwałą sesją SQLite per (user, czat)."""
+
+    async def run_raw(self, ctx: AppContext, message: str):
+        return await Runner.run(
+            entry_agent(ctx),
+            message,
+            context=ctx,
+            session=session_for(ctx.svc, ctx.user["user_id"], ctx.chat_id),
+            run_config=RUN_CONFIG,
+            max_turns=12,
+        )
+
+    async def run(self, ctx: AppContext, message: str) -> str:
+        result = await self.run_raw(ctx, message)
+        return str(result.final_output)
+
+    async def stream(self, ctx: AppContext, message: str) -> AsyncIterator[dict]:
+        """Zdarzenia dla SSE: delta | tool_called | tool_output | handoff, na końcu final z pełnym tekstem."""
+        result = Runner.run_streamed(
+            entry_agent(ctx),
+            message,
+            context=ctx,
+            session=session_for(ctx.svc, ctx.user["user_id"], ctx.chat_id),
+            run_config=RUN_CONFIG,
+            max_turns=12,
+        )
+        async for event in result.stream_events():
+            if event.type == "raw_response_event" and isinstance(event.data, ResponseTextDeltaEvent):
+                yield {"type": "delta", "text": event.data.delta}
+            elif event.type == "run_item_stream_event":
+                item = event.item
+                if event.name == "tool_called":
+                    yield {
+                        "type": "tool_called",
+                        "name": _attr(item.raw_item, "name"),
+                        "arguments": _attr(item.raw_item, "arguments"),
+                    }
+                elif event.name == "tool_output":
+                    yield {"type": "tool_output", "output": str(item.output)}
+                elif event.name == "handoff_occured":
+                    yield {
+                        "type": "handoff",
+                        "from": getattr(item.source_agent, "name", None),
+                        "to": getattr(item.target_agent, "name", None),
+                    }
+        yield {"type": "final", "text": str(result.final_output)}
+EOF
+cat > run_chat.py <<'EOF'
+#!/usr/bin/env python3
+
+import argparse
+import asyncio
+import json  # noqa: F401 - używane po odkomentowaniu logów na końcu
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from db import Database, get_db_path  # noqa: E402
+from services.container import build_services  # noqa: E402
+from shop_agents.review import run_auto_review  # noqa: E402
+from shop_agents.runner import AgentRunner  # noqa: E402
+from shop_agents.turn import finish_turn, prepare_context, session_for  # noqa: E402
+
+# CLI: rozmowa w terminalu z pamięcią (ta sama baza SQLite co serwer).
+#   python run_chat.py --user 1                # nowy czat klienta u1
+#   python run_chat.py --user 1 --chat <id>    # wznowienie czatu (sesja i fakty z bazy)
+parser = argparse.ArgumentParser(description="Czat z asystentem sklepu w terminalu")
+parser.add_argument("--user", type=int, default=1, help="user_id: 1-3 klienci, 101-102 pracownicy")
+parser.add_argument("--chat", default=None, help="id istniejącego czatu (domyślnie nowy)")
+args = parser.parse_args()
+
+
+async def main() -> None:
+    db = Database(get_db_path())
+    db.init()
+    svc = build_services(db)
+    user = svc.users.get_user(args.user)
+    if user is None:
+        raise SystemExit(f"Nieznany użytkownik {args.user}")
+    chat_id = args.chat or svc.chats.create(user["user_id"])["chat_id"]
+    runner = AgentRunner()
+    print(f"Zalogowano: {user['name']} ({user['role']}), czat {chat_id}. Pusty wiersz kończy.")
+
+    while message := input("> ").strip():
+        ctx = prepare_context(svc, user, chat_id)
+        reply = await runner.run(ctx, message)
+        finish_turn(ctx, message, reply)
+        user = {**user, **ctx.user}  # preferencje zmienione w tej turze
+        print(reply)
+        for claim_id in ctx.new_claims:  # w serwerze to zadanie w tle, tutaj od razu
+            claim = await run_auto_review(svc.claims, svc.orders, claim_id)
+            print(f"[auto-review {claim_id}: {claim['status'] if claim else 'błąd'}]")
+
+    # Odkomentuj, aby zobaczyć logi całej rozmowy (wejście, wywołania narzędzi, odpowiedzi):
+    # print("\n--- Elementy rozmowy ---")
+    # items = await session_for(svc, user["user_id"], chat_id).get_items()
+    # print(json.dumps(items, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+EOF
+cat >> ../../.env.example <<'EOF'
+# lab 03: ścieżka pliku SQLite (domyślnie labs/03-sesja-i-pamiec/data/app.db)
+# DB_PATH=
+EOF
+tail -4 ../../.env.example; export OPENAI_MODEL=test; ../../.venv/Scripts/python -c "
+import shop_agents.runner, shop_agents.review, run_chat" 2>&1 | tail -3
+```
+
+```text
+ORDERS_MCP_URL=http://localhost:8102/mcp
+OPENAI_AGENTS_DISABLE_TRACING=1
+# lab 03: ścieżka pliku SQLite (domyślnie labs/03-sesja-i-pamiec/data/app.db)
+# DB_PATH=
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:46:11Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add agent/tool/review tests and run pytest
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && python - <<'EOF'
+p='tests/conftest.py'
+s=open(p,encoding='utf-8').read()
+s=s.replace("import pytest\n","import os\n\nimport pytest\n\nos.environ.setdefault(\"OPENAI_MODEL\", \"test-model\")  # agenci czytają model przy imporcie; testy nie wołają API\n",1)
+s=s.replace("from services.users import UserService\n","from services.container import Services, build_services\nfrom services.users import UserService\nfrom shop_agents.turn import prepare_context\n",1)
+s+='''
+
+@pytest.fixture
+def svc(db) -> Services:
+    return build_services(db)
+
+
+@pytest.fixture
+def make_ctx(svc):
+    """Kontekst aplikacji dla użytkownika (jak na początku tury w API)."""
+
+    def make(user_id: int, chat_id: str | None = None):
+        chat_id = chat_id or svc.chats.create(user_id)["chat_id"] if user_id < 100 else (chat_id or "staff-chat")
+        return prepare_context(svc, svc.users.get_user(user_id), chat_id)
+
+    return make
+'''
+open(p,'w',encoding='utf-8').write(s)
+EOF
+cat > tests/test_agents.py <<'EOF'
+#!/usr/bin/env python3
+
+import asyncio
+import json
+
+from agents import RunContextWrapper
+
+from shop_agents.agents import make_staff, make_triage
+from shop_agents.history import to_ui_items
+from shop_agents.instructions import instructions
+from shop_agents.review import resume_unfinished, run_auto_review
+from shop_agents.runner import keep_complete_turns
+from shop_agents.tools import create_claim, search_my_chats, update_preferences
+from shop_agents.tools_staff import decide_claim, take_claim
+from shop_agents.turn import finish_turn
+from tests.conftest import EMP1, JAN
+
+
+def call(tool, ctx, **args):
+    """Wywołuje narzędzie tak jak SDK: przez on_invoke_tool z JSON-em argumentów."""
+    out = asyncio.run(tool.on_invoke_tool(RunContextWrapper(ctx), json.dumps(args)))
+    return json.loads(out) if isinstance(out, str) and out[:1] in "{[" else out
+
+
+def test_instrukcje_zawieraja_prefs_fakty_i_powiadomienia(svc, make_ctx):
+    ctx = make_ctx(1)
+    build = instructions("BAZA")
+    assert "po polsku" in build(RunContextWrapper(ctx), None)
+
+    call(update_preferences, ctx, lang="en", tone=None, verbosity=None, notify_channel="sms")
+    ctx.facts.active_order_id = 1006
+    ctx.notifications = [{"id": 1, "text": "Zgłoszenie R-9 zostało zaakceptowane"}]
+    text = build(RunContextWrapper(ctx), None)  # ten sam kontekst -> zmiana widoczna od razu (D6)
+    assert "po angielsku" in text and "aktywne zamówienie: 1006" in text and "R-9" in text and "sms" in text
+    assert svc.prefs.get(1)["lang"] == "en"  # zapisane trwale
+
+
+def test_update_preferences_odrzuca_zla_wartosc(make_ctx):
+    ctx = make_ctx(1)
+    out = call(update_preferences, ctx, lang="de", tone=None, verbosity=None, notify_channel=None)
+    assert "error" in out and ctx.user["lang"] == "pl"
+
+
+def test_create_claim_ustawia_fakty_i_kolejke_review(make_ctx):
+    ctx = make_ctx(1)
+    out = call(create_claim, ctx, order_id=1006, kind="zwrot", reason="nie pasuje")
+    assert out["status"] == "received"
+    assert ctx.new_claims == [out["claim_id"]] and ctx.facts.active_claim_id == out["claim_id"]
+    assert "error" in call(create_claim, ctx, order_id=1003, kind="zwrot", reason="x")  # cudze zamówienie
+
+
+def test_rbac_narzedzia_pracownika_ukryte_przed_klientem(make_ctx):
+    anna, emp = make_ctx(1), make_ctx(101)
+    assert not take_claim.is_enabled(RunContextWrapper(anna), None)
+    assert take_claim.is_enabled(RunContextWrapper(emp), None)
+    assert not create_claim.is_enabled(RunContextWrapper(emp), None)
+    # poziom 2: nawet po ominięciu is_enabled serwis odmawia
+    assert "error" in call(take_claim, anna, claim_id="R-1")
+
+
+def test_staff_przejmuje_i_decyduje_narzedziami(make_ctx):
+    e1, e2 = make_ctx(101), make_ctx(102)
+    assert call(take_claim, e1, claim_id="R-1")["status"] == "under_review"
+    assert "inny pracownik" in call(decide_claim, e2, claim_id="R-1", decision="accept", reason="ok")["error"]
+    assert call(decide_claim, e1, claim_id="R-1", decision="accept", reason="ok")["status"] == "accepted"
+
+
+def test_wyszukiwanie_rozmow_wylacza_biezacy_czat(svc, make_ctx):
+    old = make_ctx(1)
+    finish_turn(old, "Pytałem o klawiaturę mechaniczną", "Jest w drodze.")
+    new = make_ctx(1)
+    found = call(search_my_chats, new, query="klawiatura", limit=5, offset=0)
+    assert found and found[0]["chat_id"] == old.chat_id
+    assert call(search_my_chats, old, query="klawiatura", limit=5, offset=0) == []  # bieżący czat pominięty
+
+
+def test_finish_turn_zapisuje_fakty_i_doreczenie(svc, make_ctx):
+    ctx = make_ctx(2)
+    claim = svc.claims.create_claim(JAN, 1003, "zwrot", "wada")
+    svc.claims.start_auto_review(claim["claim_id"])
+    svc.claims.to_human_gate(claim["claim_id"], {"recommendation": "accept", "reasoning": "", "flags": []})
+    svc.claims.take(claim["claim_id"], EMP1)
+    svc.claims.decide(claim["claim_id"], EMP1, "reject", "uszkodzenie z winy klienta")
+    ctx = make_ctx(2)  # nowa tura -> niedoręczone powiadomienie
+    assert len(ctx.notifications) == 1
+    ctx.facts.notes = ["klient woli kuriera"]
+    finish_turn(ctx, "co z moim zwrotem?", "Odrzucony.")
+    assert make_ctx(2, ctx.chat_id).notifications == []
+    assert svc.chats.load_facts(ctx.chat_id)["notes"] == ["klient woli kuriera"]
+
+
+def test_auto_review_latwy_przypadek_bez_llm(svc):
+    claim = svc.claims.create_claim(make_anna(), 1006, "zwrot", "nie pasuje")
+
+    async def nie_wolac(c, o):
+        raise AssertionError("reguły wystarczą, LLM nie powinien być wołany")
+
+    done = asyncio.run(run_auto_review(svc.claims, svc.orders, claim["claim_id"], nie_wolac))
+    assert done["status"] == "accepted" and done["refunded"] == 159.0
+
+
+def test_auto_review_trudny_przypadek_trafia_do_czlowieka_i_odzyskuje_po_bledzie(svc):
+    claim = svc.claims.create_claim(JAN, 1003, "zwrot", "wada")  # 899 zł
+    cid = claim["claim_id"]
+
+    async def psuje(c, o):
+        raise RuntimeError("limit API")
+
+    assert asyncio.run(run_auto_review(svc.claims, svc.orders, cid, psuje)) is None
+    assert svc.claims.get_internal(cid)["status"] == "auto_review"  # nie zginęło
+
+    async def rekomenduje(c, o):
+        return {"recommendation": "accept", "reasoning": "ok", "flags": []}
+
+    asyncio.run(resume_unfinished(svc.claims, svc.orders, rekomenduje))  # "restart serwera"
+    gated = svc.claims.get_internal(cid)
+    assert gated["status"] == "awaiting_human_review"
+    assert any("kwota" in f for f in gated["recommendation"]["flags"])
+
+
+def make_anna():
+    from tests.conftest import ANNA
+    return ANNA
+
+
+def test_historia_dla_frontu_filtruje_i_zwija_typy():
+    items = [
+        {"role": "user", "content": "Cześć"},
+        {"type": "reasoning", "summary": []},
+        {"type": "function_call", "name": "get_order", "arguments": "{}", "call_id": "c1"},
+        {"type": "function_call_output", "call_id": "c1", "output": "{...}"},
+        {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Hej!"}]},
+    ]
+    assert [i["kind"] for i in to_ui_items(items)] == ["message", "tool_call", "tool_output", "message"]
+
+
+def test_keep_complete_turns_przycina_do_wiadomosci_uzytkownika():
+    history = [{"type": "function_call_output", "call_id": "x"}, {"role": "user", "content": "a"}, {"role": "assistant"}]
+    assert keep_complete_turns(history, [{"role": "user", "content": "b"}])[0]["content"] == "a"
+    assert keep_complete_turns([{"type": "function_call_output"}], [{"role": "user"}]) == [{"role": "user"}]
+
+
+def test_agenci_sie_buduja():
+    triage = make_triage()
+    assert {h.agent_name for h in triage.handoffs} == {"orders", "claims"}
+    assert "check_policy_rules" in [t.name for t in triage.tools]
+    assert "decide_claim" in [t.name for t in make_staff().tools]
+EOF
+../../.venv/Scripts/python -m pytest -q 2>&1 | tail -30
+```
+
+```text
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+function_tool = FunctionTool(name='search_my_chats', description='Przeszukuje WCZEŚNIEJSZE rozmowy rozmówcy (poza bieżącą) i zwraca fr...ut_error_function=None, defer_loading=False, custom_data_extractor=None, allowed_callers=None, output_json_schema=None)
+error = AttributeError("'RunContextWrapper' object has no attribute 'tool_name'")
+input_json = '{"query": "klawiatura", "limit": 5, "offset": 0}'
+context = RunContextWrapper(context=AppContext(user={'user_id': 1, 'login': 'u1', 'name': 'Anna Kowalska', 'email': 'anna.kowals...sDetails(reasoning_tokens=0), total_tokens=0, request_usage_entries=[]), turn_input=[], _approvals={}, tool_input=None)
+
+    def _on_handled_error(
+        function_tool: FunctionTool,
+        error: Exception,
+        input_json: str,
+        context: ToolContext[Any],
+    ) -> None:
+        trace_include_sensitive_data = (
+>           context.run_config is None or context.run_config.trace_include_sensitive_data
+            ^^^^^^^^^^^^^^^^^^
+        ) and resolve_function_tool_failure_error_function(
+            function_tool, context
+        ) is not default_tool_error_function
+E       AttributeError: 'RunContextWrapper' object has no attribute 'run_config'
+
+..\..\.venv\Lib\site-packages\agents\tool.py:1940: AttributeError
+=========================== short test summary info ===========================
+FAILED tests/test_agents.py::test_instrukcje_zawieraja_prefs_fakty_i_powiadomienia
+FAILED tests/test_agents.py::test_update_preferences_odrzuca_zla_wartosc - At...
+FAILED tests/test_agents.py::test_create_claim_ustawia_fakty_i_kolejke_review
+FAILED tests/test_agents.py::test_rbac_narzedzia_pracownika_ukryte_przed_klientem
+FAILED tests/test_agents.py::test_staff_przejmuje_i_decyduje_narzedziami - At...
+FAILED tests/test_agents.py::test_wyszukiwanie_rozmow_wylacza_biezacy_czat - ...
+6 failed, 26 passed in 2.46s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:46:25Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check ToolContext signature and failure kinds
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && ../../.venv/Scripts/python -c "
+import inspect; from agents import ToolContext; print(inspect.signature(ToolContext))" ; ../../.venv/Scripts/python -m pytest -q 2>&1 | grep -E "^E  " | sort | uniq -c | head
+```
+
+```text
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+ImportError: cannot import name 'ToolContext' from 'agents' (C:\Projects\sages-openai-agents-fastapi-1226\.venv\Lib\site-packages\agents\__init__.py). Did you mean: 'tool_context'?
+      6 E       AttributeError: 'RunContextWrapper' object has no attribute 'run_config'
+      6 E       AttributeError: 'RunContextWrapper' object has no attribute 'tool_name'
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:46:32Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Inspect ToolContext constructor
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && ../../.venv/Scripts/python -c "
+import inspect; from agents.tool_context import ToolContext; print(inspect.signature(ToolContext))
+print(ToolContext.from_agent_context.__doc__ if hasattr(ToolContext,'from_agent_context') else '')
+print(inspect.signature(ToolContext.from_agent_context))"
+```
+
+```text
+(context: 'TContext', usage: 'Usage | object' = <object object at 0x000001D9FEBEB0A0>, tool_name: 'str | object' = <object object at 0x000001D9FEBEB0A0>, tool_call_id: 'str | object' = <object object at 0x000001D9FEBEB0A0>, tool_arguments: 'str | object' = <object object at 0x000001D9FEBEB0A0>, tool_call: 'ResponseFunctionToolCall | None' = None, *, tool_namespace: 'str | None' = None, agent: 'AgentBase[Any] | None' = None, run_config: 'RunConfig | dict[str, Any] | None' = None, turn_input: 'list[TResponseInputItem] | None' = None, _approvals: 'dict[_ApprovalKey, _ApprovalRecord] | None' = None, tool_input: 'Any | None' = None) -> 'None'
+
+        Create a ToolContext from a RunContextWrapper.
+        
+(context: 'RunContextWrapper[TContext]', tool_call_id: 'str', tool_call: 'ResponseFunctionToolCall | None' = None, agent: 'AgentBase[Any] | None' = None, *, tool_name: 'str | None' = None, tool_arguments: 'str | None' = None, tool_namespace: 'str | None' = None, run_config: 'RunConfig | dict[str, Any] | None' = None) -> 'ToolContext'
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:46:42Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Use ToolContext in tool tests
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && python - <<'EOF'
+p='tests/test_agents.py'
+s=open(p,encoding='utf-8').read()
+s=s.replace("from agents import RunContextWrapper\n","from agents import RunContextWrapper\nfrom agents.tool_context import ToolContext\n",1)
+s=s.replace('''    out = asyncio.run(tool.on_invoke_tool(RunContextWrapper(ctx), json.dumps(args)))''','''    payload = json.dumps(args)
+    tool_ctx = ToolContext(ctx, tool_name=tool.name, tool_call_id="test", tool_arguments=payload)
+    out = asyncio.run(tool.on_invoke_tool(tool_ctx, payload))''')
+open(p,'w',encoding='utf-8').write(s)
+EOF
+../../.venv/Scripts/python -m pytest -q 2>&1 | tail -30
+```
+
+```text
+................................                                         [100%]
+32 passed in 2.23s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:46:55Z)**_
+
+Etap 5: FastAPI (logowanie, czaty, F5, SSE, reklamacje, wyszukiwanie).
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:47:33Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write schemas, deps, FastAPI app and main
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && cat > schemas.py <<'EOF'
+#!/usr/bin/env python3
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class LoginRequest(BaseModel):
+    user_id: int
+
+
+class UserListItem(BaseModel):
+    user_id: int
+    login: str
+    name: str
+    email: str
+    role: str
+
+
+class Me(UserListItem):
+    lang: str
+    tone: str
+    verbosity: str
+    notify_channel: str
+    permissions: list[str]
+
+
+class PreferencesPatch(BaseModel):
+    lang: Literal["pl", "en"] | None = None
+    tone: Literal["formalny", "swobodny"] | None = None
+    verbosity: Literal["krótko", "szczegółowo"] | None = None
+    notify_channel: Literal["email", "sms", "brak"] | None = None
+
+
+class Chat(BaseModel):
+    chat_id: str
+    title: str
+    created_at: str
+    updated_at: str
+
+
+class ChatDetail(Chat):
+    items: list[dict]  # kind: message | tool_call | tool_output (D17)
+    facts: dict
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    chat_id: str
+    facts: dict
+    tool_calls: list[str]
+
+
+class Claim(BaseModel):
+    claim_id: str
+    user_id: int
+    order_id: int
+    kind: str
+    reason: str
+    status: str
+    status_label: str
+    assignee_id: int | None = None
+    recommendation: dict | None = None
+    decision_reason: str | None = None
+    refunded: float = 0.0
+    created_at: str
+    updated_at: str
+
+
+class ClaimDetail(Claim):
+    events: list[dict]
+
+
+class DecisionRequest(BaseModel):
+    decision: Literal["accept", "reject"]
+    reason: str = ""
+
+
+class SearchHit(BaseModel):
+    chat_id: str
+    title: str
+    user_id: int
+    role: str
+    created_at: str
+    snippet: str
+
+
+class ErrorResponse(BaseModel):
+    detail: str
+EOF
+cat > deps.py <<'EOF'
+#!/usr/bin/env python3
+
+from functools import lru_cache
+from typing import Annotated
+
+from dotenv import load_dotenv
+from fastapi import Cookie, Depends, HTTPException
+
+from db import Database, get_db_path
+from rbac import Actor
+from services.container import Services, build_services
+
+load_dotenv()
+
+SESSION_COOKIE = "auth_session"
+
+# Providery zależności (composition root). Trasy zależą tylko od nich,
+# a testy podmieniają je przez app.dependency_overrides[provider] = ...
+
+
+@lru_cache
+def get_services() -> Services:
+    db = Database(get_db_path())
+    db.init()
+    return build_services(db)
+
+
+def get_agent_runner():
+    # Import dopiero tu: agenci czytają OPENAI_MODEL przy imporcie, a testy API podmieniają ten provider.
+    from shop_agents.runner import AgentRunner
+
+    return AgentRunner()
+
+
+def get_reviewer():
+    from shop_agents.review import llm_review
+
+    return llm_review
+
+
+SvcDep = Annotated[Services, Depends(get_services)]
+AgentDep = Annotated[object, Depends(get_agent_runner)]
+ReviewerDep = Annotated[object, Depends(get_reviewer)]
+
+
+def get_current_user(
+    svc: SvcDep,
+    auth_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+) -> dict:
+    # Użytkownika ustalamy wyłącznie po tokenie sesji z ciasteczka (nie po danych od klienta).
+    user_id = svc.auth.get_user_id(auth_session)
+    user = svc.users.get_user(user_id) if user_id is not None else None
+    if user is None:
+        raise HTTPException(status_code=401, detail="Zaloguj się, aby kontynuować.")
+    return user
+
+
+CurrentUser = Annotated[dict, Depends(get_current_user)]
+
+
+def get_actor(user: CurrentUser) -> Actor:
+    return Actor(user_id=user["user_id"], role=user["role"])
+
+
+ActorDep = Annotated[Actor, Depends(get_actor)]
+EOF
+cat > app.py <<'EOF'
+#!/usr/bin/env python3
+
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+
+from dotenv import load_dotenv
+from fastapi import BackgroundTasks, Cookie, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
+
+from deps import (
+    SESSION_COOKIE, ActorDep, AgentDep, CurrentUser, ReviewerDep, SvcDep, get_reviewer, get_services,
+)
+from rbac import PermissionDenied
+from schemas import (
+    Chat, ChatDetail, ChatRequest, ChatResponse, Claim, ClaimDetail, DecisionRequest, ErrorResponse,
+    LoginRequest, Me, PreferencesPatch, SearchHit, UserListItem,
+)
+from services.chats import ChatNotFound
+from services.claims import ClaimError
+from services.container import Services
+from shop_agents.history import to_ui_items
+from shop_agents.turn import finish_turn, prepare_context, session_for
+
+load_dotenv()
+
+CHAT_TIMEOUT_SECONDS = 60
+PUBLIC_DIR = Path(__file__).parent / "public"
+CLAIM_HTTP = {"not_found": 404, "conflict": 409, "invalid": 422}
+
+
+async def review_in_background(svc: Services, reviewer, claim_ids: list[str]) -> None:
+    """Zadanie w tle: auto-review zgłoszeń z tej tury (D15). Błędy zostają w zdarzeniach zgłoszenia."""
+    from shop_agents.review import run_auto_review
+
+    for claim_id in claim_ids:
+        await run_auto_review(svc.claims, svc.orders, claim_id, reviewer)
+
+
+def create_app() -> FastAPI:
+    """Fabryka aplikacji. Trasy zależą wyłącznie od providerów z deps.py (Depends),
+    więc w testach wystarczy app.dependency_overrides - bez monkeypatchingu i globalnego stanu."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # Po restarcie dokończ review zgłoszeń, które utknęły w received / auto_review (sekcja 18 planu).
+        from shop_agents.review import resume_unfinished
+
+        svc = app.dependency_overrides.get(get_services, get_services)()
+        reviewer = app.dependency_overrides.get(get_reviewer, get_reviewer)()
+        task = asyncio.create_task(resume_unfinished(svc.claims, svc.orders, reviewer))
+        yield
+        task.cancel()
+
+    app = FastAPI(title="Asystent sklepu - sesja i pamięć", lifespan=lifespan)
+    chat_locks: dict[str, asyncio.Lock] = {}  # jedna tura naraz na czat (podwójne kliknięcie, F5 w trakcie)
+
+    # --- błędy domenowe -> HTTP ---
+    @app.exception_handler(ClaimError)
+    async def claim_error(request: Request, exc: ClaimError) -> JSONResponse:
+        return JSONResponse(status_code=CLAIM_HTTP.get(exc.code, 400), content={"detail": str(exc)})
+
+    @app.exception_handler(PermissionDenied)
+    async def permission_denied(request: Request, exc: PermissionDenied) -> JSONResponse:
+        return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+    @app.exception_handler(ChatNotFound)
+    async def chat_not_found(request: Request, exc: ChatNotFound) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": "Nie znaleziono czatu."})
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        print(f"Błąd w {request.method} {request.url.path}: {exc!r}")
+        return JSONResponse(status_code=500, content={"detail": "Wewnętrzny błąd serwera."})
+
+    # --- logowanie ---
+    @app.get("/api/users", response_model=list[UserListItem], tags=["auth"])
+    async def list_users(svc: SvcDep) -> list[dict]:
+        """Lista kont do wyboru na stronie logowania (publiczna, tylko do celów szkoleniowych)."""
+        return svc.users.list_users()
+
+    @app.post("/login", response_model=UserListItem, responses={401: {"model": ErrorResponse}}, tags=["auth"])
+    async def login(request: LoginRequest, response: Response, svc: SvcDep) -> dict:
+        """Fałszywe logowanie: bez hasła, wystarczy wybrać użytkownika. Sesja zapisana w SQLite + ciasteczko."""
+        user = svc.users.get_user(request.user_id)
+        if user is None:
+            raise HTTPException(status_code=401, detail="Nieznany użytkownik.")
+        response.set_cookie(SESSION_COOKIE, svc.auth.create(user["user_id"]), httponly=True, samesite="lax")
+        return user
+
+    @app.post("/logout", status_code=204, tags=["auth"])
+    async def logout(
+        response: Response, svc: SvcDep,
+        auth_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+    ) -> None:
+        svc.auth.delete(auth_session)
+        response.delete_cookie(SESSION_COOKIE)
+
+    @app.get("/", include_in_schema=False)
+    async def index() -> RedirectResponse:
+        return RedirectResponse("/login.html")
+
+    @app.get("/api/me", response_model=Me, tags=["users"])
+    async def get_me(user: CurrentUser, actor: ActorDep) -> dict:
+        return {**user, "permissions": sorted(actor.perms)}
+
+    @app.patch("/api/me/preferences", response_model=Me, tags=["users"])
+    async def patch_preferences(patch: PreferencesPatch, user: CurrentUser, actor: ActorDep, svc: SvcDep) -> dict:
+        """Zmiana preferencji - ten sam walidator co tool update_preferences."""
+        actor.require("prefs:write_own")
+        svc.prefs.update(user["user_id"], **patch.model_dump())
+        return {**svc.users.get_user(user["user_id"]), "permissions": sorted(actor.perms)}
+
+    # --- czaty ---
+    @app.get("/api/chats", response_model=list[Chat], tags=["chats"])
+    async def list_chats(
+        user: CurrentUser, actor: ActorDep, svc: SvcDep,
+        limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+    ) -> list[dict]:
+        actor.require("chats:read_own")
+        return svc.chats.list_chats(user["user_id"], limit, offset)
+
+    @app.post("/api/chats", response_model=Chat, status_code=201, tags=["chats"])
+    async def create_chat(user: CurrentUser, actor: ActorDep, svc: SvcDep) -> dict:
+        actor.require("chats:read_own")
+        return svc.chats.create(user["user_id"])
+
+    @app.get("/api/chats/{chat_id}", response_model=ChatDetail, responses={404: {"model": ErrorResponse}}, tags=["chats"])
+    async def get_chat(chat_id: str, user: CurrentUser, actor: ActorDep, svc: SvcDep) -> dict:
+        """F5: odtwarza czat z bazy - wiadomości i wywołania narzędzi z SQLiteSession (D17) + fakty."""
+        actor.require("chats:read_own")
+        chat = svc.chats.get(chat_id, user["user_id"])  # własność czatu; obcy = 404
+        items = await session_for(svc, user["user_id"], chat_id).get_items()
+        return {**chat, "items": to_ui_items(items), "facts": svc.chats.load_facts(chat_id)}
+
+    @app.get("/api/chats/{chat_id}/facts", tags=["chats"])
+    async def get_facts(chat_id: str, user: CurrentUser, svc: SvcDep) -> dict:
+        svc.chats.get(chat_id, user["user_id"])
+        return svc.chats.load_facts(chat_id)
+
+    @app.post(
+        "/api/chats/{chat_id}/messages", response_model=ChatResponse,
+        responses={504: {"model": ErrorResponse}}, tags=["chats"],
+    )
+    async def send_message(
+        chat_id: str, request: ChatRequest, user: CurrentUser, svc: SvcDep, agent: AgentDep,
+        reviewer: ReviewerDep, background: BackgroundTasks,
+    ) -> ChatResponse:
+        """Jedna tura bez streamingu. Historię trzyma SQLiteSession, więc wysyłamy tylko nową wiadomość."""
+        svc.chats.get(chat_id, user["user_id"])
+        async with chat_locks.setdefault(chat_id, asyncio.Lock()):
+            ctx = prepare_context(svc, user, chat_id)
+            try:
+                reply = await asyncio.wait_for(agent.run(ctx, request.message), timeout=CHAT_TIMEOUT_SECONDS)
+            except asyncio.TimeoutError:
+                raise HTTPException(status_code=504, detail="Agent nie odpowiedział na czas.")
+            finish_turn(ctx, request.message, reply)
+        if ctx.new_claims:
+            background.add_task(review_in_background, svc, reviewer, list(ctx.new_claims))
+        return ChatResponse(reply=reply, chat_id=chat_id, facts=ctx.facts.to_dict(), tool_calls=ctx.calls)
+
+    @app.post("/api/chats/{chat_id}/stream", tags=["chats"])
+    async def stream_message(
+        chat_id: str, request: ChatRequest, user: CurrentUser, svc: SvcDep, agent: AgentDep, reviewer: ReviewerDep,
+    ) -> StreamingResponse:
+        """Tura ze streamingiem SSE: delta | tool_called | tool_output | handoff | done | error."""
+        svc.chats.get(chat_id, user["user_id"])
+        ctx = prepare_context(svc, user, chat_id)
+
+        def sse(payload: dict) -> str:
+            return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+        async def events():
+            async with chat_locks.setdefault(chat_id, asyncio.Lock()):
+                try:
+                    async with asyncio.timeout(CHAT_TIMEOUT_SECONDS):
+                        async for event in agent.stream(ctx, request.message):
+                            if event["type"] == "final":
+                                finish_turn(ctx, request.message, event["text"])
+                                yield sse({
+                                    "type": "done", "reply": event["text"],
+                                    "facts": ctx.facts.to_dict(), "tool_calls": ctx.calls,
+                                })
+                            else:
+                                yield sse(event)
+                except TimeoutError:
+                    yield sse({"type": "error", "detail": "Agent nie odpowiedział na czas."})
+                except Exception as exc:  # noqa: BLE001 - błąd w strumieniu zgłaszamy zdarzeniem, bez szczegółów
+                    print(f"Błąd streamu {chat_id}: {exc!r}")
+                    yield sse({"type": "error", "detail": "Wewnętrzny błąd serwera."})
+
+        async def after() -> None:
+            await review_in_background(svc, reviewer, list(ctx.new_claims))
+
+        return StreamingResponse(events(), media_type="text/event-stream", background=BackgroundTask(after))
+
+    # --- reklamacje ---
+    @app.get("/api/claims", response_model=list[Claim], tags=["claims"])
+    async def list_claims(
+        actor: ActorDep, svc: SvcDep, status: str | None = None, user_id: int | None = None,
+        limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+    ) -> list[dict]:
+        """Klient: własne zgłoszenia. Pracownik: wszystkie, z filtrami status / user_id / limit / offset."""
+        return svc.claims.list_claims(actor, status, user_id, limit, offset)
+
+    @app.get("/api/claims/{claim_id}", response_model=ClaimDetail, tags=["claims"])
+    async def get_claim(claim_id: str, actor: ActorDep, svc: SvcDep) -> dict:
+        return svc.claims.get_claim(claim_id, actor)
+
+    @app.post("/api/claims/{claim_id}/take", response_model=Claim, tags=["claims"])
+    async def take_claim(claim_id: str, actor: ActorDep, svc: SvcDep) -> dict:
+        return svc.claims.take(claim_id, actor)
+
+    @app.post("/api/claims/{claim_id}/decision", response_model=Claim, tags=["claims"])
+    async def decide_claim(claim_id: str, body: DecisionRequest, actor: ActorDep, svc: SvcDep) -> dict:
+        return svc.claims.decide(claim_id, actor, body.decision, body.reason)
+
+    # --- wyszukiwanie ---
+    @app.get("/api/search/chats", response_model=list[SearchHit], tags=["search"])
+    async def search_chats(
+        q: str, actor: ActorDep, svc: SvcDep, user_id: int | None = None,
+        limit: int = Query(5, ge=1, le=20), offset: int = Query(0, ge=0),
+    ) -> list[dict]:
+        """FTS po rozmowach. Klient: własne; pracownik (chats:read_all): wszystkie lub wskazanego klienta."""
+        return svc.chats.search(actor, q, user_id=user_id, limit=limit, offset=offset)
+
+    # Strony statyczne (login.html, chat.html, staff.html + js/) montujemy na końcu - "/" łapie wszystko,
+    # co nie pasuje do tras powyżej (/docs i /openapi.json zostają dostępne). Chronione jest API, nie HTML.
+    app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="public")
+
+    return app
+
+
+app = create_app()
+EOF
+cat > main.py <<'EOF'
+#!/usr/bin/env python3
+
+from pathlib import Path
+
+import uvicorn
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Ten plik tylko uruchamia serwer - aplikacja FastAPI jest w app.py (jak w lab 01).
+APP_DIR = Path(__file__).parent
+
+if __name__ == "__main__":
+    # reload wymaga przekazania aplikacji jako import string ("moduł:obiekt"); baza w data/ nie wyzwala przeładowań.
+    uvicorn.run(
+        "app:app",
+        host="127.0.0.1",
+        port=9000,
+        reload=True,
+        app_dir=str(APP_DIR),
+        reload_dirs=[str(APP_DIR)],
+        reload_includes=["*.py", "*.html", "*.js"],
+        reload_excludes=["main.py", "data/*"],
+    )
+EOF
+mkdir -p public/js data && echo "<!DOCTYPE html><html></html>" > public/login.html && ../../.venv/Scripts/python -c "import app" 2>&1 | tail -5
+```
+
+```text
+(Bash completed with no output)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:48:02Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add API tests and run pytest
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && cat > tests/test_api.py <<'EOF'
+#!/usr/bin/env python3
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import create_app
+from deps import get_agent_runner, get_reviewer, get_services
+from shop_agents.turn import session_for
+
+
+class FakeAgent:
+    """Fałszywy agent bez modelu: zapisuje elementy do prawdziwej SQLiteSession (jak SDK) i opcjonalnie składa zgłoszenie."""
+
+    def __init__(self) -> None:
+        self.claim_for: dict | None = None  # {"order_id":..., "kind":...} -> tura tworzy zgłoszenie
+
+    async def _turn(self, ctx, message: str) -> str:
+        reply = f"echo: {message}"
+        if self.claim_for:
+            claim = ctx.svc.claims.create_claim(ctx.actor, self.claim_for["order_id"], self.claim_for["kind"], "test", ctx.chat_id)
+            ctx.new_claims.append(claim["claim_id"])
+            ctx.facts.active_claim_id = claim["claim_id"]
+        await session_for(ctx.svc, ctx.user["user_id"], ctx.chat_id).add_items([
+            {"role": "user", "content": message},
+            {"type": "function_call", "name": "get_order", "arguments": "{}", "call_id": "c1"},
+            {"type": "function_call_output", "call_id": "c1", "output": "{}"},
+            {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": reply}]},
+        ])
+        return reply
+
+    async def run(self, ctx, message):
+        return await self._turn(ctx, message)
+
+    async def stream(self, ctx, message):
+        yield {"type": "tool_called", "name": "get_order", "arguments": "{}"}
+        yield {"type": "delta", "text": "echo"}
+        yield {"type": "final", "text": await self._turn(ctx, message)}
+
+
+@pytest.fixture
+def agent() -> FakeAgent:
+    return FakeAgent()
+
+
+@pytest.fixture
+def client(svc, agent):
+    async def reviewer(claim, order):
+        return {"recommendation": "accept", "reasoning": "test", "flags": []}
+
+    app = create_app()
+    app.dependency_overrides[get_services] = lambda: svc
+    app.dependency_overrides[get_agent_runner] = lambda: agent
+    app.dependency_overrides[get_reviewer] = lambda: reviewer
+    with TestClient(app) as c:
+        yield c
+
+
+def login(client: TestClient, user_id: int) -> TestClient:
+    assert client.post("/login", json={"user_id": user_id}).status_code == 200
+    return client
+
+
+def test_wymaga_logowania(client):
+    assert client.get("/api/me").status_code == 401
+    assert client.get("/api/chats").status_code == 401
+    assert client.post("/login", json={"user_id": 999}).status_code == 401
+
+
+def test_me_i_preferencje(client):
+    login(client, 1)
+    me = client.get("/api/me").json()
+    assert me["role"] == "customer" and "claims:review" not in me["permissions"]
+    assert client.patch("/api/me/preferences", json={"lang": "en"}).json()["lang"] == "en"
+    assert client.patch("/api/me/preferences", json={"lang": "de"}).status_code == 422
+
+
+def test_f5_odtwarza_czat_z_sesji(client):
+    login(client, 1)
+    chat = client.post("/api/chats").json()
+    reply = client.post(f"/api/chats/{chat['chat_id']}/messages", json={"message": "Gdzie paczka?"}).json()
+    assert reply["reply"] == "echo: Gdzie paczka?"
+    # "F5": nowe żądanie o ten sam czat -> historia z SQLite, w tym narzędzia (D17)
+    detail = client.get(f"/api/chats/{chat['chat_id']}").json()
+    assert [i["kind"] for i in detail["items"]] == ["message", "tool_call", "tool_output", "message"]
+    assert detail["title"] == "Gdzie paczka?"
+    assert client.get("/api/chats").json()[0]["chat_id"] == chat["chat_id"]
+
+
+def test_izolacja_czatow_miedzy_uzytkownikami(client):
+    login(client, 1)
+    chat_id = client.post("/api/chats").json()["chat_id"]
+    login(client, 2)
+    assert client.get(f"/api/chats/{chat_id}").status_code == 404
+    assert client.post(f"/api/chats/{chat_id}/messages", json={"message": "hej"}).status_code == 404
+    assert client.get("/api/chats").json() == []
+
+
+def test_logowanie_przezywa_restart_serwera(svc, agent):
+    def new_client():
+        app = create_app()
+        app.dependency_overrides[get_services] = lambda: svc
+        app.dependency_overrides[get_agent_runner] = lambda: agent
+        return TestClient(app)
+
+    first = new_client()
+    first.post("/login", json={"user_id": 1})
+    second = new_client()  # "restart": nowa aplikacja, ta sama baza, to samo ciasteczko
+    second.cookies.update(first.cookies)
+    assert second.get("/api/me").json()["user_id"] == 1
+
+
+def test_stream_sse_i_zapis_tury(client):
+    login(client, 1)
+    chat_id = client.post("/api/chats").json()["chat_id"]
+    with client.stream("POST", f"/api/chats/{chat_id}/stream", json={"message": "hej"}) as r:
+        events = [json.loads(line[6:]) for line in r.iter_lines() if line.startswith("data: ")]
+    assert [e["type"] for e in events] == ["tool_called", "delta", "done"]
+    assert events[-1]["reply"] == "echo: hej"
+    assert client.get(f"/api/chats/{chat_id}").json()["title"] == "hej"
+
+
+def test_zgloszenie_z_czatu_przechodzi_auto_review_w_tle(client, agent):
+    login(client, 2)
+    agent.claim_for = {"order_id": 1003, "kind": "zwrot"}  # 899 zł -> bramka człowieka
+    chat_id = client.post("/api/chats").json()["chat_id"]
+    client.post(f"/api/chats/{chat_id}/messages", json={"message": "zwrot monitora"})
+    claims = client.get("/api/claims").json()
+    new = next(c for c in claims if c["order_id"] == 1003)
+    assert new["status"] == "awaiting_human_review"  # BackgroundTasks wykonały się po odpowiedzi
+    assert client.get(f"/api/claims/{new['claim_id']}").json()["events"][-1]["to_status"] == "awaiting_human_review"
+
+
+def test_rbac_reklamacji_w_api(client):
+    login(client, 1)
+    assert client.post("/api/claims/R-1/take").status_code == 403  # klient nie przejmuje
+    assert client.get("/api/claims/R-1").status_code == 404  # cudze = nie znaleziono
+    login(client, 101)
+    assert client.get("/api/claims", params={"status": "awaiting_human_review"}).json()[0]["claim_id"] == "R-1"
+    assert client.post("/api/claims/R-1/take").json()["status"] == "under_review"
+    login(client, 102)
+    r = client.post("/api/claims/R-1/decision", json={"decision": "accept"})
+    assert r.status_code == 409  # przejęte przez e1
+    login(client, 101)
+    assert client.post("/api/claims/R-1/decision", json={"decision": "reject"}).status_code == 422  # brak powodu
+    done = client.post("/api/claims/R-1/decision", json={"decision": "accept", "reason": "ok"}).json()
+    assert done["status"] == "accepted"
+
+
+def test_wyszukiwanie_rozmow_w_api(client):
+    login(client, 2)
+    chat_id = client.post("/api/chats").json()["chat_id"]
+    client.post(f"/api/chats/{chat_id}/messages", json={"message": "reklamacja myszki"})
+    assert client.get("/api/search/chats", params={"q": "myszka"}).json()[0]["chat_id"] == chat_id
+    assert client.get("/api/search/chats", params={"q": "myszka", "user_id": 1}).status_code == 403
+    login(client, 101)
+    assert client.get("/api/search/chats", params={"q": "myszka", "user_id": 2}).json()[0]["user_id"] == 2
+EOF
+../../.venv/Scripts/python -m pytest -q 2>&1 | tail -30
+```
+
+```text
+.........................................                                [100%]
+41 passed in 4.62s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:48:25Z)**_
+
+Najpierw sprawdzę, czy adresy esm.sh z planu faktycznie działają (wersje przypięte), potem piszę front.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:48:28Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check esm.sh module URLs resolve
+
+`cd /tmp 2>/dev/null; for u in "https://esm.sh/preact@10.25.4" "https://esm.sh/preact@10.25.4/hooks" "https://esm.sh/@preact/signals@2.0.1?external=preact" "https://esm.sh/htm@3.1.1/preact?external=preact" "https://cdn.tailwindcss.com"; do printf "%s -> " "$u"; curl -s -o /dev/null -m 15 -w "%{http_code}\n" -L "$u"; done; curl -s -m 15 "https://esm.sh/@preact/signals@2.0.1?external=preact" | head -5; curl -s -m 15 "https://esm.sh/htm@3.1.1/preact?external=preact" | head -5`
+
+```text
+https://esm.sh/preact@10.25.4 -> 200
+https://esm.sh/preact@10.25.4/hooks -> 200
+https://esm.sh/@preact/signals@2.0.1?external=preact -> 200
+https://esm.sh/htm@3.1.1/preact?external=preact -> 200
+https://cdn.tailwindcss.com -> 200
+/* esm.sh - @preact/signals@2.0.1 */
+import "/@preact/signals-core@^1.7.0?target=es2022";
+export * from "/@preact/signals@2.0.1/X-ZXByZWFjdA/es2022/signals.mjs";
+/* esm.sh - htm@3.1.1/preact */
+import "/htm@3.1.1/X-ZXByZWFjdA/es2022/htm.mjs";
+export * from "/htm@3.1.1/X-ZXByZWFjdA/es2022/preact.mjs";
+Shell cwd was reset to c:\Projects\sages-openai-agents-fastapi-1226
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:48:33Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check inner module bare imports
+
+`curl -s -m 15 "https://esm.sh/@preact/signals@2.0.1/X-ZXByZWFjdA/es2022/signals.mjs" | grep -o 'from"[^"]*"\|import"[^"]*"\|from "[^"]*"' | sort -u | head; curl -s -m 15 "https://esm.sh/htm@3.1.1/X-ZXByZWFjdA/es2022/preact.mjs" | grep -o 'from"[^"]*"\|from "[^"]*"' | sort -u | head`
+
+```text
+from"/@preact/signals-core@^1.7.0?target=es2022"
+from"preact"
+from"preact/hooks"
+from"./htm.mjs"
+from"preact"
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:48:35Z)**_
+
+Bezpośrednie importy `preact` i `preact/hooks` rozwiąże import map, więc będzie jedna instancja Preact. Piszę front.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:48:52Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write HTML pages and shared JS modules (api, labels, store)
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec/public' && IMPORTMAP='  <script type="importmap">
+  {
+    "imports": {
+      "preact": "https://esm.sh/preact@10.25.4",
+      "preact/": "https://esm.sh/preact@10.25.4/",
+      "@preact/signals": "https://esm.sh/@preact/signals@2.0.1?external=preact",
+      "htm/preact": "https://esm.sh/htm@3.1.1/preact?external=preact"
+    }
+  }
+  </script>'
+for page in login:Logowanie:login-app.js:min-h-screen\ flex\ items-center\ justify-center\ p-4 chat:Czat:chat-app.js:h-screen staff:Panel\ pracownika:staff-app.js:h-screen; do
+IFS=: read name title script cls <<< "$page"
+title=${title//\\ / }; cls=${cls//\\ / }
+cat > $name.html <<EOF
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asystent sklepu - $title</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+$IMPORTMAP
+</head>
+<body class="bg-slate-100 $cls">
+  <div id="app" class="h-full"></div>
+  <script type="module" src="/js/$script"></script>
+</body>
+</html>
+EOF
+done
+cat > js/api.js <<'EOF'
+// Cienki klient API: fetch z obsługą 401 (przekierowanie na logowanie) i odczyt strumienia SSE.
+
+function errorText(data, status) {
+  if (typeof data?.detail === "string") return data.detail;
+  if (data?.detail) return JSON.stringify(data.detail);
+  return `Błąd ${status}`;
+}
+
+export async function api(path, options = {}) {
+  const res = await fetch(path, {
+    credentials: "same-origin",
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  if (res.status === 401 && !location.pathname.endsWith("login.html")) {
+    location.href = "/login.html";
+    throw new Error("Zaloguj się, aby kontynuować.");
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(errorText(data, res.status));
+  return data;
+}
+
+export const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+export const patch = (path, body) => api(path, { method: "PATCH", body: JSON.stringify(body) });
+
+// POST + odczyt Server-Sent Events (EventSource nie umie POST). Zwraca zdarzenia jako obiekty JSON.
+export async function* sse(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) {
+    location.href = "/login.html";
+    return;
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(errorText(data, res.status));
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let end;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {
+      const chunk = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      if (chunk.startsWith("data: ")) yield JSON.parse(chunk.slice(6));
+    }
+  }
+}
+EOF
+cat > js/labels.js <<'EOF'
+// Polskie etykiety dla identyfikatorów z API (w DB/API stany są angielskie - D18).
+export const STATUS_LABELS = {
+  received: "przyjęte",
+  auto_review: "automatyczne review",
+  awaiting_human_review: "oczekuje na pracownika",
+  under_review: "rozpatrywane przez pracownika",
+  accepted: "zaakceptowane",
+  rejected: "odrzucone",
+};
+
+export const STATUS_COLORS = {
+  received: "bg-slate-200 text-slate-800",
+  auto_review: "bg-sky-100 text-sky-800",
+  awaiting_human_review: "bg-amber-100 text-amber-800",
+  under_review: "bg-violet-100 text-violet-800",
+  accepted: "bg-green-100 text-green-800",
+  rejected: "bg-red-100 text-red-800",
+};
+
+export const PREF_OPTIONS = {
+  lang: ["pl", "en"],
+  tone: ["formalny", "swobodny"],
+  verbosity: ["krótko", "szczegółowo"],
+  notify_channel: ["email", "sms", "brak"],
+};
+
+export const PREF_LABELS = {
+  lang: "Język",
+  tone: "Ton",
+  verbosity: "Długość odpowiedzi",
+  notify_channel: "Kanał powiadomień",
+};
+EOF
+cat > js/store.js <<'EOF'
+// Współdzielony stan frontu (signals) i akcje wywołujące API. Każda strona importuje ten sam moduł.
+import { signal } from "@preact/signals";
+import { api, patch, post, sse } from "./api.js";
+
+export const me = signal(null);
+export const chats = signal([]);
+export const chatId = signal(null);
+export const items = signal([]); // kind: message | tool_call | tool_output
+export const facts = signal({});
+export const streamingText = signal("");
+export const busy = signal(false);
+export const error = signal("");
+export const claims = signal([]);
+
+const fail = (err) => (error.value = err.message);
+
+export async function loadMe() {
+  me.value = await api("/api/me");
+}
+
+export async function loadChats() {
+  chats.value = await api("/api/chats");
+}
+
+export async function loadClaims(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  claims.value = await api(`/api/claims${query ? `?${query}` : ""}`);
+}
+
+// F5: stan czatu odtwarzany z API (SQLiteSession + fakty), id bieżącego czatu trzymamy w URL (#id).
+export async function openChat(id) {
+  const detail = await api(`/api/chats/${id}`);
+  chatId.value = id;
+  location.hash = id;
+  items.value = detail.items;
+  facts.value = detail.facts;
+  streamingText.value = "";
+}
+
+export async function newChat() {
+  const chat = await post("/api/chats");
+  await loadChats();
+  await openChat(chat.chat_id);
+}
+
+export async function init() {
+  try {
+    await Promise.all([loadMe(), loadChats()]);
+    const wanted = location.hash.slice(1);
+    const known = chats.value.map((c) => c.chat_id);
+    const id = known.includes(wanted) ? wanted : known[0];
+    if (id) await openChat(id);
+  } catch (err) {
+    fail(err);
+  }
+}
+
+export async function savePreference(key, value) {
+  try {
+    me.value = await patch("/api/me/preferences", { [key]: value });
+  } catch (err) {
+    fail(err);
+  }
+}
+
+export async function send(text) {
+  if (!text.trim() || busy.value) return;
+  error.value = "";
+  busy.value = true;
+  try {
+    if (!chatId.value) await newChat();
+    items.value = [...items.value, { kind: "message", role: "user", text }];
+    streamingText.value = "";
+    let reply = "";
+    for await (const event of sse(`/api/chats/${chatId.value}/stream`, { message: text })) {
+      if (event.type === "delta") streamingText.value += event.text;
+      else if (event.type === "tool_called") {
+        items.value = [...items.value, { kind: "tool_call", name: event.name, arguments: event.arguments }];
+      } else if (event.type === "tool_output") {
+        items.value = [...items.value, { kind: "tool_output", output: event.output }];
+      } else if (event.type === "handoff") {
+        items.value = [...items.value, { kind: "tool_call", name: `handoff: ${event.from} -> ${event.to}`, arguments: "" }];
+      } else if (event.type === "done") {
+        reply = event.reply;
+        facts.value = event.facts;
+      } else if (event.type === "error") throw new Error(event.detail);
+    }
+    streamingText.value = "";
+    items.value = [...items.value, { kind: "message", role: "assistant", text: reply }];
+    // Tytuł czatu, preferencje (update_preferences) i statusy zgłoszeń mogły się zmienić w tej turze.
+    await Promise.all([loadChats(), loadMe(), loadClaims()]);
+  } catch (err) {
+    fail(err);
+  } finally {
+    busy.value = false;
+  }
+}
+
+export async function logout() {
+  await post("/logout");
+  location.href = "/login.html";
+}
+EOF
+echo done
+```
+
+```text
+done
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:29Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Write Preact components and page apps
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec/public/js' && cat > components.js <<'EOF'
+// Współdzielone komponenty (Preact + htm, bez bundlera). Używane przez chat.html i staff.html.
+import { html } from "htm/preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+import {
+  busy, chatId, chats, claims, error, facts, items, loadClaims, logout, me, newChat, openChat,
+  savePreference, send, streamingText,
+} from "./store.js";
+import { PREF_LABELS, PREF_OPTIONS, STATUS_COLORS, STATUS_LABELS } from "./labels.js";
+
+export function Header({ title }) {
+  const user = me.value;
+  if (!user) return null;
+  const employee = user.role === "employee";
+  return html`
+    <header class="bg-white border-b px-4 py-2 flex items-center gap-4">
+      <h1 class="font-semibold">${title}</h1>
+      <span class="text-sm text-slate-600">${user.name}
+        <span class="ml-1 text-xs px-2 py-0.5 rounded bg-slate-200">${employee ? "pracownik" : "klient"}</span></span>
+      <nav class="ml-auto flex gap-3 text-sm">
+        <a class="text-blue-700 underline" href="/chat.html">Czat</a>
+        ${employee && html`<a class="text-blue-700 underline" href="/staff.html">Panel pracownika</a>`}
+        <a class="text-blue-700 underline" href="/docs" target="_blank">Swagger</a>
+        <button class="text-red-700 underline" onClick=${logout}>Wyloguj</button>
+      </nav>
+    </header>`;
+}
+
+export function StatusBadge({ status }) {
+  return html`<span class=${`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[status] || "bg-slate-200"}`}>
+    ${STATUS_LABELS[status] || status}</span>`;
+}
+
+// Wywołania narzędzi i handoffy są zwijane (D17) - widać je, ale nie zaśmiecają rozmowy.
+function ToolItem({ item }) {
+  const isCall = item.kind === "tool_call";
+  return html`
+    <details class="text-xs text-slate-600 bg-slate-50 border rounded px-2 py-1 max-w-[80%]">
+      <summary class="cursor-pointer">${isCall ? `narzędzie: ${item.name}` : "wynik narzędzia"}</summary>
+      <pre class="whitespace-pre-wrap break-all mt-1">${isCall ? item.arguments : item.output}</pre>
+    </details>`;
+}
+
+function Message({ item }) {
+  const mine = item.role === "user";
+  return html`
+    <div class=${`flex ${mine ? "justify-end" : "justify-start"}`}>
+      <div class=${`rounded-lg px-3 py-2 max-w-[80%] whitespace-pre-wrap ${mine ? "bg-blue-600 text-white" : "bg-white border"}`}>
+        ${item.text}</div>
+    </div>`;
+}
+
+export function ChatList() {
+  return html`
+    <aside class="w-56 shrink-0 bg-white border-r flex flex-col min-h-0">
+      <button class="m-2 bg-blue-600 text-white rounded px-3 py-2 text-sm" onClick=${newChat}>Nowy czat</button>
+      <ul class="overflow-y-auto flex-1">
+        ${chats.value.map((chat) => html`
+          <li key=${chat.chat_id}>
+            <button
+              class=${`w-full text-left px-3 py-2 text-sm border-b hover:bg-slate-50 ${chat.chat_id === chatId.value ? "bg-blue-50 font-medium" : ""}`}
+              onClick=${() => openChat(chat.chat_id)}>
+              <div class="truncate">${chat.title || "(nowy czat)"}</div>
+              <div class="text-xs text-slate-500">${chat.updated_at.slice(0, 16).replace("T", " ")}</div>
+            </button>
+          </li>`)}
+        ${chats.value.length === 0 && html`<li class="p-3 text-sm text-slate-500">Brak czatów - napisz wiadomość.</li>`}
+      </ul>
+    </aside>`;
+}
+
+export function ChatPane() {
+  const [text, setText] = useState("");
+  const end = useRef(null);
+  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [items.value, streamingText.value]);
+
+  const submit = (event) => {
+    event.preventDefault();
+    const value = text;
+    setText("");
+    send(value);
+  };
+
+  return html`
+    <section class="flex-1 flex flex-col min-h-0 min-w-0">
+      <div class="flex-1 overflow-y-auto p-4 space-y-2">
+        ${items.value.map((item, index) =>
+          item.kind === "message" ? html`<${Message} key=${index} item=${item} />` : html`<${ToolItem} key=${index} item=${item} />`)}
+        ${streamingText.value && html`<${Message} item=${{ role: "assistant", text: streamingText.value }} />`}
+        ${busy.value && !streamingText.value && html`<div class="text-sm text-slate-500">Asystent pracuje…</div>`}
+        <div ref=${end}></div>
+      </div>
+      ${error.value && html`<div class="px-4 py-2 text-sm text-red-700 bg-red-50">${error.value}</div>`}
+      <form class="p-3 bg-white border-t flex gap-2" onSubmit=${submit}>
+        <input class="flex-1 border rounded px-3 py-2" placeholder="Napisz wiadomość…" value=${text}
+          onInput=${(e) => setText(e.target.value)} disabled=${busy.value} />
+        <button class="bg-blue-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled=${busy.value}>Wyślij</button>
+      </form>
+    </section>`;
+}
+
+function Preferences() {
+  const user = me.value;
+  return html`
+    <div>
+      <h2 class="font-semibold text-sm mb-1">Preferencje</h2>
+      ${Object.entries(PREF_OPTIONS).map(([key, options]) => html`
+        <label class="flex items-center justify-between text-sm mb-1" key=${key}>
+          ${PREF_LABELS[key]}
+          <select class="border rounded px-1 py-0.5" value=${user[key]}
+            onChange=${(e) => savePreference(key, e.target.value)}>
+            ${options.map((o) => html`<option value=${o} selected=${o === user[key]}>${o}</option>`)}
+          </select>
+        </label>`)}
+      <p class="text-xs text-slate-500">Zmienisz je też rozmową, np. "mów po angielsku".</p>
+    </div>`;
+}
+
+function Facts() {
+  const f = facts.value;
+  const rows = [
+    ["zamówienie", f.active_order_id],
+    ["zgłoszenie", f.active_claim_id],
+    ["problem", f.issue],
+    ...(f.notes || []).map((n) => ["notatka", n]),
+  ].filter(([, value]) => value !== null && value !== undefined && value !== "");
+  return html`
+    <div>
+      <h2 class="font-semibold text-sm mb-1">Fakty z rozmowy</h2>
+      ${rows.length === 0 ? html`<p class="text-xs text-slate-500">Jeszcze nic nie zapamiętano.</p>` : rows.map(([k, v]) =>
+        html`<div class="text-sm"><span class="text-slate-500">${k}:</span> ${v}</div>`)}
+    </div>`;
+}
+
+function MyClaims() {
+  useEffect(() => {
+    loadClaims().catch(() => {});
+    const timer = setInterval(() => loadClaims().catch(() => {}), 5000); // statusy zmieniają się w tle
+    return () => clearInterval(timer);
+  }, []);
+  return html`
+    <div>
+      <h2 class="font-semibold text-sm mb-1">Moje zgłoszenia</h2>
+      ${claims.value.length === 0 && html`<p class="text-xs text-slate-500">Brak zgłoszeń.</p>`}
+      ${claims.value.map((c) => html`
+        <div class="text-sm border-b py-1" key=${c.claim_id}>
+          <b>${c.claim_id}</b> ${c.kind}, zam. ${c.order_id} <${StatusBadge} status=${c.status} />
+          ${c.refunded > 0 && html`<div class="text-xs text-green-700">zwrócono ${c.refunded.toFixed(2)} PLN</div>`}
+        </div>`)}
+    </div>`;
+}
+
+export function SidePanel() {
+  if (!me.value) return null;
+  return html`
+    <aside class="w-64 shrink-0 bg-white border-l p-3 space-y-4 overflow-y-auto">
+      <${Preferences} />
+      <${Facts} />
+      ${me.value.role === "customer" && html`<${MyClaims} />`}
+    </aside>`;
+}
+EOF
+cat > login-app.js <<'EOF'
+import { html, render } from "htm/preact";
+import { useEffect, useState } from "preact/hooks";
+import { api, post } from "./api.js";
+
+function Login() {
+  const [users, setUsers] = useState([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api("/api/users").then(setUsers).catch((err) => setError(err.message));
+  }, []);
+
+  const login = async (user) => {
+    try {
+      await post("/login", { user_id: user.user_id });
+      location.href = user.role === "employee" ? "/staff.html" : "/chat.html";
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return html`
+    <div class="w-full max-w-sm bg-white rounded-lg shadow p-6 space-y-3">
+      <h1 class="font-semibold text-lg">Logowanie</h1>
+      <p class="text-xs text-slate-500">Logowanie szkoleniowe - bez hasła, wybierz konto.</p>
+      ${users.map((u) => html`
+        <button key=${u.user_id} class="w-full text-left border rounded px-3 py-2 hover:bg-slate-50" onClick=${() => login(u)}>
+          <b>${u.login}</b> - ${u.name}
+          <span class="float-right text-xs px-2 py-0.5 rounded bg-slate-200">${u.role === "employee" ? "pracownik" : "klient"}</span>
+        </button>`)}
+      <div class="text-sm text-red-700">${error}</div>
+    </div>`;
+}
+
+render(html`<${Login} />`, document.getElementById("app"));
+EOF
+cat > chat-app.js <<'EOF'
+import { html, render } from "htm/preact";
+import { useEffect } from "preact/hooks";
+import { ChatList, ChatPane, Header, SidePanel } from "./components.js";
+import { init } from "./store.js";
+
+function App() {
+  useEffect(() => {
+    init();
+  }, []);
+  return html`
+    <div class="h-full flex flex-col">
+      <${Header} title="Asystent sklepu" />
+      <div class="flex-1 flex min-h-0">
+        <${ChatList} />
+        <${ChatPane} />
+        <${SidePanel} />
+      </div>
+    </div>`;
+}
+
+render(html`<${App} />`, document.getElementById("app"));
+EOF
+cat > staff-app.js <<'EOF'
+import { html, render } from "htm/preact";
+import { useEffect, useState } from "preact/hooks";
+import { api, post } from "./api.js";
+import { ChatPane, Header, StatusBadge } from "./components.js";
+import { STATUS_LABELS } from "./labels.js";
+import { init, me } from "./store.js";
+
+const PAGE = 8;
+
+// Kolejka zgłoszeń + szczegóły z akcjami przejmij / akceptuj / odrzuć (API: /api/claims).
+function Queue() {
+  const [status, setStatus] = useState("awaiting_human_review");
+  const [offset, setOffset] = useState(0);
+  const [rows, setRows] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+
+  const reload = async () => {
+    const params = new URLSearchParams({ limit: PAGE, offset });
+    if (status) params.set("status", status);
+    setRows(await api(`/api/claims?${params}`));
+    if (selected) setDetail(await api(`/api/claims/${selected}`));
+  };
+
+  useEffect(() => {
+    reload().catch((err) => setError(err.message));
+    const timer = setInterval(() => reload().catch(() => {}), 5000); // auto-review działa w tle
+    return () => clearInterval(timer);
+  }, [status, offset, selected]);
+
+  const act = async (path, body) => {
+    setError("");
+    try {
+      await post(`/api/claims/${selected}/${path}`, body);
+      setReason("");
+      await reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const mine = detail && detail.assignee_id === me.value?.user_id;
+  return html`
+    <section class="w-1/2 min-w-0 p-3 overflow-y-auto space-y-3">
+      <div class="flex items-center gap-2">
+        <h2 class="font-semibold">Kolejka zgłoszeń</h2>
+        <select class="border rounded px-1 py-0.5 text-sm ml-auto" value=${status}
+          onChange=${(e) => { setOffset(0); setStatus(e.target.value); }}>
+          <option value="">wszystkie</option>
+          ${Object.entries(STATUS_LABELS).map(([k, v]) => html`<option value=${k} selected=${k === status}>${v}</option>`)}
+        </select>
+      </div>
+      <table class="w-full text-sm bg-white border rounded">
+        <thead><tr class="text-left bg-slate-50"><th class="p-2">ID</th><th>Klient</th><th>Rodzaj</th><th>Zam.</th><th>Status</th></tr></thead>
+        <tbody>
+          ${rows.map((c) => html`
+            <tr key=${c.claim_id} class=${`cursor-pointer border-t hover:bg-slate-50 ${c.claim_id === selected ? "bg-blue-50" : ""}`}
+              onClick=${() => setSelected(c.claim_id)}>
+              <td class="p-2 font-medium">${c.claim_id}</td><td>${c.user_id}</td><td>${c.kind}</td><td>${c.order_id}</td>
+              <td><${StatusBadge} status=${c.status} /></td>
+            </tr>`)}
+          ${rows.length === 0 && html`<tr><td class="p-3 text-slate-500" colspan="5">Brak zgłoszeń.</td></tr>`}
+        </tbody>
+      </table>
+      <div class="flex gap-2 text-sm">
+        <button class="border rounded px-2 py-0.5 disabled:opacity-40" disabled=${offset === 0}
+          onClick=${() => setOffset(Math.max(0, offset - PAGE))}>Poprzednie</button>
+        <button class="border rounded px-2 py-0.5 disabled:opacity-40" disabled=${rows.length < PAGE}
+          onClick=${() => setOffset(offset + PAGE)}>Następne</button>
+      </div>
+      ${error && html`<div class="text-sm text-red-700">${error}</div>`}
+      ${detail && html`
+        <div class="bg-white border rounded p-3 space-y-2 text-sm">
+          <div><b>${detail.claim_id}</b> (${detail.kind}, zamówienie ${detail.order_id}, klient ${detail.user_id})
+            <${StatusBadge} status=${detail.status} /></div>
+          <div>Powód klienta: ${detail.reason}</div>
+          ${detail.recommendation && html`
+            <div class="bg-amber-50 border border-amber-200 rounded p-2">
+              Rekomendacja automatu: <b>${detail.recommendation.recommendation}</b> - ${detail.recommendation.reasoning}
+              ${(detail.recommendation.flags || []).map((f) => html`<div class="text-xs">⚑ ${f}</div>`)}
+            </div>`}
+          ${detail.status === "awaiting_human_review" && html`
+            <button class="bg-violet-600 text-white rounded px-3 py-1" onClick=${() => act("take")}>Przejmij</button>`}
+          ${detail.status === "under_review" && (mine ? html`
+            <div class="space-y-2">
+              <textarea class="w-full border rounded p-2" rows="2" placeholder="Uzasadnienie (wymagane przy odrzuceniu)"
+                value=${reason} onInput=${(e) => setReason(e.target.value)}></textarea>
+              <button class="bg-green-600 text-white rounded px-3 py-1 mr-2"
+                onClick=${() => act("decision", { decision: "accept", reason })}>Akceptuj</button>
+              <button class="bg-red-600 text-white rounded px-3 py-1"
+                onClick=${() => act("decision", { decision: "reject", reason })}>Odrzuć</button>
+            </div>` : html`<div class="text-slate-600">Rozpatruje pracownik ${detail.assignee_id}.</div>`)}
+          ${detail.refunded > 0 && html`<div class="text-green-700">Zwrócono ${detail.refunded.toFixed(2)} PLN</div>`}
+          <details>
+            <summary class="cursor-pointer text-slate-600">Historia zdarzeń (${detail.events.length})</summary>
+            ${detail.events.map((e) => html`
+              <div class="text-xs border-t py-1">${e.created_at.slice(0, 19).replace("T", " ")} ·
+                ${e.from_status || "-"} → <b>${e.to_status}</b> · ${e.actor} · ${e.note}</div>`)}
+          </details>
+        </div>`}
+    </section>`;
+}
+
+function App() {
+  useEffect(() => {
+    init();
+  }, []);
+  return html`
+    <div class="h-full flex flex-col">
+      <${Header} title="Panel pracownika" />
+      <div class="flex-1 flex min-h-0">
+        <${Queue} />
+        <div class="w-1/2 flex flex-col min-h-0 border-l bg-slate-100">
+          <div class="px-3 py-2 text-sm font-semibold bg-white border-b">Asystent pracownika (agent staff)</div>
+          <${ChatPane} />
+        </div>
+      </div>
+    </div>`;
+}
+
+render(html`<${App} />`, document.getElementById("app"));
+EOF
+ls ..; ls .
+```
+
+```text
+chat.html
+js/
+login.html
+staff.html
+api.js
+chat-app.js
+components.js
+labels.js
+login-app.js
+staff-app.js
+store.js
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:37Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Add new-chat button to staff panel; check env
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && python - <<'EOF'
+p='public/js/staff-app.js'
+s=open(p,encoding='utf-8').read()
+s=s.replace('import { init, me } from "./store.js";','import { init, me, newChat } from "./store.js";')
+s=s.replace('''<div class="px-3 py-2 text-sm font-semibold bg-white border-b">Asystent pracownika (agent staff)</div>''','''<div class="px-3 py-2 text-sm font-semibold bg-white border-b flex items-center">
+            Asystent pracownika (agent staff)
+            <button class="ml-auto text-xs border rounded px-2 py-0.5 font-normal" onClick=${newChat}>Nowy czat</button>
+          </div>''')
+open(p,'w',encoding='utf-8').write(s)
+EOF
+grep -c OPENAI_MODEL ../../.env 2>/dev/null; SCR='C:/Users/ev45i/AppData/Local/Temp/claude/s/716182711153/scratchpad'; mkdir -p "$SCR"; echo $SCR
+```
+
+```text
+1
+C:/Users/ev45i/AppData/Local/Temp/claude/s/716182711153/scratchpad
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:37Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="ToolSearch"><details>
+<summary>Tool use: **ToolSearch**</summary>
+
+**Input:**
+
+- query: `select:mcp__playwright__browser_navigate,mcp__playwright__browser_snapshot,mcp__playwright__browser_click,mcp__playwright__browser_console_messages,mcp__playwright__browser_close,mcp__playwright__browser_take_screenshot`
+
+**Result:**
+
+```
+
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:39Z)**_
+
+Uruchamiam serwer na tymczasowej bazie w scratchpadzie (bez żadnych wywołań modelu) i sprawdzam front w przeglądarce.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:42Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Start server on temp DB and probe API
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && rm -f "C:/Users/ev45i/AppData/Local/Temp/claude/s/716182711153/scratchpad/ui.db"* && DB_PATH='C:/Users/ev45i/AppData/Local/Temp/claude/s/716182711153/scratchpad/ui.db' ../../.venv/Scripts/python -m uvicorn app:app --port 9100 > 'C:/Users/ev45i/AppData/Local/Temp/claude/s/716182711153/scratchpad/server.log' 2>&1 &
+sleep 5; curl -s localhost:9100/api/users | head -c 300; echo; curl -s -o /dev/null -w "%{http_code}\n" localhost:9100/docs
+```
+
+```text
+Command running in background with ID: bq82i9h14. Output is being written to: C:\Users\ev45i\AppData\Local\Temp\claude\6d489f5d0cb1c45d\ae423c66-81bd-4feb-99d4-3e995041e627\tasks\bq82i9h14.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server's ready line or port.
+Session cwd remains c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec; directory changes made by the backgrounded command do not apply to subsequent commands.
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:47Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Check server is still up
+
+`curl -s -m 5 localhost:9100/api/users | head -c 200; echo; cat 'C:/Users/ev45i/AppData/Local/Temp/claude/s/716182711153/scratchpad/server.log' | tail -5`
+
+```text
+[{"user_id":1,"login":"u1","name":"Anna Kowalska","email":"anna.kowalska@example.com","role":"customer"},{"user_id":2,"login":"u2","name":"Jan Nowak","email":"jan.nowak@example.com","role":"customer"}
+INFO:     Started server process [51432]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:9100 (Press CTRL+C to quit)
+INFO:     127.0.0.1:58939 - "GET /api/users HTTP/1.1" 200 OK
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:48Z)**_
+
+Serwer działa. Teraz przeglądarka: logowanie jako u1.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:53Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_navigate"><details>
+<summary>Tool use: **mcp__playwright__browser_navigate**</summary>
+
+````text
+### Ran Playwright code
+```js
+await page.goto('http://localhost:9100/');
+```
+### Page
+- Page URL: http://localhost:9100/login.html
+- Page Title: Asystent sklepu - Logowanie
+- Console: 1 errors, 1 warnings
+### Snapshot r1
+- [Snapshot](.playwright-mcp\page-2026-12-15T13-49-53-630Z.yml)
+### Events
+- New console entries: .playwright-mcp\console-2026-12-15T13-49-52-343Z.log#L1-L2
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:56Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_console_messages"><details>
+<summary>Tool use: **mcp__playwright__browser_console_messages**</summary>
+
+```text
+### Result
+Total messages: 2 (Errors: 1, Warnings: 1)
+
+[WARNING] cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation @ https://cdn.tailwindcss.com/:64
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:9100/favicon.ico:1
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:56Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_snapshot"><details>
+<summary>Tool use: **mcp__playwright__browser_snapshot**</summary>
+
+````text
+### Page
+- Page URL: http://localhost:9100/login.html
+- Page Title: Asystent sklepu - Logowanie
+- Console: 1 errors, 1 warnings
+### Snapshot r1
+```yaml
+- generic [ref=e3]:
+  - heading "Logowanie" [level=1] [ref=e4]
+  - paragraph [ref=e5]: Logowanie szkoleniowe - bez hasła, wybierz konto.
+  - button "u1 - Anna Kowalska klient" [ref=e6] [cursor=pointer]:
+    - text: u1 - Anna Kowalska
+    - generic [ref=e7]: klient
+  - button "u2 - Jan Nowak klient" [ref=e8] [cursor=pointer]:
+    - text: u2 - Jan Nowak
+    - generic [ref=e9]: klient
+  - button "u3 - Ewa Wiśniewska klient" [ref=e10] [cursor=pointer]:
+    - text: u3 - Ewa Wiśniewska
+    - generic [ref=e11]: klient
+  - button "e1 - Marta Zielińska pracownik" [ref=e12] [cursor=pointer]:
+    - text: e1 - Marta Zielińska
+    - generic [ref=e13]: pracownik
+  - button "e2 - Piotr Wójcik pracownik" [ref=e14] [cursor=pointer]:
+    - text: e2 - Piotr Wójcik
+    - generic [ref=e15]: pracownik
+```
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:49:58Z)**_
+
+Import map i Preact działają; jedyny błąd to brak favicony. Loguję się jako pracownik e1, żeby sprawdzić kolejkę z R-1.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:00Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_click"><details>
+<summary>Tool use: **mcp__playwright__browser_click**</summary>
+
+````text
+### Ran Playwright code
+```js
+await page.getByRole('button', { name: 'e1 - Marta Zielińska pracownik' }).click();
+```
+### Page
+- Page URL: http://localhost:9100/staff.html
+- Page Title: Asystent sklepu - Panel pracownika
+- Console: 0 errors, 1 warnings
+### Snapshot r2
+- [Snapshot](.playwright-mcp\page-2026-12-15T13-50-00-251Z.yml)
+### Events
+- New console entries: .playwright-mcp\console-2026-12-15T13-49-52-343Z.log#L3
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:03Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_click"><details>
+<summary>Tool use: **mcp__playwright__browser_click**</summary>
+
+````text
+### Ran Playwright code
+```js
+await page.locator('role=cell[name="R-1"]').click();
+```
+### Page
+- Page URL: http://localhost:9100/staff.html
+- Page Title: Asystent sklepu - Panel pracownika
+- Console: 0 errors, 1 warnings
+### Snapshot r3
+- [Snapshot](.playwright-mcp\page-2026-12-15T13-50-03-854Z.yml)
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:09Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_click"><details>
+<summary>Tool use: **mcp__playwright__browser_click**</summary>
+
+````text
+### Ran Playwright code
+```js
+await page.locator('role=button[name="Przejmij"]').click();
+```
+### Page
+- Page URL: http://localhost:9100/staff.html
+- Page Title: Asystent sklepu - Panel pracownika
+- Console: 0 errors, 1 warnings
+### Snapshot r4
+- [Snapshot](.playwright-mcp\page-2026-12-15T13-50-09-539Z.yml)
+### Snapshot changes since r3
+```diff
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]:
+      - generic [ref=f1e5]:
+        - table [ref=f1e9]:
+          - rowgroup [ref=f1e17]:
+-           - row [ref=f1e39] [cursor=pointer]:
+-             - cell "R-1" [ref=f1e40]
+-             - cell "2" [ref=f1e41]
+-             - cell "reklamacja" [ref=f1e42]
+-             - cell "1004" [ref=f1e43]
+-             - cell "oczekuje na pracownika" [ref=f1e44]
++           - row [ref=f1e52]:
++             - cell "Brak zgłoszeń." [ref=f1e53]
+        - generic [ref=f1e45]:
+-         - generic [ref=f1e46]: R-1 (reklamacja, zamówienie 1004, klient 2)oczekuje na pracownika
++         - generic [ref=f1e46]: R-1 (reklamacja, zamówienie 1004, klient 2)rozpatrywane przez pracownika
+-         - button "Przejmij" [ref=f1e49] [cursor=pointer]
++         - generic [ref=f1e54]:
++           - textbox "Uzasadnienie (wymagane przy odrzuceniu)" [ref=f1e55]
++           - button "Akceptuj" [ref=f1e56] [cursor=pointer]
++           - button "Odrzuć" [ref=f1e57] [cursor=pointer]
+          - group [ref=f1e50]:
+-           - generic "Historia zdarzeń (2)" [ref=f1e51] [cursor=pointer]
++           - generic "Historia zdarzeń (3)" [ref=f1e58] [cursor=pointer]
+```
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:09Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_take_screenshot"><details>
+<summary>Tool use: **mcp__playwright__browser_take_screenshot**</summary>
+
+```text
+### Error
+Error: File access denied: C:\Users\ev45i\AppData\Local\Temp\claude\s\716182711153\scratchpad\staff.png is outside allowed roots. Allowed roots: c:\Projects\sages-openai-agents-fastapi-1226\.playwright-mcp, c:\Projects\sages-openai-agents-fastapi-1226
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:14Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_click"><details>
+<summary>Tool use: **mcp__playwright__browser_click**</summary>
+
+````text
+### Ran Playwright code
+```js
+await page.locator('role=button[name="Akceptuj"]').click();
+```
+### Page
+- Page URL: http://localhost:9100/staff.html
+- Page Title: Asystent sklepu - Panel pracownika
+- Console: 0 errors, 1 warnings
+### Snapshot r5
+- [Snapshot](.playwright-mcp\page-2026-12-15T13-50-14-382Z.yml)
+### Snapshot changes since r4
+```diff
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]:
+      - generic [ref=f1e5]:
+        - generic [ref=f1e45]:
+-         - generic [ref=f1e46]: R-1 (reklamacja, zamówienie 1004, klient 2)rozpatrywane przez pracownika
++         - generic [ref=f1e46]: R-1 (reklamacja, zamówienie 1004, klient 2)zaakceptowane
+-         - generic [ref=f1e54]:
+-           - textbox "Uzasadnienie (wymagane przy odrzuceniu)" [ref=f1e55]
+-           - button "Akceptuj" [ref=f1e56] [cursor=pointer]
+-           - button "Odrzuć" [ref=f1e57] [cursor=pointer]
+          - group [ref=f1e50]:
+-           - generic "Historia zdarzeń (3)" [ref=f1e58] [cursor=pointer]
++           - generic "Historia zdarzeń (4)" [ref=f1e59] [cursor=pointer]
+```
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:18Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_navigate"><details>
+<summary>Tool use: **mcp__playwright__browser_navigate**</summary>
+
+````text
+### Ran Playwright code
+```js
+await page.goto('http://localhost:9100/chat.html');
+```
+### Page
+- Page URL: http://localhost:9100/chat.html
+- Page Title: Asystent sklepu - Czat
+- Console: 0 errors, 1 warnings
+### Snapshot r6
+- [Snapshot](.playwright-mcp\page-2026-12-15T13-50-18-386Z.yml)
+### Events
+- New console entries: .playwright-mcp\console-2026-12-15T13-50-18-241Z.log#L1
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:23Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_click"><details>
+<summary>Tool use: **mcp__playwright__browser_click**</summary>
+
+````text
+### Ran Playwright code
+```js
+await page.locator('role=button[name="Nowy czat"]').click();
+```
+### Page
+- Page URL: http://localhost:9100/chat.html#4ac5c4b936b3
+- Page Title: Asystent sklepu - Czat
+- Console: 0 errors, 1 warnings
+### Snapshot r7
+- [Snapshot](.playwright-mcp\page-2026-12-15T13-50-23-021Z.yml)
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:25Z)**_
+
+Front działa w przeglądarce: logowanie, kolejka, przejęcie i akceptacja, nowy czat z id w URL. Sprawdzam jeszcze F5 na czacie, potem zamykam przeglądarkę i serwer.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:28Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_navigate"><details>
+<summary>Tool use: **mcp__playwright__browser_navigate**</summary>
+
+````text
+### Ran Playwright code
+```js
+await page.goto('http://localhost:9100/chat.html#4ac5c4b936b3');
+```
+### Page
+- Page URL: http://localhost:9100/chat.html#4ac5c4b936b3
+- Page Title: Asystent sklepu - Czat
+- Console: 0 errors, 1 warnings
+### Snapshot r7
+- [Snapshot](.playwright-mcp\page-2026-12-15T13-50-28-135Z.yml)
+### Snapshot changes since r7
+- None
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:28Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_snapshot"><details>
+<summary>Tool use: **mcp__playwright__browser_snapshot**</summary>
+
+````text
+### Page
+- Page URL: http://localhost:9100/chat.html#4ac5c4b936b3
+- Page Title: Asystent sklepu - Czat
+- Console: 0 errors, 1 warnings
+### Snapshot
+```yaml
+- generic [ref=f2e3]:
+  - banner [ref=f2e14]:
+    - heading "Asystent sklepu" [level=1] [ref=f2e15]
+    - generic [ref=f2e16]: Marta Zielińskapracownik
+    - navigation [ref=f2e17]:
+      - link "Czat" [ref=f2e18] [cursor=pointer]:
+        - /url: /chat.html
+      - link "Panel pracownika" [ref=f2e19] [cursor=pointer]:
+        - /url: /staff.html
+      - link "Swagger" [ref=f2e20] [cursor=pointer]:
+        - /url: /docs
+      - button "Wyloguj" [ref=f2e21] [cursor=pointer]
+  - generic [ref=f2e4]:
+    - complementary [ref=f2e5]:
+      - button "Nowy czat" [active] [ref=f2e6] [cursor=pointer]
+      - list [ref=f2e7]:
+        - listitem [ref=f2e22]
+    - generic [ref=f2e11]:
+      - textbox "Napisz wiadomość…" [ref=f2e12]
+      - button "Wyślij" [ref=f2e13] [cursor=pointer]
+    - complementary [ref=f2e26]:
+      - generic [ref=f2e27]:
+        - heading "Preferencje" [level=2] [ref=f2e28]
+        - generic [ref=f2e29]
+        - generic [ref=f2e31]
+        - generic [ref=f2e33]
+        - generic [ref=f2e35]
+        - paragraph [ref=f2e37]: Zmienisz je też rozmową, np. "mów po angielsku".
+      - generic [ref=f2e38]:
+        - heading "Fakty z rozmowy" [level=2] [ref=f2e39]
+        - paragraph [ref=f2e40]: Jeszcze nic nie zapamiętano.
+```
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:34Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__playwright__browser_close"><details>
+<summary>Tool use: **mcp__playwright__browser_close**</summary>
+
+````text
+### Result
+No open tabs. Navigate to a URL to create one.
+### Ran Playwright code
+```js
+await browser.close();
+```
+````
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:35Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Stop the test server I started and check git status
+
+`pid=$(netstat -ano | grep ":9100 " | grep LISTENING | awk '{print $5}' | head -1); echo "pid=$pid"; [ -n "$pid" ] && taskkill //PID $pid //F; rm -rf '../../.playwright-mcp' 2>/dev/null; cd 'c:\Projects\sages-openai-agents-fastapi-1226' && git status --short | head`
+
+```text
+pid=51432
+SUCCESS: The process with PID 51432 has been terminated.
+ M .env.example
+ M .gitignore
+ M docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md
+?? labs/03-sesja-i-pamiec/PROGRESS.md
+?? labs/03-sesja-i-pamiec/app.py
+?? labs/03-sesja-i-pamiec/db.py
+?? labs/03-sesja-i-pamiec/deps.py
+?? labs/03-sesja-i-pamiec/main.py
+?? labs/03-sesja-i-pamiec/public/
+?? labs/03-sesja-i-pamiec/pytest.ini
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:50:52Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Verify SDK event names used by runner and rerun tests
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && grep -n "handoff_occured\|\"tool_called\"\|\"tool_output\"" .venv/Lib/site-packages/agents/stream_events.py | head; grep -n "class ToolCallOutputItem" -A12 .venv/Lib/site-packages/agents/items.py | grep -n "output" | head -3; .venv/Scripts/python - <<'EOF'
+import os; os.environ["OPENAI_MODEL"]="x"
+import sys; sys.path.insert(0,"labs/03-sesja-i-pamiec")
+# sprawdzenie: sesja SQLite + callback + limit przyjmowane przez Runner (bez wywołania modelu)
+from shop_agents.runner import RUN_CONFIG
+print(RUN_CONFIG.session_settings, RUN_CONFIG.session_input_callback.__name__)
+EOF
+cd labs/03-sesja-i-pamiec && ../../.venv/Scripts/python -m pytest -q 2>&1 | tail -3
+```
+
+```text
+33:        "handoff_occured",
+34:        "tool_called",
+37:        "tool_output",
+2:432-    """Represents the output of a tool call."""
+7:437-    output: Any
+8:438-    """The output of the tool call. This is whatever the tool call returned; the `raw_item`
+SessionSettings(limit=20) keep_complete_turns
+.........................................                                [100%]
+41 passed in 4.09s
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:51:10Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Update PLAN and PROGRESS to final state
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && python - <<'EOF'
+p='PLAN.md'
+s=open(p,encoding='utf-8').read()
+s=s.replace("> Status: **PLAN - do akceptacji** (nic jeszcze nie zaimplementowano).","> Status: **ZAIMPLEMENTOWANE** (testy bez modelu zielone; weryfikacja z modelem po stronie użytkownika). Przebieg, decyzje w trakcie i odstępstwa od planu: [PROGRESS.md](PROGRESS.md).")
+s=s.replace("""    received --> accepted: auto-review: reguły OK<br/>(zwrot, okno 14 dni, ≤ 200 zł, brak duplikatu)
+    received --> awaiting_human_review: auto-review: LLM wydaje rekomendację""","""    received --> auto_review: zadanie w tle startuje review
+    auto_review --> accepted: reguły OK<br/>(zwrot, okno 14 dni, ≤ 200 zł, brak duplikatu)
+    auto_review --> awaiting_human_review: LLM wydaje rekomendację""")
+s=s.replace("| `received` | `accepted` | system (reguły) |","| `received` | `auto_review` | system (zadanie w tle) | start review | zdarzenie |\n| `auto_review` | `accepted` | system (reguły) |")
+s=s.replace("| `received` | `awaiting_human_review` | system (agent LLM `reviewer`) |","| `auto_review` | `awaiting_human_review` | system (agent LLM `reviewer`) |")
+open(p,'w',encoding='utf-8').write(s)
+
+p='PROGRESS.md'
+s=open(p,encoding='utf-8').read()
+for n,t in [("3","27 testów łącznie z etapami 1-4 (narzędzia, instrukcje, RBAC)"),("4","reviewer, auto-review i powiadomienia przetestowane z fałszywym reviewerem"),("5","9 testów API (F5, izolacja, SSE, RBAC, background review)"),("6","sprawdzone w przeglądarce bez modelu: login, kolejka, przejęcie i akceptacja, nowy czat, F5 z hashem"),("7","PLAN zaktualizowany (stan `auto_review`)")]:
+    pass
+import re
+s=re.sub(r"\| 3 \|(.*)\| ⬜ \| \|", r"| 3 |\1| ✅ | agenci, narzędzia, instrukcje dynamiczne, `run_chat.py`; testy narzędzi i RBAC |", s)
+s=re.sub(r"\| 4 \|(.*)\| ⬜ \| \|", r"| 4 |\1| ✅ | `reviewer` + `run_auto_review` z wstrzykiwanym reviewerem (test bez LLM) |", s)
+s=re.sub(r"\| 5 \|(.*)\| ⬜ \| \|", r"| 5 |\1| ✅ | 9 testów API z fałszywym runnerem |", s)
+s=re.sub(r"\| 6 \|(.*)\| ⬜ \| \|", r"| 6 |\1| ✅ | sprawdzone w przeglądarce bez modelu (login, kolejka, take/accept, nowy czat, F5) |", s)
+s=re.sub(r"\| 7 \|(.*)\| ⬜ \| \|", r"| 7 |\1| ⚠️ | PLAN zaktualizowany; **nie uruchamiano modelu** - patrz lista do weryfikacji |", s)
+s=s.replace("| X4 |","| X5 | Wiele równoległych tur w jednym czacie psułoby sesję | `asyncio.Lock` per czat w `app.py` |\n| X6 | Brak favicony (404 w konsoli) | Ignoruję - kosmetyka |\n| X4 |",1)
+s=s.replace("| - | brak | - | - |\n","""| - | brak nierozwiązanych | - | - |
+""")
+s+="""
+## Do weryfikacji z modelem (po stronie użytkownika)
+
+Uruchomienie: `python labs/03-sesja-i-pamiec/main.py` (port 9000, `/docs`, `/login.html`) albo `python labs/03-sesja-i-pamiec/run_chat.py --user 1`.
+Baza: `labs/03-sesja-i-pamiec/data/app.db` (`DB_PATH` w `.env` zmienia ścieżkę). Testy: `pytest` w katalogu labu (41, bez sieci).
+
+| # | Co sprawdzić | Dlaczego nie sprawdzone |
+|---|---|---|
+| 1 | Scenariusze 1-10 z PLAN.md sekcja 15 na prawdziwym modelu | zakaz uruchamiania modelu |
+| 2 | Zmiana preferencji w trakcie tury działa od następnego wywołania modelu (instrukcje jako funkcja) | SDK woła `get_system_prompt` per wywołanie modelu (źródło `run_loop.py`), ale bez uruchomienia |
+| 3 | `faq` jako `as_tool` widzi ten sam `AppContext` (fakty, `calls`) | w źródle SDK `as_tool` przekazuje `context.context`, bez uruchomienia |
+| 4 | Czy modele regularnie wołają `remember_*` i `update_preferences` | zależy od promptów; ewentualnie doprecyzować `TRIAGE`/`CLAIMS` |
+| 5 | Po handoffie specjalista (`orders`/`claims`) widzi poprawne fakty i preferencje po zapisie sesji | tylko test na żywym modelu |
+| 6 | Streaming SSE: delty od specjalisty po handoffie, brak delt z agenta `faq` (jest narzędziem) | tylko test na żywym modelu |
+| 7 | Front ładuje Preact z `esm.sh` (sprawdzone: działa w Chromium z internetem) | wymaga internetu na szkoleniu |
+"""
+open(p,'w',encoding='utf-8').write(s)
+EOF
+sed -n 9,24p PROGRESS.md
+```
+
+```text
+## Etapy
+
+| Etap | Zakres | Status | Uwagi |
+|---|---|---|---|
+| 0 | PROGRESS.md, .gitignore, konfiguracja | ✅ | `.gitignore` z bazą już dodany |
+| 1 | `db.py`, fixtures, serwisy (users, prefs, orders, faq), `rbac.py`, testy | ✅ | 8 testów |
+| 2 | Graf reklamacji (`claims`, zdarzenia, `transition`, reguły), testy | ✅ | 6 testów; `auto_review` jako osobny stan (X2) |
+| 3 | `AppContext`, instrukcje dynamiczne, tools, agenci customer, `run_chat.py` | ✅ | agenci, narzędzia, instrukcje dynamiczne, `run_chat.py`; testy narzędzi i RBAC |
+| 4 | `staff`, `reviewer`, auto-review w tle, powiadomienia, auto-refund | ✅ | `reviewer` + `run_auto_review` z wstrzykiwanym reviewerem (test bez LLM) |
+| 5 | FastAPI: logowanie, czaty, F5, SSE, REST reklamacji, wyszukiwanie | ✅ | 9 testów API z fałszywym runnerem |
+| 6 | Front Preact (login, chat, staff) | ✅ | sprawdzone w przeglądarce bez modelu (login, kolejka, take/accept, nowy czat, F5) |
+| 7 | Porządki, README/uwagi, końcowy przegląd | ⚠️ | PLAN zaktualizowany; **nie uruchamiano modelu** - patrz lista do weryfikacji |
+
+## Decyzje podjęte w trakcie
+
+| ID | Sytuacja | Decyzja |
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 13:52:15Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Implementacja lab 03 jest gotowa (41 testów zielonych, front sprawdzony w przeglądarce bez modelu). Zacommitować teraz (razem z docs/ai-sessions/, .gitignore i .env.example)?**
+
+Options:
+- **Nie commituj** - Zostaw zmiany w working tree - zweryfikujesz z modelem i dopiero zdecydujesz.
+- **Tak, zacommituj** - Jeden commit z całym labem 03 + docs/ai-sessions/ (bez push).
+
+
+**Answer:** Tak, zacommituj
+</details></tool-use>
