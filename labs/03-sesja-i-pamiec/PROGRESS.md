@@ -1,6 +1,6 @@
 # Postęp realizacji: lab 03 (sesja i pamięć)
 
-Plan: [PLAN.md](PLAN.md). Zasady pracy: decyzje i problemy zapisuję tutaj wraz z najlepszą decyzją i realizuję zgodnie z nią;
+Plan: [PLAN.md](PLAN.md). Dokumentacja architektury: [docs/README.md](docs/README.md). Zasady pracy: decyzje i problemy zapisuję tutaj wraz z najlepszą decyzją i realizuję zgodnie z nią;
 problem nierozwiązany po kilku próbach zapisuję i idę dalej; testy minimalne (pytest bez modelu i sieci), **bez evali i bez uruchamiania modelu**;
 weryfikację z modelem robi użytkownik na końcu.
 

@@ -9405,3 +9405,1317 @@ Options:
 
 **Answer:** Tak, zacommituj
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:02:17Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Commit the live-run fixes
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226' && git add labs/03-sesja-i-pamiec docs/ai-sessions/ && git status --short | grep -v "^M  docs\|^A  docs" ; git commit -q -m "Lab 03: deterministyczne powiadomienie o statusie zgłoszenia (SSE notification), poprawki po teście na żywym modelu
+
+Model ignorował powiadomienie w instrukcjach przy niezwiązanym pytaniu - serwer wysyła teraz
+zdarzenie notification przed odpowiedzią, front pokazuje je w czacie. faq jako narzędzie nie
+dostaje bloku powiadomień, main.py ma krótki graceful shutdown dla reloadu.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" 2>&1 | grep -v "^warning" ; git log --oneline -1
+```
+
+```text
+warning: in the working copy of 'docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md', LF will be replaced by CRLF the next time Git touches it
+M  labs/03-sesja-i-pamiec/PROGRESS.md
+M  labs/03-sesja-i-pamiec/app.py
+M  labs/03-sesja-i-pamiec/main.py
+M  labs/03-sesja-i-pamiec/public/js/components.js
+M  labs/03-sesja-i-pamiec/public/js/store.js
+M  labs/03-sesja-i-pamiec/schemas.py
+M  labs/03-sesja-i-pamiec/shop_agents/agents.py
+M  labs/03-sesja-i-pamiec/shop_agents/instructions.py
+M  labs/03-sesja-i-pamiec/shop_agents/turn.py
+M  labs/03-sesja-i-pamiec/tests/test_agents.py
+M  labs/03-sesja-i-pamiec/tests/test_api.py
+2ce9949 Lab 03: deterministyczne powiadomienie o statusie zgłoszenia (SSE notification), poprawki po teście na żywym modelu
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:02:29Z)**_
+
+Powiadomienie pojawiło się w czacie klienta dopiero po poprawce. Za pierwszym razem go nie było, bo model je ignorował. Poprawki są w commicie `2ce9949` (bez push).
+
+## Przebieg na modelu
+
+Przeglądarka pokazywała dwa okna z osobnymi sesjami: klient na `localhost:9000`, pracownik na `127.0.0.1:9000`. Cookie jest per host, więc mogły działać jednocześnie. Nie wiem, czy okno było headed, bo tego narzędzie nie pokazuje, i nie użyłem osobnego Playwrightowego `browser.newContext()`.
+
+1. **Klient u1 (Anna):** zapytanie „jakie mam zamówienia" poszło przez handoff do `orders` i `get_user_orders`. Reklamację powerbanka z zamówienia 1006 przyjął `claims` (handoff i `create_claim`) jako **R-2**. W panelu bocznym pojawiły się fakty (zamówienie 1006, zgłoszenie R-2, opis problemu), a auto-review w tle przeniósł zgłoszenie do kolejki pracownika.
+2. **Pracownik e1:** agent `staff` podał kolejkę z rekomendacjami (R-1 i R-2). Potem pokazał zamówienia klienta 1 i znalazł w jego rozmowach wzmiankę o powerbanku. R-2 odrzuciłem rozmową (`take_claim`, potem `decide_claim`, z powodem). R-1 odrzuciłem przez panel w UI, też z powodem.
+3. **Powiadomienie u klienta:** w tej samej rozmowie status R-2 zmienił się na „odrzucone" w panelu zgłoszeń w ciągu kilku sekund. W tekstach odpowiedzi modelu powiadomienia nie było.
+
+## Co poprawiłem
+
+Powiadomienie trafiało do instrukcji modelu, ale `gpt-4.1-mini` pomijał je przy niezwiązanym pytaniu, nawet po wzmocnieniu promptu. Doręczenie nie zależy już od modelu. Serwer wysyła zdarzenie `notification` przed odpowiedzią, a front pokazuje je jako 🔔 w czacie. Po poprawce klient zobaczył: „🔔 Zgłoszenie R-2 … zostało odrzucone. Powód: …". Szczegóły są w PROGRESS.md (X7, X8).
+
+- **Ograniczenie:** 🔔 nie jest zapisane w sesji, więc po F5 znika. Do tej pory pojawia się dopiero przy następnej wiadomości klienta, bez pushu w tle.
+- **Reload serwera:** `uvicorn --reload` zawiesił się przy otwartych połączeniach i dalej obsługiwał stary kod. Dodałem `timeout_graceful_shutdown=2` w `main.py`, ale tego nie sprawdziłem. Przy ponownej próbie startowałem serwer bez reloadu.
+- **Testy:** 42 przechodzą.
+
+Nie sprawdziłem na modelu: zmiany języka i tonu rozmową, auto-akceptacji zwrotu 1006 z automatycznym zwrotem pieniędzy, blokady przejęcia przez e2 ani restartu serwera.
+
+## Co zostało uruchomione
+
+Serwer (`uvicorn app:app`, port 9000) i okno przeglądarki z dwiema kartami nadal działają. Dane demo (R-1 i R-2 odrzucone, czat Anny) są w `data/app.db`, który jest w `.gitignore`. Żeby zacząć od zera, zatrzymaj serwer i usuń `data/app.db`. Jeśli mam zatrzymać serwer i zamknąć przeglądarkę, napisz.
+
+---
+
+_**User (2026-12-15 14:06:26Z)**_
+
+stwórz dokumentacje architektury w plikach .md w tym labie z diagramami
+
+---
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:06:31Z)**_
+
+Najpierw sprawdzę aktualną strukturę kodu, żeby dokumentacja była zgodna ze stanem faktycznym, i załaduję walidator Mermaida.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:06:39Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+List lab files, routes and test counts
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && find . -type f -not -path './__pycache__/*' -not -path '*/__pycache__/*' -not -path './data/*' -not -path './.pytest_cache/*' | sort; echo; ../../.venv/Scripts/python - <<'EOF'
+import os; os.environ["OPENAI_MODEL"]="x"
+from app import app
+for r in app.routes:
+    m = getattr(r, "methods", None)
+    if m and not r.path.startswith(("/openapi","/docs","/redoc")): print(sorted(m - {"HEAD","OPTIONS"}), r.path)
+EOF
+grep -c "def test_" tests/*.py
+```
+
+```text
+./PLAN.md
+./PROGRESS.md
+./app.py
+./db.py
+./deps.py
+./main.py
+./public/chat.html
+./public/js/api.js
+./public/js/chat-app.js
+./public/js/components.js
+./public/js/labels.js
+./public/js/login-app.js
+./public/js/staff-app.js
+./public/js/store.js
+./public/login.html
+./public/staff.html
+./pytest.ini
+./rbac.py
+./run_chat.py
+./schemas.py
+./services/__init__.py
+./services/auth.py
+./services/chats.py
+./services/claims.py
+./services/container.py
+./services/faq.py
+./services/fixtures.py
+./services/orders.py
+./services/prefs.py
+./services/users.py
+./shop_agents/__init__.py
+./shop_agents/agents.py
+./shop_agents/context.py
+./shop_agents/history.py
+./shop_agents/instructions.py
+./shop_agents/review.py
+./shop_agents/runner.py
+./shop_agents/tools.py
+./shop_agents/tools_staff.py
+./shop_agents/turn.py
+./tests/__init__.py
+./tests/conftest.py
+./tests/test_agents.py
+./tests/test_api.py
+./tests/test_chats.py
+./tests/test_claims.py
+./tests/test_services.py
+
+['GET'] /api/users
+['POST'] /login
+['POST'] /logout
+['GET'] /
+['GET'] /api/me
+['PATCH'] /api/me/preferences
+['GET'] /api/chats
+['POST'] /api/chats
+['GET'] /api/chats/{chat_id}
+['GET'] /api/chats/{chat_id}/facts
+['POST'] /api/chats/{chat_id}/messages
+['POST'] /api/chats/{chat_id}/stream
+['GET'] /api/claims
+['GET'] /api/claims/{claim_id}
+['POST'] /api/claims/{claim_id}/take
+['POST'] /api/claims/{claim_id}/decision
+['GET'] /api/search/chats
+tests/__init__.py:0
+tests/conftest.py:0
+tests/test_agents.py:12
+tests/test_api.py:10
+tests/test_chats.py:6
+tests/test_claims.py:6
+tests/test_services.py:8
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:06:39Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="ToolSearch"><details>
+<summary>Tool use: **ToolSearch**</summary>
+
+**Input:**
+
+- query: `select:mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram`
+
+**Result:**
+
+```
+
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:06:53Z)**_
+
+Piszę dokumentację w podkatalogu `docs/` labu: indeks plus pięć dokumentów tematycznych z diagramami Mermaid.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:07:38Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# Lab 03: sesja i pamięć - dokumentacja architektury
+
+Asystent sklepu internetowego z **pamięcią**: trwałe czaty per użytkownik, dynamiczne instrukcje z kontekstu,
+współdzielony stan rozmowy, wyszukiwanie dawnych rozmów i **trwała maszyna stanów reklamacji** z bramką człowieka.
+
+Dla kogo: uczestnicy kursu i programiści, którzy chcą zrozumieć, jak elementy się łączą.
+Plan i historia decyzji: [../PLAN.md](../PLAN.md), [../PROGRESS.md](../PROGRESS.md).
+
+## Spis dokumentów
+
+| Dokument | O czym |
+|---|---|
+| [01-architektura.md](01-architektura.md) | warstwy, komponenty, zależności, cykl życia tury |
+| [02-dane-i-sesje.md](02-dane-i-sesje.md) | SQLite: schemat, `SQLiteSession`, fakty, FTS5, limit historii |
+| [03-agenci-i-narzedzia.md](03-agenci-i-narzedzia.md) | agenci, handoffy, `as_tool`, narzędzia, `AppContext`, instrukcje dynamiczne |
+| [04-reklamacje.md](04-reklamacje.md) | maszyna stanów, auto-review, bramka człowieka, powiadomienia |
+| [05-api-i-front.md](05-api-i-front.md) | endpointy, SSE, odtwarzanie po F5, moduły frontu |
+| [06-rbac-i-bezpieczenstwo.md](06-rbac-i-bezpieczenstwo.md) | role, uprawnienia, izolacja danych, ograniczenia |
+
+## Mapa na jednym obrazku
+
+```mermaid
+flowchart LR
+    subgraph Front[public/ - Preact bez bundlera]
+        L[login.html]
+        C[chat.html]
+        S[staff.html]
+    end
+    subgraph API[FastAPI: app.py, deps.py]
+        R[trasy REST + SSE]
+    end
+    subgraph Agenci[shop_agents/]
+        T[turn.py]
+        AR[runner.py]
+        AG[agents.py + tools]
+    end
+    subgraph Serwisy[services/]
+        SV[chats, claims, prefs,<br/>orders, faq, users, auth]
+    end
+    DB[(data/app.db<br/>SQLite)]
+    OAI[[OpenAI<br/>Responses API]]
+
+    Front -->|cookie auth_session| R
+    R --> T --> AR --> AG
+    AG --> SV
+    R --> SV
+    SV --> DB
+    AR <-->|SQLiteSession| DB
+    AR --> OAI
+```
+
+## Szybki start
+
+Z katalogu `labs/03-sesja-i-pamiec/` (wymaga `OPENAI_API_KEY` i `OPENAI_MODEL` w `.env`):
+
+| Co | Polecenie |
+|---|---|
+| Serwer | `python main.py` -> `http://127.0.0.1:9000/login.html`, Swagger: `/docs` |
+| Czat w terminalu | `python run_chat.py --user 1` (klient) lub `--user 101` (pracownik) |
+| Testy (bez modelu i sieci) | `pytest` |
+| Inna baza | zmienna `DB_PATH` (domyślnie `data/app.db`, plik jest w `.gitignore`) |
+
+Konta szkoleniowe (logowanie bez hasła):
+
+| Login | `user_id` | Rola | Uwagi |
+|---|---|---|---|
+| u1 Anna Kowalska | 1 | customer | zamówienia 1001, 1002, 1005, 1006 |
+| u2 Jan Nowak | 2 | customer | zamówienia 1003, 1004; na starcie ma reklamację R-1 |
+| u3 Ewa Wiśniewska | 3 | customer | bez zamówień |
+| e1 Marta Zielińska | 101 | employee | pracownik |
+| e2 Piotr Wójcik | 102 | employee | drugi pracownik (blokada `under_review`) |
+
+Dwa konta naraz w jednej przeglądarce: cookie jest per host, więc klienta otwórz na `localhost:9000`,
+a pracownika na `127.0.0.1:9000`.
+
+## Mapa kodu
+
+| Katalog / plik | Odpowiedzialność |
+|---|---|
+| `app.py`, `deps.py`, `schemas.py`, `main.py` | FastAPI: trasy, zależności (`Depends`), modele API, start serwera |
+| `rbac.py` | role, uprawnienia, `Actor`, `PermissionDenied` |
+| `db.py` | połączenie SQLite, schemat, seed |
+| `services/` | logika domenowa; **jedyne miejsce dostępu do danych** |
+| `shop_agents/` | agenci, narzędzia, instrukcje, kontekst, runner, auto-review |
+| `public/` | statyczny front (HTML + moduły JS) |
+| `run_chat.py` | ten sam przepływ w terminalu |
+| `tests/` | pytest bez modelu (42 testy) |
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\docs\README.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:07:38Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# 01. Architektura
+
+## Zasady projektowe
+
+| Zasada | Jak jest zrealizowana |
+|---|---|
+| Tożsamość tylko z sesji logowania | `Actor` budowany z cookie; ani klient, ani model nie podają `user_id` |
+| Jedno miejsce dostępu do danych | wszystko przez `services/`; trasy REST i narzędzia agentów wołają te same metody |
+| Uprawnienia na dwóch poziomach | `is_enabled` ukrywa narzędzie przed modelem, serwis i tak odrzuca naruszenie |
+| Stan trwały, proces bezstanowy | czaty, fakty, reklamacje, preferencje i sesje logowania w SQLite; restart nic nie gubi |
+| Testowalność bez modelu | agent, reviewer i usługi podmieniane przez `app.dependency_overrides` |
+| Jeden punkt zmiany stanu reklamacji | `ClaimService.transition()`, patrz [04-reklamacje.md](04-reklamacje.md) |
+
+## Warstwy i zależności
+
+Strzałka oznacza "importuje / woła". Zależności idą tylko w dół.
+
+```mermaid
+flowchart TB
+    FE[public/ - HTML + JS]
+    API[app.py - trasy<br/>deps.py - Depends, CurrentUser, ActorDep]
+    SA[shop_agents/<br/>turn, runner, agents, tools, instructions, review, history]
+    SV[services/<br/>container, chats, claims, prefs, users, orders, faq, auth]
+    CORE[rbac.py - Actor, uprawnienia<br/>db.py - Database]
+    DB[(SQLite)]
+
+    FE --> API
+    API --> SA
+    API --> SV
+    SA --> SV
+    SV --> CORE
+    CORE --> DB
+```
+
+Composition root: `services/container.py` buduje komplet serwisów (`Services`), a `deps.py` udostępnia go trasom
+(`get_services` z `lru_cache`, czyli singleton na proces). `run_chat.py` składa to samo ręcznie.
+
+## Komponenty
+
+| Komponent | Plik | Rola |
+|---|---|---|
+| `Database` | `db.py` | krótkie połączenie na operację, WAL, `init()` tworzy schemat i seed |
+| `Services` | `services/container.py` | paczka: `prefs`, `users`, `orders`, `faq`, `claims`, `chats`, `auth` |
+| `AppContext` | `shop_agents/context.py` | kontekst jednej tury: użytkownik, `Actor`, `chat_id`, serwisy, fakty, powiadomienia |
+| `AgentRunner` | `shop_agents/runner.py` | uruchamia agenta z sesją SQLite; wariant zwykły i strumieniowy |
+| `prepare_context` / `finish_turn` | `shop_agents/turn.py` | początek i koniec tury (wczytanie i zapis stanu) |
+| `run_auto_review` | `shop_agents/review.py` | krok grafu reklamacji uruchamiany w tle |
+| `create_app()` | `app.py` | fabryka aplikacji, obsługa błędów, lifespan, montowanie statyków |
+
+## Cykl życia jednej tury czatu
+
+```mermaid
+sequenceDiagram
+    participant B as Przeglądarka
+    participant A as FastAPI (app.py)
+    participant T as turn.py
+    participant R as AgentRunner
+    participant S as SQLiteSession
+    participant M as Model (OpenAI)
+    participant D as SQLite
+
+    B->>A: POST /api/chats/{id}/stream {message}
+    A->>D: auth_sessions -> user, prawo do czatu
+    A->>T: prepare_context
+    T->>D: fakty czatu, niedoręczone powiadomienia
+    A-->>B: SSE notification (jeśli są)
+    A->>R: stream(ctx, message)
+    R->>S: wczytaj historię (limit 20, pełne tury)
+    loop pętla agenta
+        R->>M: instrukcje dynamiczne + historia + narzędzia
+        M-->>R: tekst lub wywołanie narzędzia / handoff
+        R->>D: narzędzia -> serwisy (claims, prefs, chats...)
+        R-->>B: SSE delta / tool_called / handoff
+    end
+    R->>S: zapisz nowe elementy sesji
+    A->>T: finish_turn
+    T->>D: fakty, messages + FTS, tytuł, powiadomienia doręczone
+    A-->>B: SSE done {reply, facts}
+    A->>A: zadanie w tle: auto-review nowych zgłoszeń
+```
+
+Szczegóły kolejności w `finish_turn`: zapis faktów, kopia tekstów user/assistant do `messages` + FTS5, tytuł czatu
+(przy pierwszej turze), `delivered_at` dla powiadomień pokazanych w tej turze. Tura **nieudana** (timeout, błąd modelu)
+nie zapisuje niczego z tej listy.
+
+Jedna tura naraz na czat: `asyncio.Lock` per `chat_id` w `app.py` (podwójne kliknięcie, F5 w trakcie odpowiedzi).
+
+## Procesy w tle i start serwera
+
+```mermaid
+flowchart LR
+    T[tura klienta tworzy zgłoszenie<br/>create_claim -> ctx.new_claims] --> BG[BackgroundTask<br/>review_in_background]
+    BG --> RA[run_auto_review]
+    RA --> DB[(claims + claim_events)]
+    ST[start serwera - lifespan] --> RU[resume_unfinished]
+    RU -->|zgłoszenia w received / auto_review| RA
+```
+
+- Auto-review jest zadaniem w tle **po** odpowiedzi do klienta, więc czat nie czeka na ocenę.
+- Błąd w auto-review nie gubi zgłoszenia: zostaje w stanie `auto_review` z wpisem o błędzie, a przy następnym starcie
+  serwera `lifespan` dokańcza zaległe zgłoszenia.
+
+## Obsługa błędów
+
+| Źródło | Wyjątek | HTTP | W narzędziu agenta |
+|---|---|---|---|
+| brak uprawnienia | `PermissionDenied` | 403 | `{"error": "..."}` |
+| zgłoszenie nie istnieje / cudze | `ClaimError("not_found")` | 404 | `{"error": "..."}` |
+| niedozwolone przejście, cudze przypisanie, duplikat | `ClaimError("conflict")` | 409 | `{"error": "..."}` |
+| zła decyzja, brak powodu, zły termin | `ClaimError("invalid")` | 422 | `{"error": "..."}` |
+| cudzy lub nieistniejący czat | `ChatNotFound` | 404 | - |
+| timeout tury | `asyncio.TimeoutError` | 504 (JSON) / zdarzenie `error` (SSE) | - |
+| inny wyjątek | `Exception` | 500 bez szczegółów | - |
+
+Narzędzie zwraca błąd jako dane (`{"error": ...}`), więc model może go wyjaśnić użytkownikowi i nie przerywa tury.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\docs\01-architektura.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:07:38Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# 02. Dane i sesje
+
+Wszystko, co trwałe, leży w **jednym pliku SQLite** (`data/app.db`, tryb WAL). Konta, zamówienia i FAQ to stałe
+fixtures w pamięci (`services/fixtures.py`), tak jak w lab 02.
+
+## Gdzie żyje który stan
+
+| Dane | Miejsce | Trwałe? | Właściciel kodu |
+|---|---|---|---|
+| Konta, role | fixtures (`USERS`) | nie (kod) | `UserService` |
+| Zamówienia, przesyłki, FAQ | fixtures | nie (kod) | `OrderService`, `FaqService` |
+| Preferencje użytkownika | tabela `user_prefs` | tak | `PrefsService` |
+| Sesje logowania | tabela `auth_sessions` | tak | `AuthService` |
+| Elementy rozmowy dla modelu | tabele SDK `agent_sessions`, `agent_messages` | tak | `SQLiteSession` (SDK) |
+| Lista czatów, tytuły | tabela `chats` | tak | `ChatService` |
+| Teksty do wyszukiwania | `messages` + `messages_fts` (FTS5) | tak | `ChatService` |
+| Fakty z rozmowy | tabela `chat_state` (JSON) | tak | `ChatService` |
+| Reklamacje i ich zdarzenia | `claims`, `claim_events` | tak | `ClaimService` |
+| Powiadomienia dla klienta | `notifications` | tak | `ClaimService` |
+
+## Schemat
+
+```mermaid
+erDiagram
+    CHATS ||--o{ MESSAGES : "chat_id"
+    CHATS ||--o| CHAT_STATE : "chat_id"
+    CHATS ||--|| AGENT_SESSIONS : "session_id = u{user_id}:{chat_id}"
+    AGENT_SESSIONS ||--o{ AGENT_MESSAGES : "SDK"
+    MESSAGES ||--|| MESSAGES_FTS : "rowid = id"
+    CLAIMS ||--o{ CLAIM_EVENTS : "claim_id"
+    CLAIMS ||--o{ NOTIFICATIONS : "claim_id"
+
+    CHATS {
+        text chat_id PK
+        int user_id
+        text title
+        text created_at
+        text updated_at
+    }
+    MESSAGES {
+        int id PK
+        text chat_id
+        int user_id
+        text role
+        text text
+    }
+    CHAT_STATE {
+        text chat_id PK
+        text facts_json
+    }
+    CLAIMS {
+        text claim_id PK
+        int user_id
+        int order_id
+        text kind
+        text status
+        int assignee_id
+        text recommendation_json
+        text decision_reason
+        real refunded
+        text source_chat_id
+    }
+    CLAIM_EVENTS {
+        int id PK
+        text claim_id
+        text from_status
+        text to_status
+        text actor
+        text note
+    }
+    NOTIFICATIONS {
+        int id PK
+        int user_id
+        text claim_id
+        text text
+        text delivered_at
+    }
+    AUTH_SESSIONS {
+        text token PK
+        int user_id
+    }
+    USER_PREFS {
+        int user_id PK
+        text lang
+        text tone
+        text verbosity
+        text notify_channel
+    }
+```
+
+`AUTH_SESSIONS` i `USER_PREFS` wskazują konta z fixtures (`user_id`), a nie tabelę `users`, dlatego nie mają relacji.
+Schemat tworzy `Database.init()` (idempotentnie). Seed dodaje reklamację **R-1** (u2, zamówienie 1004) w stanie
+`awaiting_human_review`, żeby kolejka pracownika nie była pusta.
+
+## Sesja SDK: `SQLiteSession` per (user, czat)
+
+```mermaid
+flowchart LR
+    U1[u1] --> S1["session_id = u1:a1b2c3<br/>czat A"]
+    U1 --> S2["session_id = u1:d4e5f6<br/>czat B"]
+    U2[u2] --> S3["session_id = u2:7a8b9c<br/>czat C"]
+    S1 & S2 & S3 --> F[(app.db<br/>agent_sessions / agent_messages)]
+```
+
+- Klucz sesji składa **serwer** z `user_id` (z cookie) i `chat_id`. Znajomość cudzego `chat_id` nic nie daje, bo
+  `ChatService.get(chat_id, user_id)` zwraca "nie znaleziono" dla cudzych czatów.
+- Klient wysyła tylko nową wiadomość. Historię dokłada SDK (`Runner.run(..., session=...)`).
+- `session_for()` w `shop_agents/turn.py` tworzy sesję na żądanie; nie ma obiektów sesji w pamięci procesu.
+
+### Limit historii wysyłanej do modelu
+
+```python
+SESSION_LIMIT = 20                    # ostatnie 20 elementów sesji
+RunConfig(session_settings=SessionSettings(limit=20),
+          session_input_callback=keep_complete_turns)
+```
+
+Limit może uciąć turę w środku (np. zostanie wynik narzędzia bez jego wywołania, co Responses API odrzuca).
+`keep_complete_turns` przycina okno do pierwszej wiadomości użytkownika. To, co wypadło z okna, odtwarzają **fakty**
+(wstrzykiwane do instrukcji) i narzędzie `search_my_chats`.
+
+## Fakty z rozmowy (`ConversationFacts`)
+
+| Pole | Typ | Ustawiają |
+|---|---|---|
+| `active_order_id` | `int \| None` | `remember_order`, `create_claim` |
+| `active_claim_id` | `str \| None` | `remember_claim`, `create_claim` |
+| `issue` | `str \| None` | `remember_issue` |
+| `notes` | `list[str]` (max 5) | `remember_note` |
+
+Obieg: `prepare_context` wczytuje z `chat_state` -> **jedna instancja** w `AppContext` widziana przez triage,
+specjalistów po handoffie i agenta `faq` jako narzędzie -> blok "Fakty z tej rozmowy" w instrukcjach ->
+`finish_turn` zapisuje z powrotem. Front pokazuje fakty w panelu bocznym (`GET /api/chats/{id}` i zdarzenie `done`).
+
+## Wyszukiwanie rozmów (FTS5)
+
+`SQLiteSession` trzyma elementy jako JSON, więc do wyszukiwania `record_turn` kopiuje **tylko teksty user/assistant**
+do `messages` i do indeksu `messages_fts` (`unicode61 remove_diacritics 2`).
+
+| Krok | Opis |
+|---|---|
+| Zapytanie | `fts_query()`: słowa >= 3 znaki, skrócone o 2 znaki (min. 4), prefiksy `"pacz"*`, łączone `OR` |
+| Ranking | `bm25(messages_fts)` |
+| Wynik | `chat_id`, tytuł, `user_id`, rola, data, `snippet` z podświetleniem `[...]` |
+| Zakres klienta | zawsze `m.user_id = własny`; bieżący czat pomijany (`exclude_chat_id`) |
+| Zakres pracownika | wszyscy lub jeden klient (`user_id`), wymaga `chats:read_all` |
+| Stronicowanie | `limit` (1-20), `offset` |
+
+Prefiksy zastępują stemming (FTS5 nie zna polskiej odmiany): "paczce" i "paczka" trafiają w to samo `pacz*`.
+Ograniczenie: krótkie lub nieregularne odmiany mogą nie pasować.
+
+## Preferencje
+
+`PREF_CHOICES` w `services/prefs.py` jest jedynym źródłem dozwolonych wartości dla tool `update_preferences`
+i `PATCH /api/me/preferences`.
+
+| Klucz | Wartości | Domyślnie |
+|---|---|---|
+| `lang` | `pl`, `en` | `pl` |
+| `tone` | `formalny`, `swobodny` | `swobodny` |
+| `verbosity` | `krótko`, `szczegółowo` | `krótko` |
+| `notify_channel` | `email`, `sms`, `brak` | `email` |
+
+Kanał powiadomień jest tylko deklaratywny (trafia do instrukcji), nie ma realnej wysyłki.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\docs\02-dane-i-sesje.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:08:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# 03. Agenci i narzędzia
+
+## Topologia
+
+Klient zawsze zaczyna od `triage` (nowa tura = nowy start, historia z sesji daje kontekst). Pracownik rozmawia
+z osobnym agentem `staff`. Agent `reviewer` nie rozmawia z nikim: działa w grafie reklamacji.
+
+```mermaid
+flowchart TB
+    subgraph Klient[rola customer]
+        T[triage]
+        O[orders]
+        C[claims]
+        F[faq]
+        T -->|handoff| O
+        T -->|handoff| C
+        T -->|as_tool<br/>check_policy_rules| F
+    end
+    subgraph Pracownik[rola employee]
+        S[staff]
+    end
+    subgraph Graf[tło]
+        R[reviewer<br/>output_type = ReviewRecommendation]
+    end
+    CTX[(AppContext<br/>jedna instancja na turę)]
+    T -.-> CTX
+    O -.-> CTX
+    C -.-> CTX
+    F -.-> CTX
+    S -.-> CTX
+```
+
+| Mechanizm | Gdzie | Dlaczego |
+|---|---|---|
+| **handoff** | `triage` -> `orders`, `claims` | specjalista przejmuje rozmowę i sam pisze odpowiedź |
+| **agent jako narzędzie** | `triage` -> `faq` (`check_policy_rules`) | tylko sprawdzenie zasad, odpowiedź pisze triage |
+| **osobny punkt wejścia** | `staff` | inny zestaw narzędzi i prompt dla roli pracownika |
+| **wyjście strukturalne** | `reviewer` | rekomendacja `accept / reject / unclear` + uzasadnienie + flagi |
+
+Wybór agenta wejściowego: `entry_agent(ctx)` w `runner.py` (`employee` -> `staff`, reszta -> `triage`).
+Agenci są budowani na każdą turę (`make_triage()` itd.), bo handoffy trzymają referencje do instancji.
+
+## Agenci i ich narzędzia
+
+| Agent | Narzędzia domenowe | Narzędzia wspólne |
+|---|---|---|
+| `triage` | `check_policy_rules` (= `faq`), handoffy | wszystkie wspólne |
+| `orders` | `get_user_orders`, `get_order`, `get_tracking` | wszystkie wspólne |
+| `claims` | `create_claim`, `get_user_claims`, `get_claim_status` | wszystkie wspólne |
+| `faq` | `search_rules` | brak (nie rozmawia z użytkownikiem) |
+| `staff` | `list_claims_queue`, `get_claim`, `take_claim`, `decide_claim`, `get_customer_orders`, `search_chats` | wspólne bez `search_my_chats` |
+| `reviewer` | brak | brak |
+
+Narzędzia wspólne (`COMMON_TOOLS`): `update_preferences`, `remember_order`, `remember_claim`, `remember_issue`,
+`remember_note`, `search_my_chats`.
+
+## Narzędzia a uprawnienia
+
+Każde narzędzie z ograniczeniem ma `is_enabled=requires("<uprawnienie>")` - model **nie widzi** narzędzia,
+którego rola nie ma.
+
+| Narzędzie | Uprawnienie |
+|---|---|
+| `get_user_orders`, `get_order`, `get_tracking` | `orders:read_own` |
+| `get_user_claims`, `get_claim_status` | `claims:read_own` |
+| `create_claim` | `claims:create_own` |
+| `search_my_chats` | `chats:read_own` |
+| `list_claims_queue`, `get_claim` | `claims:read_all` |
+| `take_claim`, `decide_claim` | `claims:review` |
+| `get_customer_orders` | `orders:read_all` |
+| `search_chats` | `chats:read_all` |
+| `search_rules`, `update_preferences`, `remember_*` | bez ograniczeń |
+
+Wspólny wrapper `_call()` w `tools.py` zapisuje nazwę wywołanego narzędzia w `ctx.calls` (logi, testy)
+i zamienia `ClaimError`, `PermissionDenied`, `ValueError` na `{"error": "..."}`.
+
+## AppContext: co widzą narzędzia, a czego model nie widzi
+
+```python
+@dataclass
+class AppContext:
+    user: dict                  # konto + lang/tone/verbosity/notify_channel (zmienne w trakcie tury)
+    actor: Actor                # user_id + rola (z cookie)
+    chat_id: str
+    svc: Services               # serwisy
+    facts: ConversationFacts    # współdzielony stan rozmowy
+    notifications: list[dict]   # niedoręczone zmiany statusów zgłoszeń
+    new_claims: list[str]       # zgłoszenia z tej tury -> auto-review w tle
+    calls: list[str]            # nazwy wywołanych narzędzi
+```
+
+Model nie dostaje kontekstu w żadnej formie bezpośrednio. Widzi tylko **instrukcje** (zbudowane z kontekstu) i **wyniki
+narzędzi**. Kontekst jest przekazywany dalej przez handoffy i przez `Agent.as_tool` (SDK używa `context.context`),
+więc `facts` jest jednym obiektem dla wszystkich agentów w turze.
+
+## Instrukcje dynamiczne
+
+`instructions(base, extra="", notify=True)` zwraca funkcję `(ctx, agent) -> str`. SDK woła ją przy **każdym**
+wywołaniu modelu, więc zmiana preferencji w trakcie tury działa od następnego kroku.
+
+```mermaid
+flowchart TB
+    N["1. Powiadomienia (jeśli notify i są)<br/>'WAŻNE - zanim odpowiesz, poinformuj o...'"]
+    B["2. Treść bazowa agenta (prompt)"]
+    U["3. Rozmówca: imię, rola"]
+    P["4. Preferencje: język, ton, długość, kanał"]
+    F["5. Fakty z rozmowy (jeśli są)"]
+    H["6. Wskazówka: zapamiętuj remember_*"]
+    E["7. extra (np. dopisek dla specjalisty po handoffie)"]
+    N --> B --> U --> P --> F --> H --> E
+```
+
+| Blok | Źródło | Efekt |
+|---|---|---|
+| Preferencje | `ctx.user` | np. "Odpowiadaj po angielsku, formalnym tonem. Odpowiadaj krótko" |
+| Fakty | `ctx.facts.describe()` | model nie dopytuje o numer zamówienia, który już padł |
+| Powiadomienia | `ctx.notifications` | podpowiedź dla modelu; **doręczenie nie zależy od niej** (patrz [04](04-reklamacje.md)) |
+| `extra` | parametr | `SPECIALIST_EXTRA`: specjalista ma uwzględnić wynik `check_policy_rules` |
+
+`faq` (jako narzędzie) ma `notify=False`: powiadomień nie przekazuje, bo nie pisze odpowiedzi do klienta.
+
+## Zmiana preferencji w trakcie rozmowy
+
+```mermaid
+sequenceDiagram
+    participant K as Klient
+    participant M as Model
+    participant TL as update_preferences
+    participant P as PrefsService
+    participant X as AppContext.user
+
+    K->>M: "Mów po angielsku i krótko"
+    M->>TL: lang=en, verbosity=krótko
+    TL->>P: update(user_id, ...) - walidacja enumów, zapis do SQLite
+    TL->>X: user.update(nowe preferencje)
+    TL-->>M: komplet preferencji
+    Note over M,X: kolejne wywołanie modelu buduje instrukcje<br/>z już zmienionego ctx.user
+    M-->>K: "Sure, ..."
+```
+
+Ten sam walidator obsługuje `PATCH /api/me/preferences`, więc panel preferencji w UI i rozmowa zmieniają te same dane.
+
+## Agent reviewer
+
+| Cecha | Wartość |
+|---|---|
+| Wejście | JSON: zgłoszenie (`claim_id`, `kind`, `reason`, `order_id`) i zamówienie (`item`, `total`, `status`, `delivered_at`) |
+| Wyjście | `ReviewRecommendation { recommendation: accept \| reject \| unclear, reasoning, flags[] }` |
+| Narzędzia | brak; nie ma prawa podejmować decyzji |
+| Wywołanie | `llm_review()` w `shop_agents/review.py`; w testach podmieniany funkcją `reviewer` |
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\docs\03-agenci-i-narzedzia.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:08:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# 04. Reklamacje: maszyna stanów
+
+Reklamacje i zwroty to **trwały graf stanów** w SQLite (`claims` + dziennik `claim_events`). Zgłoszenie przechodzi
+przez automatyczne review, a niełatwe przypadki zatrzymuje **bramka człowieka**.
+
+## Stany i przejścia
+
+Identyfikatory stanów w DB/API są angielskie, polskie etykiety dodaje UI i pole `status_label`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> received: create_claim (klient)
+    received --> auto_review: zadanie w tle startuje review
+    auto_review --> accepted: reguły OK (łatwy zwrot)
+    auto_review --> awaiting_human_review: rekomendacja agenta reviewer
+    awaiting_human_review --> under_review: take_claim (pracownik)
+    under_review --> accepted: decide accept
+    under_review --> rejected: decide reject (powód wymagany)
+    accepted --> [*]
+    rejected --> [*]
+```
+
+| Stan | Etykieta UI | Znaczenie |
+|---|---|---|
+| `received` | przyjęte | zgłoszenie zapisane, review jeszcze nie ruszyło |
+| `auto_review` | automatyczne review | trwa ocena (reguły, potem agent `reviewer`) |
+| `awaiting_human_review` | oczekuje na pracownika | **bramka**: rekomendacja gotowa, czeka na człowieka |
+| `under_review` | rozpatrywane przez pracownika | zgłoszenie przejęte i przypisane (`assignee_id`) |
+| `accepted` | zaakceptowane | stan końcowy; dla `zwrot` z automatycznym zwrotem pieniędzy |
+| `rejected` | odrzucone | stan końcowy; `decision_reason` wymagany |
+
+### Tabela dozwolonych przejść
+
+| Z | Do | Kto | Warunek | Efekt uboczny |
+|---|---|---|---|---|
+| (nowe) | `received` | klient (`create_claim`) | własne zamówienie, dostarczone, w terminie, brak duplikatu | zdarzenie `user:<id>` |
+| `received` | `auto_review` | system | start zadania w tle | zdarzenie |
+| `auto_review` | `accepted` | `system:rules` | zwrot + okno 14 dni + kwota <= 200 zł | **auto-refund**, powiadomienie |
+| `auto_review` | `awaiting_human_review` | `agent:reviewer` | pozostałe przypadki (w tym każda reklamacja) | zapis rekomendacji |
+| `awaiting_human_review` | `under_review` | pracownik (`take`) | `claims:review` | `assignee_id` = pracownik |
+| `under_review` | `accepted` | pracownik (`decide accept`) | **tylko przypisany pracownik** | auto-refund dla `zwrot`, powiadomienie |
+| `under_review` | `rejected` | pracownik (`decide reject`) | tylko przypisany, `reason` niepusty | powiadomienie |
+
+Każde inne przejście kończy się `ClaimError("conflict")`, np. `awaiting_human_review -> accepted`,
+`accepted -> rejected` albo decyzja `e2` o zgłoszeniu przejętym przez `e1`.
+
+## Jeden punkt zmiany stanu
+
+`ClaimService.transition(claim_id, to, who, note, **fields)`:
+
+```mermaid
+flowchart LR
+    A[wywołanie transition] --> B[BEGIN IMMEDIATE]
+    B --> C{przejście w tabeli<br/>TRANSITIONS?}
+    C -->|nie| E[ClaimError conflict<br/>rollback]
+    C -->|tak| D[UPDATE claims<br/>stan + pola]
+    D --> F[INSERT claim_events]
+    F --> G{accepted lub rejected?}
+    G -->|tak| H[INSERT notifications]
+    G -->|nie| I[COMMIT]
+    H --> I
+```
+
+Stan, zdarzenie i powiadomienie zapisują się w **jednej transakcji**. Tabela `TRANSITIONS` w `services/claims.py`
+jest jedynym miejscem, które mówi, co wolno. Dozwolone dodatkowe kolumny: `assignee_id`, `decision_reason`,
+`recommendation_json`, `refunded`.
+
+## Auto-review w tle
+
+```mermaid
+flowchart TB
+    S[run_auto_review claim_id] --> ST{status}
+    ST -->|received| A1[start_auto_review<br/>received -> auto_review]
+    ST -->|auto_review| A2[kontynuuj - ponowienie po błędzie]
+    ST -->|inny| X[koniec - już przetworzone]
+    A1 --> R
+    A2 --> R
+    R{check_auto_accept<br/>zwrot, okno 14 dni, kwota <= 200 zł}
+    R -->|tak| AC[auto_accept<br/>accepted + refund + powiadomienie]
+    R -->|nie| LLM[agent reviewer<br/>rekomendacja accept / reject / unclear]
+    LLM --> G[to_human_gate<br/>awaiting_human_review<br/>+ flaga z powodem, dla którego reguły nie wystarczyły]
+    S -.->|wyjątek| ERR[log_review_error<br/>zostaje w auto_review]
+```
+
+- Uruchamia się jako `BackgroundTask` po turze, w której powstało zgłoszenie (`ctx.new_claims`).
+- Błąd (np. limit API) zapisuje zdarzenie `błąd: ...` i zostawia zgłoszenie w `auto_review`.
+  `lifespan` przy starcie serwera wywołuje `resume_unfinished()` dla zgłoszeń w `received` / `auto_review`.
+- Reguły nie czytają modelu. LLM jest wołany tylko dla zgłoszeń, których reguły nie przepuściły.
+
+### Przykłady z danych demo (data odniesienia: 2026-12-15)
+
+| Zamówienie | Rodzaj | Kwota | Wynik |
+|---|---|---|---|
+| 1006 (u1, dostarczone 3 dni temu) | zwrot | 159 zł | `accepted` od razu, refund 159 zł |
+| 1003 (u2, dostarczone 5 dni temu) | zwrot | 899 zł | `awaiting_human_review` (kwota > 200 zł) |
+| 1006 / 1004 | reklamacja | - | zawsze `awaiting_human_review` |
+| 1004 (u2, dostarczone 56 dni temu) | zwrot | - | odrzucone przy tworzeniu (poza oknem 14 dni) |
+
+Walidacje przy tworzeniu (przed zapisem): własność zamówienia, status `dostarczone`, termin (zwrot 14 dni,
+reklamacja 730 dni), brak duplikatu (`user_id`, `order_id`, `kind`).
+
+## Refund
+
+Nie ma narzędzia "zwróć pieniądze" dla klienta ani dla modelu. Zwrot jest **efektem przejścia** do `accepted`
+dla zgłoszenia typu `zwrot` (`_accept()` ustawia `refunded` = kwota zamówienia i dopisuje `auto-refund` do zdarzenia).
+
+## Powiadomienia klienta
+
+```mermaid
+sequenceDiagram
+    participant E as Pracownik
+    participant CS as ClaimService
+    participant D as notifications
+    participant K as Klient (następna tura)
+    participant A as app.py (SSE)
+    participant M as Model
+
+    E->>CS: decide reject, reason
+    CS->>D: INSERT notifications (delivered_at NULL)<br/>w tej samej transakcji co zmiana stanu
+    Note over K: klient pisze dowolną wiadomość
+    K->>A: POST /stream
+    A->>D: pending_notifications(user_id)
+    A-->>K: SSE notification (deterministycznie, przed odpowiedzią)
+    A->>M: instrukcje z blokiem "WAŻNE - poinformuj..." (dodatkowa podpowiedź)
+    M-->>K: odpowiedź
+    A->>D: finish_turn: delivered_at = now
+```
+
+Dlaczego dwa kanały: test na żywym modelu pokazał, że sama instrukcja nie wystarcza. `gpt-4.1-mini` pomijał
+powiadomienie przy niezwiązanym pytaniu. Dlatego doręczenie jest **deterministyczne** (zdarzenie `notification`
+i pole `notifications` w odpowiedzi JSON), a instrukcja jedynie prosi model, by też o tym wspomniał.
+
+Ograniczenia: powiadomienie pojawia się przy **następnej wiadomości** klienta (bez pushu w tle); 🔔 nie trafia do sesji
+SDK, więc po F5 znika z widoku czatu. Panel "Moje zgłoszenia" odświeża statusy co 5 s niezależnie od tego.
+
+## Zdarzenia (audyt)
+
+`claim_events(claim_id, from_status, to_status, actor, note, created_at)`; `actor`:
+
+| Wartość | Znaczenie |
+|---|---|
+| `user:<id>` | klient złożył zgłoszenie |
+| `system:auto_review` | start review, błędy review |
+| `system:rules` | auto-akceptacja regułami |
+| `agent:reviewer` | rekomendacja LLM, przejście do bramki |
+| `staff:<id>` | przejęcie, decyzja pracownika |
+
+Historia jest dostępna w `GET /api/claims/{id}`, w narzędziach `get_claim` / `get_claim_status` i w panelu pracownika.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\docs\04-reklamacje.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:08:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# 05. API i front
+
+Swagger z pełnym opisem: `/docs`. Wszystkie trasy poza `/api/users`, `/login`, `/logout` wymagają cookie `auth_session`
+(brak -> 401, front przekierowuje na `login.html`).
+
+## Endpointy
+
+| Metoda | Ścieżka | Uprawnienie / dostęp | Opis |
+|---|---|---|---|
+| GET | `/api/users` | publiczne | konta do wyboru na ekranie logowania |
+| POST | `/login` | publiczne | `{user_id}` -> sesja w SQLite + cookie `httponly`, `samesite=lax` |
+| POST | `/logout` | - | usuwa sesję i cookie |
+| GET | `/api/me` | zalogowany | profil, rola, lista uprawnień, preferencje |
+| PATCH | `/api/me/preferences` | `prefs:write_own` | ten sam walidator co tool `update_preferences` |
+| GET | `/api/chats` | `chats:read_own` | czaty użytkownika, najnowsze pierwsze; `limit`, `offset` |
+| POST | `/api/chats` | `chats:read_own` | nowy pusty czat |
+| GET | `/api/chats/{id}` | właściciel | **F5**: metadane + elementy rozmowy + fakty |
+| GET | `/api/chats/{id}/facts` | właściciel | same fakty |
+| POST | `/api/chats/{id}/messages` | właściciel | tura bez streamingu (JSON) |
+| POST | `/api/chats/{id}/stream` | właściciel | tura ze streamingiem **SSE** |
+| GET | `/api/claims` | wg roli | klient: własne; pracownik: wszystkie; filtry `status`, `user_id`, `limit`, `offset` |
+| GET | `/api/claims/{id}` | wg roli | szczegóły + zdarzenia |
+| POST | `/api/claims/{id}/take` | `claims:review` | przejęcie zgłoszenia |
+| POST | `/api/claims/{id}/decision` | `claims:review` | `{decision: accept\|reject, reason}` |
+| GET | `/api/search/chats` | `chats:read_own` / `chats:read_all` | `q`, `user_id` (tylko pracownik), `limit`, `offset` |
+| GET | `/`, `/login.html`, `/chat.html`, `/staff.html`, `/js/*` | statyczne | front |
+
+Statyki montowane są **na końcu** (`app.mount("/")`), więc nie przesłaniają tras API ani `/docs`.
+
+## Odtwarzanie czatu po F5
+
+Stan czatu nie jest w przeglądarce, tylko w bazie. Identyfikator bieżącego czatu siedzi w URL (`chat.html#<chat_id>`).
+
+```mermaid
+sequenceDiagram
+    participant B as Przeglądarka
+    participant A as FastAPI
+    participant D as SQLite
+
+    B->>B: F5 (URL: chat.html#a1b2c3)
+    B->>A: GET /api/me, GET /api/chats
+    A-->>B: profil, lista czatów
+    B->>A: GET /api/chats/a1b2c3
+    A->>D: chats (własność), SQLiteSession.get_items(), chat_state
+    A-->>B: items (message, tool_call, tool_output) + facts
+    Note over B: bez #id front otwiera najnowszy czat z listy
+```
+
+`to_ui_items()` (`shop_agents/history.py`) zamienia elementy sesji SDK na `kind`:
+
+| `kind` | Skąd | Wygląd |
+|---|---|---|
+| `message` | wiadomość user / assistant | dymek |
+| `tool_call` | `function_call` (w tym `transfer_to_*` = handoff) | zwijany blok z argumentami |
+| `tool_output` | `function_call_output` | zwijany blok z wynikiem |
+
+Elementy rozumowania modelu są pomijane.
+
+## Streaming (SSE)
+
+`POST /api/chats/{id}/stream` zwraca `text/event-stream`; każda linia to `data: {json}`. Front czyta strumień przez
+`fetch` + `ReadableStream` (EventSource nie umie POST).
+
+| Zdarzenie `type` | Pola | Kiedy |
+|---|---|---|
+| `notification` | `text`, `claim_id` | na początku tury, jeśli klient ma niedoręczone zmiany statusu |
+| `delta` | `text` | fragment odpowiedzi modelu |
+| `tool_called` | `name`, `arguments` | model wywołał narzędzie |
+| `tool_output` | `output` | wynik narzędzia |
+| `handoff` | `from`, `to` | przekazanie rozmowy do specjalisty |
+| `done` | `reply`, `facts`, `tool_calls` | koniec udanej tury (po zapisie stanu) |
+| `error` | `detail` | timeout (60 s) lub błąd; bez szczegółów wewnętrznych |
+
+Agent `faq` jest narzędziem, więc jego tokeny nie pojawiają się jako `delta`. Po `done` front odświeża listę czatów
+(tytuł), `/api/me` (preferencje) i `/api/claims`.
+
+## Front (bez bundlera)
+
+Statyczne strony HTML, **Preact + htm + `@preact/signals`** z `esm.sh` (import map, wersje przypięte), Tailwind z CDN.
+Wymaga internetu przy pierwszym załadowaniu.
+
+```mermaid
+flowchart TB
+    subgraph Strony
+        LH[login.html] --> LA[js/login-app.js]
+        CH[chat.html] --> CA[js/chat-app.js]
+        SH[staff.html] --> SA[js/staff-app.js]
+    end
+    subgraph Wspólne[moduły współdzielone]
+        CMP[components.js<br/>Header, ChatList, ChatPane,<br/>SidePanel, Notification]
+        ST[store.js<br/>signals + akcje]
+        API[api.js<br/>fetch, 401, SSE]
+        LB[labels.js<br/>etykiety stanów, preferencje]
+    end
+    LA --> API
+    CA --> CMP
+    SA --> CMP
+    CA --> ST
+    SA --> ST
+    CMP --> ST
+    CMP --> LB
+    ST --> API
+```
+
+| Strona | Co robi |
+|---|---|
+| `login.html` | lista kont z `/api/users`, po wyborze `POST /login`; pracownik -> `staff.html`, klient -> `chat.html` |
+| `chat.html` | lista czatów, rozmowa ze streamingiem, zwijane narzędzia, 🔔 powiadomienia; panel: preferencje, fakty, "Moje zgłoszenia" (odświeżane co 5 s) |
+| `staff.html` | kolejka zgłoszeń (filtr stanu, stronicowanie, odświeżanie co 5 s), szczegóły z rekomendacją i zdarzeniami, przejmij / akceptuj / odrzuć, obok czat z agentem `staff` |
+
+Stan frontu to `signal`-e w `store.js` (`me`, `chats`, `chatId`, `items`, `facts`, `streamingText`, `busy`, `error`,
+`claims`); komponenty czytają `.value` i same się przerysowują.
+
+## Wersja terminalowa
+
+`run_chat.py` robi to samo co trasa `/stream`, bez HTTP: `prepare_context` -> `AgentRunner.run` -> `finish_turn`,
+a auto-review uruchamia od razu (w serwerze to zadanie w tle). Na końcu ma zakomentowany blok wypisujący elementy
+sesji (logi całej rozmowy), zgodnie z konwencją repo.
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\docs\05-api-i-front.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:08:51Z)**_
+
+<tool-use data-tool-type="write" data-tool-name="Write"><details>
+<summary>Tool use: **Write**</summary>
+
+````markdown
+# 06. RBAC i bezpieczeństwo
+
+Mini RBAC: dwie role, uprawnienia jako stałe w `rbac.py`, egzekwowane na dwóch poziomach.
+To model szkoleniowy: **logowanie jest bez hasła**, nie używaj go jako wzorca uwierzytelniania produkcyjnego.
+
+## Role i uprawnienia
+
+| Uprawnienie | customer | employee |
+|---|:-:|:-:|
+| `orders:read_own` | tak | - |
+| `orders:read_all` | - | tak |
+| `claims:create_own` | tak | - |
+| `claims:read_own` | tak | - |
+| `claims:read_all` | - | tak |
+| `claims:review` (przejęcie, accept, reject) | - | tak |
+| `chats:read_own` | tak | tak |
+| `chats:read_all` | - | tak |
+| `prefs:write_own` | tak | tak |
+
+`Actor(user_id, role)` jest niezmienny i budowany z sesji logowania (`ActorDep`). Ma `can()` i `require()`;
+brak uprawnienia to `PermissionDenied`.
+
+## Dwa poziomy egzekwowania
+
+```mermaid
+flowchart TB
+    subgraph L0[Tożsamość]
+        CK[cookie auth_session] --> AS[(auth_sessions)] --> AC[Actor]
+    end
+    subgraph L1[Poziom 1: widoczność narzędzi]
+        IE[function_tool is_enabled = requires perm]
+    end
+    subgraph L2[Poziom 2: serwisy]
+        SV[actor.require / can wewnątrz metod serwisów]
+    end
+    AC --> IE
+    AC --> SV
+    IE -->|model woła narzędzie| SV
+    REST[trasy REST] --> SV
+    SV -->|naruszenie| PD[PermissionDenied -> 403 / error w narzędziu]
+```
+
+- **Poziom 1** ukrywa narzędzia przed modelem (klient nie widzi `take_claim`). Wygoda i mniej pokus dla modelu,
+  ale **nie zabezpieczenie**.
+- **Poziom 2** to właściwa ochrona: te same metody serwisów obsługują narzędzia i REST, więc nie da się jej obejść
+  ani promptem, ani wołaniem API bezpośrednio.
+
+## Izolacja danych
+
+| Zasób | Reguła |
+|---|---|
+| Zamówienia, przesyłki | klient widzi tylko swoje; cudze zwraca "nie znaleziono" (nie ujawniamy, że istnieją) |
+| Zgłoszenia | klient widzi własne; cudze to `not_found`; pracownik widzi wszystkie |
+| Czaty | `ChatService.get(chat_id, user_id)`; cudzy czat = 404 |
+| Sesja SDK | klucz `u{user_id}:{chat_id}` składa serwer, nie klient |
+| Wyszukiwanie rozmów | klient: zawsze własne (`user_id` z kontekstu, nie od modelu); cudzy `user_id` wymaga `chats:read_all` |
+| Decyzja o zgłoszeniu | tylko pracownik, który je przejął; drugi dostaje konflikt |
+
+Argumenty od modelu nigdy nie decydują o tożsamości: narzędzia biorą `user_id` i rolę z `AppContext`.
+Model może podać tylko identyfikatory zasobów (np. `order_id`), które serwis i tak sprawdza pod kątem własności.
+
+## Decyzje projektowe
+
+| Temat | Decyzja | Powód |
+|---|---|---|
+| Zwrot pieniędzy | tylko jako efekt przejścia grafu do `accepted` | klient ani model nie mogą "wywołać" zwrotu rozmową |
+| Decyzja pracownika | agent `staff` wykonuje `decide_claim` po wyraźnej decyzji w rozmowie; serwis wymaga przypisania | człowiek zostaje w pętli |
+| Auto-akceptacja | wąska reguła (zwrot, okno 14 dni, <= 200 zł); reklamacje nigdy | ograniczenie ryzyka decyzji bez człowieka |
+| Rekomendacja LLM | doradcza, w osobnym polu; agent `reviewer` nie ma narzędzi | model nie zmienia stanu |
+| Ciasteczko | `httponly`, `samesite=lax`; sesje w SQLite | przetrwanie restartu, brak dostępu z JS |
+
+## Znane ograniczenia
+
+| Ograniczenie | Skutek |
+|---|---|
+| Brak haseł, `/api/users` publiczne | wyłącznie na potrzeby szkolenia |
+| Brak `secure` na cookie, brak CSRF | działa po HTTP na localhost; w produkcji trzeba dodać |
+| SQLite, jeden proces | brak wielu workerów; sesje i blokady czatów są per proces |
+| Wywołania `sqlite3` są synchroniczne w trasach `async` | akceptowalne dla dema (krótkie operacje), nie dla dużego ruchu |
+| Powiadomienia tylko przy następnej turze klienta | brak pushu; 🔔 nie jest zapisane w sesji |
+| Przeglądarka ładuje Preact z `esm.sh` | wymaga internetu |
+| Kanał powiadomień (`email`/`sms`) to deklaracja | brak realnej wysyłki |
+| Model może nie wołać `remember_*` i `update_preferences` | fakty i preferencje bywają niepełne; sesja nadal trzyma historię |
+| Wyszukiwanie FTS bez stemmingu | skrócone prefiksy pokrywają większość odmian, nie wszystkie |
+
+````
+
+```text
+File created successfully at: c:\Projects\sages-openai-agents-fastapi-1226\labs\03-sesja-i-pamiec\docs\06-rbac-i-bezpieczenstwo.md (file state is current in your context — no need to Read it back)
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:08:58Z)**_
+
+Walidacja diagramów Mermaid. Zaczynam od tych z największym ryzykiem składni.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:03Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (59KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\ae423c66-81bd-4feb-99d4-3e995041e627\tool-results\toolu_0142wq5kEynYYoQbvZX7QHsh.txt
+
+Preview (first 2KB):
+{"title":"Auto-review","diagramCode":"flowchart TB\n    S[run_auto_review claim_id] --> ST{status}\n    ST -->|received| A1[start_auto_review<br/>received -> auto_review]\n    ST -->|auto_review| A2[kontynuuj - ponowienie po błędzie]\n    ST -->|inny| X[koniec - już przetworzone]\n    A1 --> R\n    A2 --> R\n    R{check_auto_accept<br/>zwrot, okno 14 dni, kwota <= 200 zł}\n    R -->|tak| AC[auto_accept<br/>accepted + refund + powiadomienie]\n    R -->|nie| LLM[agent reviewer<br/>rekomendacja accept / reject / unclear]\n    LLM --> G[to_human_gate<br/>awaiting_human_review<br/>+ flaga z powodem, dla którego reguły nie wystarczyły]\n    S -.->|wyjątek| ERR[log_review_error<br/>zostaje w auto_review]","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"flowchart\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"4 4 786.65625 1275.875\" role=\"graphics-document document\" aria-roledescription=\"flowchart-v2\"><style>#my-svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#my-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#my-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#my-svg .error-icon{fill:#552222;}#my-svg .error-text{fill:#552222;stroke:#552222;}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dashed{stroke-dasharray:3;}#my-svg .edge-pattern-dotted{stroke-das
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:08Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (73.2KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\ae423c66-81bd-4feb-99d4-3e995041e627\tool-results\toolu_01DQtK8jd4HP7QLxA2N6vd8d.txt
+
+Preview (first 2KB):
+{"title":"ER","diagramCode":"erDiagram\n    CHATS ||--o{ MESSAGES : \"chat_id\"\n    CHATS ||--o| CHAT_STATE : \"chat_id\"\n    CHATS ||--|| AGENT_SESSIONS : \"session_id = u{user_id}:{chat_id}\"\n    AGENT_SESSIONS ||--o{ AGENT_MESSAGES : \"SDK\"\n    MESSAGES ||--|| MESSAGES_FTS : \"rowid = id\"\n    CLAIMS ||--o{ CLAIM_EVENTS : \"claim_id\"\n    CLAIMS ||--o{ NOTIFICATIONS : \"claim_id\"\n\n    CHATS {\n        text chat_id PK\n        int user_id\n        text title\n    }\n    CLAIMS {\n        text claim_id PK\n        int user_id\n        text status\n        real refunded\n    }","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"erDiagram\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"4 4 975.8359375 640.75\" role=\"graphics-document document\" aria-roledescription=\"er\"><style>#my-svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#my-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#my-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#my-svg .error-icon{fill:#552222;}#my-svg .error-text{fill:#552222;stroke:#552222;}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dashed{stroke-dasharray:3;}#my-svg .edge-pattern-dotted{stroke-dasharray:2;}#my-svg .marker{fill:#333333;stroke:#333333;}#my-svg .marker.cross{stroke:#333333;}#my-svg svg{font-family:\"treb
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:08Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (56.3KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\ae423c66-81bd-4feb-99d4-3e995041e627\tool-results\toolu_016JNLNPVRxS6RnL778GFTeY.txt
+
+Preview (first 2KB):
+{"title":"Stany","diagramCode":"stateDiagram-v2\n    [*] --> received: create_claim (klient)\n    received --> auto_review: zadanie w tle startuje review\n    auto_review --> accepted: reguły OK (łatwy zwrot)\n    auto_review --> awaiting_human_review: rekomendacja agenta reviewer\n    awaiting_human_review --> under_review: take_claim (pracownik)\n    under_review --> accepted: decide accept\n    under_review --> rejected: decide reject (powód wymagany)\n    accepted --> [*]\n    rejected --> [*]","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"statediagram\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"4 4 439.234375 876\" role=\"graphics-document document\" aria-roledescription=\"stateDiagram\"><style>#my-svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#my-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#my-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#my-svg .error-icon{fill:#552222;}#my-svg .error-text{fill:#552222;stroke:#552222;}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dashed{stroke-dasharray:3;}#my-svg .edge-pattern-dotted{stroke-dasharray:2;}#my-svg .marker{fill:#333333;stroke:#333333;}#my-svg .marker.cross{stroke:#333333;}#my-svg svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;}#my-svg p{margin:0;}#my-svg de
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:07Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (50.8KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\ae423c66-81bd-4feb-99d4-3e995041e627\tool-results\toolu_012AqjZN4E24ah1B1Ajzfsvu.txt
+
+Preview (first 2KB):
+{"title":"Sesje","diagramCode":"flowchart LR\n    U1[u1] --> S1[\"session_id = u1:a1b2c3<br/>czat A\"]\n    U1 --> S2[\"session_id = u1:d4e5f6<br/>czat B\"]\n    U2[u2] --> S3[\"session_id = u2:7a8b9c<br/>czat C\"]\n    S1 & S2 & S3 --> F[(app.db<br/>agent_sessions / agent_messages)]","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"flowchart\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"4 4 592.859375 402\" role=\"graphics-document document\" aria-roledescription=\"flowchart-v2\"><style>#my-svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#my-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#my-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#my-svg .error-icon{fill:#552222;}#my-svg .error-text{fill:#552222;stroke:#552222;}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dashed{stroke-dasharray:3;}#my-svg .edge-pattern-dotted{stroke-dasharray:2;}#my-svg .marker{fill:#333333;stroke:#333333;}#my-svg .marker.cross{stroke:#333333;}#my-svg svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;}#my-svg p{margin:0;}#my-svg .label{font-family:\"trebuchet ms\",verdana,arial,sans-serif;color:#333;}#my-svg .cluster-label text{fill:#333;}#my-svg .cluster-label span{color:#333;}#my-svg .cluster-label span p{background-color:transparent;}#my-svg .la
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:15Z)**_
+
+Cztery pierwsze są poprawne. Sprawdzam jeszcze trzy pozostałe o najbardziej złożonej składni.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:20Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (56.3KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\ae423c66-81bd-4feb-99d4-3e995041e627\tool-results\toolu_01DfNtF29pKvZxigNFzaUeGj.txt
+
+Preview (first 2KB):
+{"title":"Topologia","diagramCode":"flowchart TB\n    subgraph Klient[rola customer]\n        T[triage]\n        O[orders]\n        C[claims]\n        F[faq]\n        T -->|handoff| O\n        T -->|handoff| C\n        T -->|as_tool<br/>check_policy_rules| F\n    end\n    subgraph Pracownik[rola employee]\n        S[staff]\n    end\n    subgraph Graf[tło]\n        R[reviewer<br/>output_type = ReviewRecommendation]\n    end\n    CTX[(AppContext<br/>jedna instancja na turę)]\n    T -.-> CTX\n    O -.-> CTX\n    C -.-> CTX\n    F -.-> CTX\n    S -.-> CTX","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"flowchart\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"4 4 1201.859375 526.4423217773438\" role=\"graphics-document document\" aria-roledescription=\"flowchart-v2\"><style>#my-svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#my-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#my-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#my-svg .error-icon{fill:#552222;}#my-svg .error-text{fill:#552222;stroke:#552222;}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dashed{stroke-dasharray:3;}#my-svg .edge-pattern-dotted{stroke-dasharray:2;}#my-svg .marker{fill:#333333;stroke:#333333;}#my-svg .marker.cross{stroke:#333333;}#my-svg svg{font-family:\"trebuchet ms\",verd
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:21Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (64.9KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\ae423c66-81bd-4feb-99d4-3e995041e627\tool-results\toolu_01KFPh4Smk8sF3BRsZfwh1v9.txt
+
+Preview (first 2KB):
+{"title":"Tura","diagramCode":"sequenceDiagram\n    participant B as Przeglądarka\n    participant A as FastAPI (app.py)\n    participant T as turn.py\n    participant R as AgentRunner\n    participant S as SQLiteSession\n    participant M as Model (OpenAI)\n    participant D as SQLite\n\n    B->>A: POST /api/chats/{id}/stream {message}\n    A->>D: auth_sessions -> user, prawo do czatu\n    A->>T: prepare_context\n    T->>D: fakty czatu, niedoręczone powiadomienia\n    A-->>B: SSE notification (jeśli są)\n    A->>R: stream(ctx, message)\n    R->>S: wczytaj historię (limit 20, pełne tury)\n    loop pętla agenta\n        R->>M: instrukcje dynamiczne + historia + narzędzia\n        M-->>R: tekst lub wywołanie narzędzia / handoff\n        R->>D: narzędzia -> serwisy (claims, prefs, chats...)\n        R-->>B: SSE delta / tool_called / handoff\n    end\n    R->>S: zapisz nowe elementy sesji\n    A->>T: finish_turn\n    T->>D: fakty, messages + FTS, tytuł, powiadomienia doręczone\n    A-->>B: SSE done {reply, facts}\n    A->>A: zadanie w tle: auto-review nowych zgłoszeń","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"-50 -10 1739.5 982\" role=\"graphics-document document\" aria-roledescription=\"sequence\"><g><rect x=\"1489.5\" y=\"896\" fill=\"#eaeaea\" stroke=\"#666\" width=\"150\" height=\"65\" name=\"D\" rx=\"3\" ry=\"3\" class=\"actor actor-bottom\"/><text x=\"1564.5\" y=\"928.5\" dominant-baseline=\"central\" alignment-baseline=\"central\" class=\"actor actor-box\" style=\"text-anchor: middle; font-size: 16px; font-weight: 400;\"><tspan x=\"1564.5\" dy=\"0\">SQLite</tspan></text></g><g><rect x=\"1289.5\" y=\"896\" fill=\"#eaeaea\" stroke=\"#666\" width=\"150\" height=\"65\" name=\"M\" rx=\"3\" ry=
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:23Z)**_
+
+<tool-use data-tool-type="unknown" data-tool-name="mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram"><details>
+<summary>Tool use: **mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram**</summary>
+
+```text
+<persisted-output>
+Output too large (55.4KB). Full output saved to: C:\Users\ev45i\.claude\projects\c--Projects-sages-openai-agents-fastapi-1226\ae423c66-81bd-4feb-99d4-3e995041e627\tool-results\toolu_01HEhG6227wfSAE2QSZgd8Kp.txt
+
+Preview (first 2KB):
+{"title":"RBAC","diagramCode":"flowchart TB\n    subgraph L0[Tożsamość]\n        CK[cookie auth_session] --> AS[(auth_sessions)] --> AC[Actor]\n    end\n    subgraph L1[Poziom 1: widoczność narzędzi]\n        IE[function_tool is_enabled = requires perm]\n    end\n    subgraph L2[Poziom 2: serwisy]\n        SV[actor.require / can wewnątrz metod serwisów]\n    end\n    AC --> IE\n    AC --> SV\n    IE -->|model woła narzędzie| SV\n    REST[trasy REST] --> SV\n    SV -->|naruszenie| PD[PermissionDenied -> 403 / error w narzędziu]","valid":true,"rawSVG":"<style>foreignObject div { overflow: visible !important; }</style><svg id=\"my-svg\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" class=\"flowchart\" style=\"max-width: 3840px; background-color: transparent; print-color-adjust: exact; max-height: 3840px;\" viewBox=\"-9.34375 4 454.34375 1132.4422607421875\" role=\"graphics-document document\" aria-roledescription=\"flowchart-v2\"><style>#my-svg{font-family:\"trebuchet ms\",verdana,arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#my-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#my-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#my-svg .error-icon{fill:#552222;}#my-svg .error-text{fill:#552222;stroke:#552222;}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dashed{stroke-dasharray:3;}#my-svg .edge-pattern-dotted{stroke-dasharray:2;}#my-svg .marker{fill:#333333;stroke:#333333;}#my-svg .marker.cross{stroke:#333333;}#my-svg svg{font-family:\"trebuchet ms\",verdana,arial,sans-seri
+...
+</persisted-output>
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:26Z)**_
+
+Wszystkie sprawdzone diagramy są poprawne. Dodaję odnośnik do dokumentacji w PROGRESS.md.
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:29Z)**_
+
+<tool-use data-tool-type="shell" data-tool-name="Bash"><details>
+<summary>Tool use: **Bash**</summary>
+Link docs from PROGRESS and list docs
+
+```bash
+cd 'c:\Projects\sages-openai-agents-fastapi-1226/labs/03-sesja-i-pamiec' && python - <<'EOF'
+p='PROGRESS.md'
+s=open(p,encoding='utf-8').read()
+s=s.replace("Plan: [PLAN.md](PLAN.md).","Plan: [PLAN.md](PLAN.md). Dokumentacja architektury: [docs/README.md](docs/README.md).",1)
+open(p,'w',encoding='utf-8').write(s)
+EOF
+ls docs; git -C ../.. status --short | head
+```
+
+```text
+01-architektura.md
+02-dane-i-sesje.md
+03-agenci-i-narzedzia.md
+04-reklamacje.md
+05-api-i-front.md
+06-rbac-i-bezpieczenstwo.md
+README.md
+ M docs/ai-sessions/2026-12-15_12-58-52Z-w-katalogu-at-labs.md
+ M labs/03-sesja-i-pamiec/PROGRESS.md
+?? labs/03-sesja-i-pamiec/docs/
+```
+</details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:09:29Z)**_
+
+<tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
+<summary>Tool use: **AskUserQuestion**</summary>
+**Dokumentacja jest zapisana w labs/03-sesja-i-pamiec/docs/ (7 plików .md). Zacommitować ją razem z docs/ai-sessions/?**
+
+Options:
+- **Nie commituj** - Zostaw w working tree - przejrzysz i zdecydujesz.
+- **Tak, zacommituj** - Commit z docs/ lab 03 + docs/ai-sessions/ (bez push).
+
+</details></tool-use>
