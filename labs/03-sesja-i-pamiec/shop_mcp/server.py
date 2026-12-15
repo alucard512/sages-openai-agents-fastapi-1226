@@ -9,7 +9,7 @@ from starlette.routing import Route
 
 from shop_mcp.agent_tool import register_agent_tools
 from shop_mcp.auth import ShopTokenVerifier
-from shop_mcp.identity import ShopContext
+from shop_mcp.identity import MCP_PATH, ShopContext
 from shop_mcp.prompts import register_prompts
 from shop_mcp.resources import register_resources
 from shop_mcp.rules import PROMPT_RULES, RESOURCE_RULES, TOOL_RULES
@@ -78,15 +78,15 @@ def build_mcp_server(shop: ShopContext, *, http: bool = True, oauth_provider=Non
 
 
 def http_routes(server: ShopMCPServer) -> list[Route]:
-    """Trasy serwera HTTP (/mcp, .well-known, /authorize...) do wpięcia w korzeń aplikacji FastAPI.
+    """Trasy serwera HTTP (/shop-mcp, .well-known, /authorize...) do wpięcia w korzeń aplikacji FastAPI.
 
     SDK zwraca osobną aplikację Starlette z middleware uwierzytelniania; przy wpinaniu samych tras middleware
-    trzeba nałożyć na /mcp ręcznie, inaczej żądania nie dostają tożsamości (scope["user"]).
+    trzeba nałożyć na /shop-mcp ręcznie, inaczej żądania nie dostają tożsamości (scope["user"]).
     """
-    mcp_app = server.streamable_http_app()
+    mcp_app = server.streamable_http_app(streamable_http_path=MCP_PATH)
     routes = list(mcp_app.routes)
     for route in routes:
-        if getattr(route, "path", None) == "/mcp":
+        if getattr(route, "path", None) == MCP_PATH:
             for cls, args, kwargs in reversed(mcp_app.user_middleware):
                 route.app = cls(route.app, *args, **kwargs)
     return routes

@@ -13,10 +13,10 @@ load_dotenv()
 # Demo: agent (Agents SDK) jako KLIENT serwera MCP sklepu. Narzędzia agenta pochodzą z serwera
 # (zapytania o zamówienia, reklamacje, ask_assistant...), a tożsamość z tokenu osobistego.
 # Token wygenerujesz po zalogowaniu na http://localhost:9000/mcp-tokens.html i ustawisz w .env:
-#   SHOP_MCP_TOKEN=shp_...   (opcjonalnie MCP_URL, domyślnie http://localhost:9000/mcp)
+#   SHOP_MCP_TOKEN=shp_...   (opcjonalnie MCP_URL, domyślnie http://localhost:9000/shop-mcp)
 # Serwer musi działać (python main.py).
 model = os.environ["OPENAI_MODEL"]
-url = os.environ.get("MCP_URL", "http://localhost:9000/mcp")
+url = os.environ.get("MCP_URL", "http://localhost:9000/shop-mcp")
 token = os.environ.get("SHOP_MCP_TOKEN")
 if not token:
     raise SystemExit("Ustaw SHOP_MCP_TOKEN (token ze strony /mcp-tokens.html) w .env")

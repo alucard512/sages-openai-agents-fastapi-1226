@@ -35,15 +35,15 @@ def initialize(client: TestClient, token: str | None):
     headers = dict(MCP_HEADERS)
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    return client.post("/mcp", headers=headers, content=json.dumps(INITIALIZE))
+    return client.post("/shop-mcp", headers=headers, content=json.dumps(INITIALIZE))
 
 
 def test_bez_tokenu_401_z_metadanymi_zasobu(client):
     res = initialize(client, None)
     assert res.status_code == 401
     assert "resource_metadata" in res.headers["www-authenticate"]
-    meta = client.get("/.well-known/oauth-protected-resource/mcp").json()
-    assert meta["resource"].endswith("/mcp") and meta["authorization_servers"]
+    meta = client.get("/.well-known/oauth-protected-resource/shop-mcp").json()
+    assert meta["resource"].endswith("/shop-mcp") and meta["authorization_servers"]
 
 
 def test_token_osobisty_otwiera_sesje_a_zly_wygasly_i_uniewazniony_nie(client, svc):
@@ -65,7 +65,7 @@ def test_api_tokenow_wymaga_logowania_i_izoluje_uzytkownikow(client, svc):
     body = created.json()
     assert body["token"].startswith("shp_") and body["token"] in body["commands"]["http"]
     assert "--header" in body["commands"]["http"] and "SHOP_MCP_TOKEN=" in body["commands"]["stdio"]
-    assert initialize(client, body["token"]).status_code == 200  # token działa na /mcp
+    assert initialize(client, body["token"]).status_code == 200  # token działa na /shop-mcp
     listed = client.get("/api/mcp/tokens").json()
     assert [t["name"] for t in listed] == ["laptop"] and "token" not in listed[0]
     assert client.delete(f"/api/mcp/tokens/{body['info']['id']}").status_code == 204

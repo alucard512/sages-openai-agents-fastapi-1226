@@ -19,6 +19,11 @@ from shop_mcp.tokens import TokenService
 DOMAIN_ERRORS = (ClaimError, PermissionDenied, ValueError, ChatNotFound)
 
 
+# Ścieżka endpointu MCP. Nie "/mcp": na tej maszynie coś na drodze loopback przepisuje odpowiedzi na żądania,
+# których ścieżka kończy się segmentem /mcp (patrz PROGRESS-MCP.md, D15).
+MCP_PATH = "/shop-mcp"
+
+
 @dataclass
 class ShopContext:
     """Wspólny stan serwera MCP: usługi (rozwiązywane leniwie, żeby testy mogły je podmienić), tożsamość, audyt.
@@ -49,7 +54,7 @@ class ShopContext:
 
     @property
     def resource_url(self) -> str:
-        return f"{self.public_url}/mcp"
+        return f"{self.public_url}{MCP_PATH}"
 
     # --- tożsamość ---
     def user(self) -> dict:

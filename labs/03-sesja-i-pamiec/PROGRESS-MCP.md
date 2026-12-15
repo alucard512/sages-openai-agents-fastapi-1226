@@ -36,10 +36,11 @@ Plan: [PLAN-MCP.md](PLAN-MCP.md). Legenda: ⬜ do zrobienia · 🔄 w toku · �
 | D12 | Token OAuth a rola | Rola nie jest w tokenie; uprawnienia pokazane na ekranie zgody wynikają z roli zalogowanego konta |
 | D13 | `mcp` w `requirements.txt` | Przypięte `mcp>=2.3,<3` (wcześniej tylko tranzytywnie przez `openai-agents`) |
 | D14 | Nowe zmienne środowiskowe | `MCP_PUBLIC_URL`, `SHOP_MCP_TOKEN`, `MCP_URL` w `.env.example` (zakomentowane) |
+| D15 | Klient (Claude Code) kończył `InvalidHTTPResponse` przy pobieraniu `/.well-known/oauth-protected-resource/mcp` - **to nie był artefakt piaskownicy (koryguje D4)** | Zbadane: aplikacja i uvicorn/h11 wysyłają poprawny `content-length`, ale klient dostaje `transfer-encoding: chunked` bez ramek. Dotyczy wyłącznie żądań, których ścieżka kończy się segmentem `mcp` (`/mcp`, `/mcp/`, `/x/mcp`; nie `/shop-mcp`, `/mcp/v1`, `/api/mcp/info`), także w trywialnej aplikacji i dla `127.0.0.1` - czyli coś na tej maszynie (poza kodem) przepisuje ruch loopback. **Decyzja:** endpoint pod `/shop-mcp` (`MCP_PATH` w `identity.py`), metadane pod `/.well-known/oauth-protected-resource/shop-mcp`. Przyczyny systemowej nie ustalono |
 
 ## Do weryfikacji przez użytkownika na końcu
 
-- `claude mcp add` (http z nagłówkiem, http z OAuth, stdio) i działanie z prawdziwym Claude Code (w tym D4: odpowiedź 401 na `/mcp`).
+- `claude mcp add` (http z nagłówkiem, http z OAuth, stdio) i działanie z prawdziwym Claude Code (w tym D15: odpowiedź 401 na `/shop-mcp`).
 - `ask_assistant`, `check_policy_rules` i demo Agents SDK wymagają modelu - nie były uruchamiane.
 - `python mcp_client_demo.py` (token z `/mcp-tokens.html` w `SHOP_MCP_TOKEN`).
 - Elicitation w prawdziwym Claude Code (formularz zgłoszenia, potwierdzenie decyzji).

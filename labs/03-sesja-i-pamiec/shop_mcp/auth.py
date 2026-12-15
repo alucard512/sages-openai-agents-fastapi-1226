@@ -24,7 +24,7 @@ def access_token_for(shop: ShopContext, token: str) -> AccessToken | None:
 
 
 class ShopTokenVerifier(TokenVerifier):
-    """Weryfikacja tokenów w bazie (etap 1: tokeny osobiste). SDK woła ją przy każdym żądaniu do /mcp."""
+    """Weryfikacja tokenów w bazie (etap 1: tokeny osobiste). SDK woła ją przy każdym żądaniu do /shop-mcp."""
 
     def __init__(self, shop: ShopContext) -> None:
         self.shop = shop

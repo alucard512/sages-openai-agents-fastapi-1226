@@ -143,7 +143,7 @@ Adres zwrotny: {html.escape(str(params.redirect_uri))}. Logowanie w tym labie je
 
 
 def setup_mcp(app: FastAPI) -> ShopMCPServer:
-    """Wpina serwer MCP w aplikację: trasy w korzeniu (/mcp, .well-known, OAuth), API tokenów, lifespan w app.state.
+    """Wpina serwer MCP w aplikację: trasy w korzeniu (/shop-mcp, .well-known, OAuth), API tokenów, lifespan w app.state.
 
     Usługi i reviewer są rozwiązywane leniwie przez app.dependency_overrides, więc testy podmieniają je jak zwykle.
     """

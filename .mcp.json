@@ -1,30 +1,37 @@
 {
-    "mcpServers": {
-        "playwright": {
-            "command": "npx",
-            "args": [
-                "-y",
-                "@playwright/mcp@latest"
-            ]
-        },
-        "dbhub": {
-            "type": "stdio",
-            "command": "npx",
-            "args": [
-                "-y",
-                "@bytebase/dbhub@latest",
-                "--transport",
-                "stdio",
-                "--config",
-                "./dbhub.toml"
-            ]
-        },
-        "confuzilla": {
-            "type": "stdio",
-            "command": "node",
-            "args": [
-                "./confuzilla/src/index.ts"
-            ]
-        }
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ]
+    },
+    "dbhub": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@bytebase/dbhub@latest",
+        "--transport",
+        "stdio",
+        "--config",
+        "./dbhub.toml"
+      ]
+    },
+    "confuzilla": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./confuzilla/src/index.ts"
+      ]
+    },
+    "shop": {
+      "type": "http",
+      "url": "http://localhost:9000/shop-mcp",
+      "headers": {
+        "Authorization": "Bearer shp_xsSXQEHVovP5iQtJibXaZ0tBfUL2HbhFiIl3m_ehIZU"
+      }
     }
+  }
 }
