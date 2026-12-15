@@ -45,7 +45,7 @@ def register(client, redirect=REDIRECT):
 def start(client, client_id, state="xyz"):
     res = client.get("/authorize", params={
         "client_id": client_id, "response_type": "code", "redirect_uri": REDIRECT, "code_challenge": CHALLENGE,
-        "code_challenge_method": "S256", "state": state, "resource": f"{BASE}/shop-mcp",
+        "code_challenge_method": "S256", "state": state, "resource": f"{BASE}/mcp",
     })
     assert res.status_code == 302, res.text
     return parse_qs(urlparse(res.headers["location"]).query)["req"][0]
@@ -67,13 +67,14 @@ def exchange(client, client_id, code):
 def initialize(client, token):
     headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json",
                "Authorization": f"Bearer {token}"}
-    return client.post("/shop-mcp", headers=headers, content=json.dumps(INITIALIZE))
+    return client.post("/mcp", headers=headers, content=json.dumps(INITIALIZE))
 
 
 def test_metadane_serwera_autoryzacji(client):
     meta = client.get("/.well-known/oauth-authorization-server").json()
     assert meta["authorization_endpoint"].endswith("/authorize") and meta["registration_endpoint"].endswith("/register")
     assert "S256" in meta["code_challenge_methods_supported"]
+    assert "none" in meta["token_endpoint_auth_methods_supported"]  # klient publiczny (Claude Code) + PKCE
 
 
 def test_rejestracja_tylko_z_adresem_zwrotnym_na_localhost(client):

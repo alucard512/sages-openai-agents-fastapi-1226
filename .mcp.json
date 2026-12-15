@@ -28,10 +28,7 @@
     },
     "shop": {
       "type": "http",
-      "url": "http://localhost:9000/shop-mcp",
-      "headers": {
-        "Authorization": "Bearer shp_xsSXQEHVovP5iQtJibXaZ0tBfUL2HbhFiIl3m_ehIZU"
-      }
+      "url": "http://localhost:9000/mcp"
     }
   }
 }

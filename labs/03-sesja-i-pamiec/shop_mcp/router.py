@@ -15,7 +15,7 @@ from deps import SESSION_COOKIE, CurrentUser, SvcDep, get_reviewer, get_services
 from rbac import ROLE_PERMISSIONS
 from shop_mcp.identity import ShopContext
 from shop_mcp.oauth import ShopAuthProvider, csrf_token
-from shop_mcp.server import ShopMCPServer, build_mcp_server, http_routes, public_url
+from shop_mcp.server import ChunkedForMcpClients, ShopMCPServer, build_mcp_server, http_routes, public_url
 from shop_mcp.tokens import PAT, TokenService
 
 STDIO_SCRIPT = Path(__file__).resolve().parent.parent / "mcp_stdio.py"
@@ -143,7 +143,7 @@ Adres zwrotny: {html.escape(str(params.redirect_uri))}. Logowanie w tym labie je
 
 
 def setup_mcp(app: FastAPI) -> ShopMCPServer:
-    """Wpina serwer MCP w aplikację: trasy w korzeniu (/shop-mcp, .well-known, OAuth), API tokenów, lifespan w app.state.
+    """Wpina serwer MCP w aplikację: trasy w korzeniu (/mcp, .well-known, OAuth), API tokenów, lifespan w app.state.
 
     Usługi i reviewer są rozwiązywane leniwie przez app.dependency_overrides, więc testy podmieniają je jak zwykle.
     """
@@ -157,5 +157,6 @@ def setup_mcp(app: FastAPI) -> ShopMCPServer:
     app.include_router(build_router(shop))
     app.include_router(build_consent_router(shop, provider))
     app.router.routes.extend(http_routes(server))  # przed montażem StaticFiles na "/"
+    app.add_middleware(ChunkedForMcpClients)
     app.state.mcp, app.state.mcp_shop = server, shop
     return server

@@ -19,9 +19,9 @@ from shop_mcp.tokens import TokenService
 DOMAIN_ERRORS = (ClaimError, PermissionDenied, ValueError, ChatNotFound)
 
 
-# Ścieżka endpointu MCP. Nie "/mcp": na tej maszynie coś na drodze loopback przepisuje odpowiedzi na żądania,
-# których ścieżka kończy się segmentem /mcp (patrz PROGRESS-MCP.md, D15).
-MCP_PATH = "/shop-mcp"
+# Ścieżka endpointu MCP (konwencja Claude Code). Odpowiedzi na tej ścieżce psuje pośrednik na loopbacku
+# na niektórych maszynach, co omija middleware ChunkedForMcpClients (PROGRESS-MCP.md, D15-D17).
+MCP_PATH = "/mcp"
 
 
 @dataclass

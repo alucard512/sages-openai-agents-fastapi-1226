@@ -35,15 +35,15 @@ def initialize(client: TestClient, token: str | None):
     headers = dict(MCP_HEADERS)
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    return client.post("/shop-mcp", headers=headers, content=json.dumps(INITIALIZE))
+    return client.post("/mcp", headers=headers, content=json.dumps(INITIALIZE))
 
 
 def test_bez_tokenu_401_z_metadanymi_zasobu(client):
     res = initialize(client, None)
     assert res.status_code == 401
     assert "resource_metadata" in res.headers["www-authenticate"]
-    meta = client.get("/.well-known/oauth-protected-resource/shop-mcp").json()
-    assert meta["resource"].endswith("/shop-mcp") and meta["authorization_servers"]
+    meta = client.get("/.well-known/oauth-protected-resource/mcp").json()
+    assert meta["resource"].endswith("/mcp") and meta["authorization_servers"]
 
 
 def test_token_osobisty_otwiera_sesje_a_zly_wygasly_i_uniewazniony_nie(client, svc):
@@ -65,7 +65,7 @@ def test_api_tokenow_wymaga_logowania_i_izoluje_uzytkownikow(client, svc):
     body = created.json()
     assert body["token"].startswith("shp_") and body["token"] in body["commands"]["http"]
     assert "--header" in body["commands"]["http"] and "SHOP_MCP_TOKEN=" in body["commands"]["stdio"]
-    assert initialize(client, body["token"]).status_code == 200  # token działa na /shop-mcp
+    assert initialize(client, body["token"]).status_code == 200  # token działa na /mcp
     listed = client.get("/api/mcp/tokens").json()
     assert [t["name"] for t in listed] == ["laptop"] and "token" not in listed[0]
     assert client.delete(f"/api/mcp/tokens/{body['info']['id']}").status_code == 204
@@ -79,3 +79,12 @@ def test_api_tokenow_wymaga_logowania_i_izoluje_uzytkownikow(client, svc):
 def test_istniejace_trasy_dzialaja_obok_mcp(client):
     assert client.get("/login.html").status_code == 200  # StaticFiles nadal obsługuje resztę
     assert client.get("/api/users").status_code == 200
+
+
+def test_ruch_klienta_mcp_dostaje_odpowiedz_bez_content_length(client):
+    # D15-D17: pośrednik na loopbacku psuje odpowiedzi z Content-Length dla ścieżek /mcp i żądań z MCP-Protocol-Version
+    url = "/.well-known/oauth-protected-resource/mcp"
+    assert "content-length" not in client.get(url).headers  # ścieżka kończy się na /mcp
+    assert "content-length" not in client.post("/mcp", content="{}").headers
+    assert "content-length" not in client.get("/api/mcp/info", headers={"MCP-Protocol-Version": "2025-06-18"}).headers
+    assert "content-length" in client.get("/api/mcp/info").headers  # zwykły ruch bez zmian
