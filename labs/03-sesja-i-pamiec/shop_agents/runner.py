@@ -7,6 +7,7 @@ from agents import RunConfig, Runner, SessionSettings
 from openai.types.responses import ResponseTextDeltaEvent
 
 from shop_agents.agents import make_staff, make_triage
+from shop_agents.confuzilla import ConfuzillaHub, ConfuzillaUnavailable
 from shop_agents.context import AppContext
 from shop_agents.turn import session_for
 
@@ -37,9 +38,21 @@ class ChatAgent(Protocol):
     def stream(self, ctx: AppContext, message: str) -> AsyncIterator[dict]: ...
 
 
-def entry_agent(ctx: AppContext):
+async def staff_agent(ctx: AppContext, hub: ConfuzillaHub | None, extras=None):
+    """Agent staff; narzędzia Confuzilli tylko, gdy pracownik włączył ją w tym czacie (ctx.facts.confuzilla)."""
+    if not (ctx.facts.confuzilla and ctx.actor.can("confuzilla:use")):
+        return make_staff(extras)
+    if hub is None:
+        return make_staff(extras, confuzilla_error="brak konfiguracji połączenia")
+    try:
+        return make_staff(extras, mcp_servers=[await hub.ensure_started()])
+    except ConfuzillaUnavailable as exc:
+        return make_staff(extras, confuzilla_error=str(exc))
+
+
+async def entry_agent(ctx: AppContext, hub: ConfuzillaHub | None = None):
     """Klient zaczyna zawsze od triage (D4), pracownik rozmawia z agentem staff (D22)."""
-    return make_staff() if ctx.actor.role == "employee" else make_triage()
+    return await staff_agent(ctx, hub) if ctx.actor.role == "employee" else make_triage()
 
 
 def _attr(obj, name):
@@ -49,9 +62,12 @@ def _attr(obj, name):
 class AgentRunner:
     """Prawdziwy agent (OpenAI Agents SDK) z trwałą sesją SQLite per (user, czat)."""
 
+    def __init__(self, confuzilla: ConfuzillaHub | None = None) -> None:
+        self.confuzilla = confuzilla
+
     async def run_raw(self, ctx: AppContext, message: str):
         return await Runner.run(
-            entry_agent(ctx),
+            await entry_agent(ctx, self.confuzilla),
             message,
             context=ctx,
             session=session_for(ctx.svc, ctx.user["user_id"], ctx.chat_id),
@@ -66,7 +82,7 @@ class AgentRunner:
     async def stream(self, ctx: AppContext, message: str) -> AsyncIterator[dict]:
         """Zdarzenia dla SSE: delta | tool_called | tool_output | handoff, na końcu final z pełnym tekstem."""
         result = Runner.run_streamed(
-            entry_agent(ctx),
+            await entry_agent(ctx, self.confuzilla),
             message,
             context=ctx,
             session=session_for(ctx.svc, ctx.user["user_id"], ctx.chat_id),

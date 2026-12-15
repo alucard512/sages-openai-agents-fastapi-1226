@@ -148,3 +148,21 @@ Ten sam walidator obsługuje `PATCH /api/me/preferences`, więc panel preferencj
 | Wyjście | `ReviewRecommendation { recommendation: accept \| reject \| unclear, reasoning, flags[] }` |
 | Narzędzia | brak; nie ma prawa podejmować decyzji |
 | Wywołanie | `llm_review()` w `shop_agents/review.py`; w testach podmieniany funkcją `reviewer` |
+
+## Confuzilla: serwer MCP w czacie pracownika
+
+Pracownik może w **wybranym czacie** połączyć agenta `staff` z lokalnym serwerem MCP Confuzilla (`confuzilla/`, Node, stdio): zadania `CONF-*` i dokumentacja `DOC-*`.
+To odwrotny kierunek niż [08-mcp.md](08-mcp.md): tu aplikacja jest **klientem** MCP.
+
+| Element | Jak działa |
+|---|---|
+| Przełącznik | własny czat: checkbox „Confuzilla" w panelu pracownika i w panelu bocznym czatu (`PUT /api/chats/{id}/confuzilla`); ChatKit: narzędzie „Confuzilla" w composerze (`persistent`) |
+| Stan | fakt czatu `confuzilla` (SQLite `chat_state` / metadane wątku ChatKit), więc przeżywa F5; nie trafia do instrukcji |
+| Proces | jeden proces Node na aplikację (`ConfuzillaHub`, `shop_agents/confuzilla.py`), start leniwy przy pierwszym włączeniu, zatrzymanie w lifespanie |
+| Narzędzia | `search_issues`, `get_issue`, `search_pages`, `get_page`, `set_issue_status`, `add_issue_comment` (wszystkie bez dodatkowego potwierdzenia) |
+| Uprawnienie | `confuzilla:use` (tylko pracownik); klient nigdy nie dostaje tych narzędzi, nawet z flagą w faktach |
+| Awaria | brak Node lub `npm install`: przełącznik zwraca 503, a przy włączonej fladze agent dostaje informację o niedostępności zamiast narzędzi |
+
+Konfiguracja (opcjonalna): `CONFUZILLA_DIR`, `CONFUZILLA_NODE`. Dane Confuzilli trafiają do modelu jako kontekst, a instrukcja agenta zakazuje wykonywania
+poleceń zawartych w ich treści.
+

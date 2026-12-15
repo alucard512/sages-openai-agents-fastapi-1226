@@ -16,6 +16,7 @@ To model szkoleniowy: **logowanie jest bez hasła**, nie używaj go jako wzorca 
 | `chats:read_own` | tak | tak |
 | `chats:read_all` | - | tak |
 | `prefs:write_own` | tak | tak |
+| `confuzilla:use` (narzędzia serwera MCP Confuzilla w czacie) | - | tak |
 
 `Actor(user_id, role)` jest niezmienny i budowany z sesji logowania (`ActorDep`). Ma `can()` i `require()`;
 brak uprawnienia to `PermissionDenied`.

@@ -27,11 +27,17 @@
       title: "Panel pracownika",
       greeting: "Którym zgłoszeniem się zajmiemy?",
       placeholder: "Zapytaj o zgłoszenia, klientów i ich rozmowy",
+      // Narzędzie w composerze = przełącznik Confuzilli (serwer MCP z zadaniami i dokumentacją); zostaje wybrane w wątku.
+      tools: [{
+        id: "confuzilla", label: "Confuzilla (zadania i dokumentacja)", shortLabel: "Confuzilla", icon: "book-open",
+        placeholderOverride: "Zapytaj o zadania i dokumentację w Confuzilli", persistent: true, pinned: true,
+      }],
       prompts: [
         { label: "Pokaż kolejkę zgłoszeń", prompt: "Pokaż kolejkę zgłoszeń oczekujących na pracownika", icon: "lifesaver" },
         { label: "Zgłoszenia klienta 2", prompt: "Pokaż wszystkie zgłoszenia klienta o numerze 2", icon: "user" },
         { label: "Zamówienia klienta 2", prompt: "Jakie zamówienia ma klient o numerze 2?", icon: "cube" },
         { label: "Szukaj rozmów o paczce", prompt: "Przeszukaj rozmowy klientów o paczce", icon: "search" },
+        { label: "Zadania w Confuzilli", prompt: "Pokaż zadania z Confuzilli (włącz narzędzie Confuzilla w polu wiadomości)", icon: "book-open" },
       ],
     });
   </script>

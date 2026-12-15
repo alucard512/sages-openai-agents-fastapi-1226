@@ -117,6 +117,12 @@ class ChatService:
             row = conn.execute("SELECT facts_json FROM chat_state WHERE chat_id = ?", (chat_id,)).fetchone()
         return json.loads(row["facts_json"]) if row else {}
 
+    def set_fact(self, chat_id: str, key: str, value) -> dict:
+        """Zmienia jeden fakt czatu poza turą (np. przełącznik Confuzilli) i zwraca komplet faktów."""
+        facts = {**self.load_facts(chat_id), key: value}
+        self.save_facts(chat_id, facts)
+        return facts
+
     def save_facts(self, chat_id: str, facts: dict) -> None:
         with self.db.connect() as conn:
             conn.execute(

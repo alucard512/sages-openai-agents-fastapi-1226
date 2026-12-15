@@ -1,6 +1,6 @@
 // Współdzielony stan frontu (signals) i akcje wywołujące API. Każda strona importuje ten sam moduł.
 import { signal } from "@preact/signals";
-import { api, patch, post, sse } from "./api.js";
+import { api, patch, post, put, sse } from "./api.js";
 
 export const me = signal(null);
 export const chats = signal([]);
@@ -50,6 +50,19 @@ export async function init() {
     const known = chats.value.map((c) => c.chat_id);
     const id = known.includes(wanted) ? wanted : known[0];
     if (id) await openChat(id);
+  } catch (err) {
+    fail(err);
+  }
+}
+
+// Przełącznik per czat (tylko pracownik): narzędzia serwera MCP Confuzilla w agencie staff. Serwer startuje proces Node.
+export async function toggleConfuzilla(enabled) {
+  if (busy.value) return;
+  error.value = "";
+  try {
+    if (!chatId.value) await newChat();
+    await put(`/api/chats/${chatId.value}/confuzilla`, { enabled });
+    facts.value = { ...facts.value, confuzilla: enabled };
   } catch (err) {
     fail(err);
   }

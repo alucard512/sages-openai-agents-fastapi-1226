@@ -3,7 +3,7 @@
 
 const POLL_MS = 5000; // fetchUpdates(): dociąga elementy dopisane przez serwer poza turą (powiadomienia o zgłoszeniach)
 
-export async function start({ role, title, greeting, placeholder, prompts }) {
+export async function start({ role, title, greeting, placeholder, prompts, tools }) {
   const res = await fetch("/api/me", { credentials: "include" });
   if (res.status === 401) return void (location.href = "/login.html?ui=chatkit");
   const me = await res.json();
@@ -33,7 +33,7 @@ export async function start({ role, title, greeting, placeholder, prompts }) {
     header: { title: { text: title } },
     history: { enabled: true, showDelete: true, showRename: true },
     startScreen: { greeting, prompts },
-    composer: { placeholder },
+    composer: { placeholder, ...(tools ? { tools } : {}) },
     disclaimer: { text: "Wersja ChatKit: widgety i akcje obsługuje serwer, bez udziału modelu." },
   });
 

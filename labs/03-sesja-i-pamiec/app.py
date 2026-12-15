@@ -13,11 +13,12 @@ from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
 from deps import (
-    SESSION_COOKIE, ActorDep, AgentDep, CurrentUser, ReviewerDep, SvcDep, get_reviewer, get_services,
+    SESSION_COOKIE, ActorDep, AgentDep, ConfuzillaDep, CurrentUser, ReviewerDep, SvcDep, get_confuzilla, get_reviewer,
+    get_services,
 )
 from rbac import PermissionDenied
 from schemas import (
-    Chat, ChatDetail, ChatRequest, ChatResponse, Claim, ClaimDetail, DecisionRequest, ErrorResponse,
+    Chat, ChatDetail, ChatRequest, ChatResponse, Claim, ClaimDetail, ConfuzillaToggle, DecisionRequest, ErrorResponse,
     LoginRequest, Me, PreferencesPatch, SearchHit, UserListItem,
 )
 from services.chats import ChatNotFound
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
         async with app.state.mcp.session_manager.run():
             yield
         task.cancel()
+        await app.dependency_overrides.get(get_confuzilla, get_confuzilla)().stop()  # proces Node Confuzilli
 
     app = FastAPI(title="Asystent sklepu - sesja i pamięć", lifespan=lifespan)
     chat_locks: dict[str, asyncio.Lock] = {}  # jedna tura naraz na czat (podwójne kliknięcie, F5 w trakcie)
@@ -205,6 +207,33 @@ def create_app() -> FastAPI:
             await review_in_background(svc, reviewer, list(ctx.new_claims))
 
         return StreamingResponse(events(), media_type="text/event-stream", background=BackgroundTask(after))
+
+    # --- Confuzilla (serwer MCP z zadaniami i dokumentacją) w czacie pracownika ---
+    @app.get("/api/confuzilla", tags=["confuzilla"])
+    async def confuzilla_status(actor: ActorDep, hub: ConfuzillaDep) -> dict:
+        actor.require("confuzilla:use")
+        return hub.status()
+
+    @app.put(
+        "/api/chats/{chat_id}/confuzilla", tags=["confuzilla"],
+        responses={503: {"model": ErrorResponse}},
+    )
+    async def toggle_confuzilla(
+        chat_id: str, body: ConfuzillaToggle, user: CurrentUser, actor: ActorDep, svc: SvcDep, hub: ConfuzillaDep,
+    ) -> dict:
+        """Przełącznik per czat: włączenie startuje proces Confuzilli (jeśli jeszcze nie działa) i zapisuje fakt czatu."""
+        from shop_agents.confuzilla import ConfuzillaUnavailable
+
+        actor.require("confuzilla:use")
+        svc.chats.get(chat_id, user["user_id"])
+        if body.enabled:
+            try:
+                await hub.ensure_started()
+            except ConfuzillaUnavailable as exc:
+                raise HTTPException(status_code=503, detail=f"Confuzilla niedostępna: {exc}")
+        async with chat_locks.setdefault(chat_id, asyncio.Lock()):  # nie w trakcie tury (finish_turn zapisuje fakty)
+            svc.chats.set_fact(chat_id, "confuzilla", body.enabled)
+        return {"enabled": body.enabled, **hub.status()}
 
     # --- reklamacje ---
     @app.get("/api/claims", response_model=list[Claim], tags=["claims"])

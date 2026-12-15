@@ -19,6 +19,7 @@ class ConversationFacts:
     active_claim_id: str | None = None
     issue: str | None = None
     notes: list[str] = field(default_factory=list)
+    confuzilla: bool = False  # przełącznik czatu pracownika: narzędzia serwera MCP Confuzilla (nie trafia do instrukcji)
 
     def to_dict(self) -> dict:
         return asdict(self)

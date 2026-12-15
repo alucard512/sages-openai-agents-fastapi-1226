@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
 from datetime import datetime
+from functools import partial
 
 from agents import RunConfig, RunHooks, Runner
 from chatkit.agents import AgentContext, ThreadItemConverter, stream_agent_response
@@ -19,14 +20,16 @@ from chatkit_app.actions import ACTION_HANDLERS, USER_ERRORS, show
 from chatkit_app.context import CkRequestContext
 from chatkit_app.store import SqliteStore
 from chatkit_app.tools import CLIENT_EXTRAS, STAFF_EXTRAS
-from shop_agents.agents import make_staff, make_triage
+from shop_agents.agents import make_triage
 from shop_agents.context import AppContext, ConversationFacts
 from shop_agents.review import run_auto_review
+from shop_agents.runner import staff_agent
 
 HISTORY_ITEMS = 20  # ile ostatnich elementów wątku trafia do modelu (odpowiednik SessionSettings(limit=20))
 TITLE_MAX = 60
 MAX_TURNS = 12
 
+CONFUZILLA_TOOL_ID = "confuzilla"  # id narzędzia w composerze (public/ck-staff.html)
 HANDOFF_LABELS = {"orders": "zamówienia", "claims": "reklamacje i zwroty", "faq": "zasady sklepu"}
 TOOL_LABELS = {
     "get_user_orders": "Sprawdzam zamówienia", "get_order": "Sprawdzam zamówienie", "get_tracking": "Sprawdzam przesyłkę",
@@ -35,6 +38,9 @@ TOOL_LABELS = {
     "search_my_chats": "Przeszukuję wcześniejsze rozmowy", "search_chats": "Przeszukuję rozmowy klientów",
     "list_claims_queue": "Pobieram kolejkę zgłoszeń", "get_claim": "Pobieram zgłoszenie", "take_claim": "Przejmuję zgłoszenie",
     "decide_claim": "Zapisuję decyzję", "get_customer_orders": "Sprawdzam zamówienia klienta",
+    "search_issues": "Szukam zadań w Confuzilli", "get_issue": "Pobieram zadanie z Confuzilli",
+    "search_pages": "Szukam dokumentacji w Confuzilli", "get_page": "Pobieram dokument z Confuzilli",
+    "set_issue_status": "Zmieniam status zadania w Confuzilli", "add_issue_comment": "Dodaję komentarz w Confuzilli",
 }  # remember_* i show_* pomijamy: zapamiętywanie jest ciche, a widget jest sam w sobie widoczny
 
 
@@ -74,9 +80,11 @@ class WorkflowHooks(RunHooks[AppContext]):
 AgentStream = Callable[[AppContext, list], AsyncIterator[ThreadStreamEvent]]
 
 
-async def run_agent_stream(app: AppContext, agent_input: list) -> AsyncIterator[ThreadStreamEvent]:
-    """Domyślny przebieg tury: agent z Agents SDK -> zdarzenia ChatKit. W testach podmieniany."""
-    agent = make_staff(STAFF_EXTRAS) if app.actor.role == "employee" else make_triage(CLIENT_EXTRAS)
+async def run_agent_stream(app: AppContext, agent_input: list, confuzilla=None) -> AsyncIterator[ThreadStreamEvent]:
+    """Domyślny przebieg tury: agent z Agents SDK -> zdarzenia ChatKit. W testach podmieniany.
+
+    confuzilla: połączenie z serwerem MCP Confuzilla (pracownik z włączonym narzędziem w composerze)."""
+    agent = await staff_agent(app, confuzilla, STAFF_EXTRAS) if app.actor.role == "employee" else make_triage(CLIENT_EXTRAS)
     result = Runner.run_streamed(
         agent, agent_input, context=app, hooks=WorkflowHooks(),
         run_config=RunConfig(workflow_name="Shop ChatKit"), max_turns=MAX_TURNS,
@@ -94,10 +102,10 @@ def keep_complete_turns(items: list) -> list:
 
 
 class ShopChatKitServer(ChatKitServer[CkRequestContext]):
-    def __init__(self, store: SqliteStore, reviewer, agent_stream: AgentStream = run_agent_stream) -> None:
+    def __init__(self, store: SqliteStore, reviewer, agent_stream: AgentStream | None = None, confuzilla=None) -> None:
         super().__init__(store)
         self.reviewer = reviewer
-        self.agent_stream = agent_stream
+        self.agent_stream = agent_stream or partial(run_agent_stream, confuzilla=confuzilla)
         self._tasks: set[asyncio.Task] = set()  # referencje do zadań w tle (auto-review)
 
     # --- tura rozmowy ---
@@ -109,6 +117,10 @@ class ShopChatKitServer(ChatKitServer[CkRequestContext]):
             facts=ConversationFacts.from_dict(thread.metadata.get("facts", {})),  # fakty żyją w metadanych wątku
         )
         app.ck = AgentContext(thread=thread, store=self.store, request_context=context)
+        if input_user_message is not None and context.actor.can("confuzilla:use"):
+            # Confuzilla = narzędzie w composerze (persistent): wybór dotyczy tej wiadomości i zostaje w faktach wątku.
+            choice = input_user_message.inference_options.tool_choice
+            app.facts.confuzilla = bool(choice and choice.id == CONFUZILLA_TOOL_ID)
 
         # Powiadomienia o zgłoszeniach: deterministycznie jako widgety, zanim model zacznie odpowiadać.
         for item in self.pending_notification_items(thread, context):

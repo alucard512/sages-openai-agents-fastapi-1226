@@ -3,7 +3,7 @@ import { html } from "htm/preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   busy, chatId, chats, claims, error, facts, items, loadClaims, logout, me, newChat, openChat,
-  savePreference, send, streamingText,
+  savePreference, send, streamingText, toggleConfuzilla,
 } from "./store.js";
 import { PREF_LABELS, PREF_OPTIONS, STATUS_COLORS, STATUS_LABELS } from "./labels.js";
 
@@ -75,6 +75,19 @@ export function ChatList() {
         ${chats.value.length === 0 && html`<li class="p-3 text-sm text-slate-500">Brak czatów - napisz wiadomość.</li>`}
       </ul>
     </aside>`;
+}
+
+// Przełącznik Confuzilli (serwer MCP: zadania CONF-* i dokumentacja DOC-*) dla bieżącego czatu pracownika.
+export function ConfuzillaToggle() {
+  if (me.value?.role !== "employee") return null;
+  const on = !!facts.value.confuzilla;
+  return html`
+    <label class="ml-auto flex items-center gap-1 text-xs font-normal cursor-pointer"
+      title="Narzędzia serwera MCP Confuzilla (zadania i dokumentacja) w tym czacie">
+      <input type="checkbox" checked=${on} disabled=${busy.value}
+        onChange=${(e) => toggleConfuzilla(e.target.checked)} />
+      Confuzilla ${on ? "(połączona)" : ""}
+    </label>`;
 }
 
 export function ChatPane() {
@@ -166,6 +179,7 @@ export function SidePanel() {
     <aside class="w-64 shrink-0 bg-white border-l p-3 space-y-4 overflow-y-auto">
       <${Preferences} />
       <${Facts} />
+      <${ConfuzillaToggle} />
       ${me.value.role === "customer" && html`<${MyClaims} />`}
     </aside>`;
 }

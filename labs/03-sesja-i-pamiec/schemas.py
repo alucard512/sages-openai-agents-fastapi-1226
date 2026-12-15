@@ -5,6 +5,10 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class ConfuzillaToggle(BaseModel):
+    enabled: bool
+
+
 class LoginRequest(BaseModel):
     user_id: int
 

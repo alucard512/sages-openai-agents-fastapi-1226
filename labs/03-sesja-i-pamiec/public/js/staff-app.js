@@ -1,7 +1,7 @@
 import { html, render } from "htm/preact";
 import { useEffect, useState } from "preact/hooks";
 import { api, post } from "./api.js";
-import { ChatPane, Header, StatusBadge } from "./components.js";
+import { ChatPane, ConfuzillaToggle, Header, StatusBadge } from "./components.js";
 import { STATUS_LABELS } from "./labels.js";
 import { init, me, newChat } from "./store.js";
 
@@ -115,7 +115,8 @@ function App() {
         <div class="w-1/2 flex flex-col min-h-0 border-l bg-slate-100">
           <div class="px-3 py-2 text-sm font-semibold bg-white border-b flex items-center">
             Asystent pracownika (agent staff)
-            <button class="ml-auto text-xs border rounded px-2 py-0.5 font-normal" onClick=${newChat}>Nowy czat</button>
+            <${ConfuzillaToggle} />
+            <button class="ml-3 text-xs border rounded px-2 py-0.5 font-normal" onClick=${newChat}>Nowy czat</button>
           </div>
           <${ChatPane} />
         </div>

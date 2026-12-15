@@ -21,6 +21,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
         "chats:read_own",
         "chats:read_all",
         "prefs:write_own",
+        "confuzilla:use",
     }),
 }
 

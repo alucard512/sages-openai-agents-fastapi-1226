@@ -25,11 +25,22 @@ def get_services() -> Services:
     return build_services(db)
 
 
-def get_agent_runner():
+@lru_cache
+def get_confuzilla():
+    """Jedno połączenie z serwerem MCP Confuzilla na aplikację (start leniwy, patrz shop_agents/confuzilla.py)."""
+    from shop_agents.confuzilla import ConfuzillaHub
+
+    return ConfuzillaHub()
+
+
+ConfuzillaDep = Annotated[object, Depends(get_confuzilla)]
+
+
+def get_agent_runner(confuzilla: ConfuzillaDep):
     # Import dopiero tu: agenci czytają OPENAI_MODEL przy imporcie, a testy API podmieniają ten provider.
     from shop_agents.runner import AgentRunner
 
-    return AgentRunner()
+    return AgentRunner(confuzilla)
 
 
 def get_reviewer():

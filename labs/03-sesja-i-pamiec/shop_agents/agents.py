@@ -8,6 +8,7 @@ from agents import Agent, handoff
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
+from shop_agents.confuzilla import HINT as CONFUZILLA_HINT, UNAVAILABLE_HINT
 from shop_agents.instructions import instructions
 from shop_agents.tools import (
     COMMON_TOOLS, create_claim, get_claim_status, get_order, get_tracking, get_user_claims,
@@ -133,12 +134,20 @@ Zaakceptowany zwrot automatycznie uruchamia zwrot pieniędzy - zaznacz to pracow
 Gdy narzędzie zwróci błąd (np. brak uprawnień, zgłoszenie przejęte przez kogoś innego), przekaż go wprost."""
 
 
-def make_staff(extras: ExtrasMap | None = None) -> Agent:
+def make_staff(
+    extras: ExtrasMap | None = None, mcp_servers: list | None = None, confuzilla_error: str | None = None,
+) -> Agent:
+    """mcp_servers: serwery MCP tej tury (Confuzilla, gdy pracownik włączył ją w czacie); confuzilla_error: powód awarii."""
     s_tools, s_hint = _hint(extras, "staff")
+    if mcp_servers:
+        s_hint = f"{s_hint}\n{CONFUZILLA_HINT}".strip()
+    elif confuzilla_error:
+        s_hint = f"{s_hint}\n{UNAVAILABLE_HINT.format(reason=confuzilla_error)}".strip()
     return Agent(
         name="staff",
         instructions=instructions(STAFF, s_hint),
         tools=[*STAFF_TOOLS, *COMMON_TOOLS_STAFF, *s_tools],
+        mcp_servers=list(mcp_servers or []),
         model=MODEL,
     )
 
