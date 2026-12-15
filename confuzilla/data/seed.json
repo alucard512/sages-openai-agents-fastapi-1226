@@ -1,0 +1,30 @@
+{
+  "issues": [
+    {
+      "id": "CONF-1",
+      "title": "Zapamiętywanie statusu zadania",
+      "description": "Użytkownik może zmienić status zadania i po odświeżeniu zobaczyć zapisaną wartość. Szczegóły i ograniczenia są w powiązanym dokumencie.",
+      "status": "todo",
+      "labels": ["workshop", "mvp"],
+      "pageIds": ["DOC-1"],
+      "comments": []
+    },
+    {
+      "id": "CONF-2",
+      "title": "Czytelny komunikat po zapisaniu",
+      "description": "Sprawdź, jak użytkownik dowiaduje się o wyniku zapisu. To osobne zadanie do dalszego ćwiczenia.",
+      "status": "todo",
+      "labels": ["usability"],
+      "pageIds": ["DOC-1"],
+      "comments": []
+    }
+  ],
+  "pages": [
+    {
+      "id": "DOC-1",
+      "title": "Zadania: statusy i utrwalanie",
+      "body": "Dokument przykładowy. Statusy to todo, in_progress i done. Zapisany status powinien być widoczny po ponownym odczycie. Zmiana statusu dotyczy jednego zadania. Na tym etapie nie określono ról, uprawnień ani technologii aplikacji.",
+      "issueIds": ["CONF-1", "CONF-2"]
+    }
+  ]
+}

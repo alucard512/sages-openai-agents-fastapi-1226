@@ -6,6 +6,25 @@
                 "-y",
                 "@playwright/mcp@latest"
             ]
+        },
+        "dbhub": {
+            "type": "stdio",
+            "command": "npx",
+            "args": [
+                "-y",
+                "@bytebase/dbhub@latest",
+                "--transport",
+                "stdio",
+                "--config",
+                "./dbhub.toml"
+            ]
+        },
+        "confuzilla": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "./confuzilla/src/index.ts"
+            ]
         }
     }
 }

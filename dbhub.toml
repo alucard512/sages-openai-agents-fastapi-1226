@@ -1,0 +1,18 @@
+# DBHub MCP server config — https://dbhub.ai/config/toml
+# Local dev database only (workshop.db is gitignored, created by `npm run workshop:setup`).
+
+[[sources]]
+id = "workshop"
+description = "Local SQLite dev database (Prisma, ShopEasy)"
+#dsn = "sqlite:///./workshop.db"
+dsn = "sqlite:///./labs/03-sesja-i-pamiec/data/app.db"
+
+[[tools]]
+name = "execute_sql"
+source = "workshop"
+readonly = true
+max_rows = 1000
+
+[[tools]]
+name = "search_objects"
+source = "workshop"

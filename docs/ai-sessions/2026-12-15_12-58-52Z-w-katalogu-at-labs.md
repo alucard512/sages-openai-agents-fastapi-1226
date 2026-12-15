@@ -10708,7 +10708,7 @@ README.md
 ```
 </details></tool-use>
 
-_**Agent (claude-sonnet-5-5 2026-12-15 14:09:29Z)**_
+_**Agent (claude-sonnet-5-5 2026-12-15 14:16:15Z)**_
 
 <tool-use data-tool-type="generic" data-tool-name="AskUserQuestion"><details>
 <summary>Tool use: **AskUserQuestion**</summary>
@@ -10718,4 +10718,24 @@ Options:
 - **Nie commituj** - Zostaw w working tree - przejrzysz i zdecydujesz.
 - **Tak, zacommituj** - Commit z docs/ lab 03 + docs/ai-sessions/ (bez push).
 
+
+**Answer:** Nie commituj
 </details></tool-use>
+
+_**Agent (claude-sonnet-5-5 2026-12-15 14:16:23Z)**_
+
+Dokumentacja architektury jest w [labs/03-sesja-i-pamiec/docs/](labs/03-sesja-i-pamiec/docs/README.md), w 7 plikach `.md`. Nie jest zacommitowana, zgodnie z Twoim wyborem. W `git status` widać nowy katalog `docs/`, zmieniony `PROGRESS.md` (dodałem odnośnik) i plik z `docs/ai-sessions/`.
+
+Diagramów jest 21, z czego 7 sprawdziłem walidatorem Mermaid i wszystkie są poprawne. Pozostałe 14 napisałem w tej samej składni, ale nie przepuściłem ich przez walidator.
+
+| Plik | Zawartość |
+|---|---|
+| [README.md](labs/03-sesja-i-pamiec/docs/README.md) | spis dokumentów, mapa systemu, szybki start, konta demo, mapa kodu |
+| [01-architektura.md](labs/03-sesja-i-pamiec/docs/01-architektura.md) | warstwy i zależności, cykl życia tury, zadania w tle, mapowanie błędów na HTTP |
+| [02-dane-i-sesje.md](labs/03-sesja-i-pamiec/docs/02-dane-i-sesje.md) | schemat bazy, `SQLiteSession` per (user, czat), limit historii, fakty, wyszukiwanie FTS5, preferencje |
+| [03-agenci-i-narzedzia.md](labs/03-sesja-i-pamiec/docs/03-agenci-i-narzedzia.md) | topologia agentów, narzędzia i ich uprawnienia, `AppContext`, instrukcje dynamiczne, agent `reviewer` |
+| [04-reklamacje.md](labs/03-sesja-i-pamiec/docs/04-reklamacje.md) | diagram stanów, tabela przejść, auto-review, refund, powiadomienia, audyt zdarzeń |
+| [05-api-i-front.md](labs/03-sesja-i-pamiec/docs/05-api-i-front.md) | endpointy, zdarzenia SSE, odtwarzanie po F5, moduły frontu |
+| [06-rbac-i-bezpieczenstwo.md](labs/03-sesja-i-pamiec/docs/06-rbac-i-bezpieczenstwo.md) | macierz uprawnień, dwa poziomy egzekwowania, izolacja danych, znane ograniczenia |
+
+Dokumentacja opisuje stan faktyczny, łącznie z poprawką po teście na żywym modelu: powiadomienie o statusie zgłoszenia dociera osobnym zdarzeniem `notification`, a nie tylko przez instrukcję dla modelu. Znane ograniczenia są w osobnej tabeli w dokumencie 06: brak haseł, powiadomienie dopiero przy następnej wiadomości klienta, 🔔 znika po F5, jeden proces serwera i front zależny od CDN.
