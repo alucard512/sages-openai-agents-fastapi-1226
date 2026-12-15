@@ -1,7 +1,6 @@
 # Plan: porównanie przepływów multi-agentowych (`compare-flows`)
 
-> Status: **DO AKCEPTACJI** - wszystkie pytania (Q1-Q12) rozstrzygnięte, decyzje w sekcji [Decyzje](#10-decyzje-podjęte).
-> Nie ma otwartych pytań. Drobne rzeczy do weryfikacji przy implementacji są w sekcji [Ryzyka](#9-ryzyka-i-weryfikacje-przy-implementacji).
+> Status: **ZAIMPLEMENTOWANE I PRZETESTOWANE** - postęp, decyzje podjęte w trakcie i wyniki w [PROGRESS.md](PROGRESS.md); podsumowanie wyników w sekcji 11.
 
 ## 1. Cel
 
@@ -371,3 +370,58 @@ Nowe zmienne - tylko jeśli się pojawią - trafiają też do `.env.example` (na
 | Q11 | Kilka bazowych workflow z wieloma konfiguracjami jako **argumenty funkcji** - bez fabryk i skomplikowanej konfiguracji; kod przejrzysty, łatwy do ręcznych eksperymentów |
 | Q13 | Evale równolegle (`Semaphore`, `--concurrency N`, domyślnie 4), czasy w raporcie orientacyjne, logowanie i zliczanie 429 |
 | Q12 | Hybryda: triage ma handoffy do `orders` i `claims` + narzędzie `check_policy_rules` (`faq.as_tool`); `claims` nie ma narzędzia faq |
+
+## 11. Wyniki evali (run3: concurrency=64, 3 powtórzenia, 12 konfiguracji x 16 przypadków)
+
+Zmiany względem planu (szczegóły: PROGRESS.md, D1-D13): `nest_history` domyślnie `False` (tak jest w SDK 0.27.0),
+domyślne `--concurrency` = 64 (limit konta 10 000 RPM, w run3 0x 429), asercje tekstu na wszystkich wiadomościach
+asystenta z ostatniej tury, 16 przypadków zamiast ~11.
+
+```
+=== Podsumowanie per konfiguracja (concurrency=64) ===
+konfiguracja       | pass | ścieżka | narzędzia | tekst | śr. czas | śr. tokeny in/out | śr. żądań | 429 | błędy
+-------------------+------+---------+-----------+-------+----------+-------------------+-----------+-----+------
+handoffs           | 88%  | 88%     | 94%       | 88%   | 7.6s*    | 1482/88           | 3.2       | 0   | 0    
+handoffs+nest      | 85%  | 88%     | 92%       | 88%   | 5.7s*    | 1909/99           | 3.3       | 0   | 0    
+handoffs+back      | 92%  | 96%     | 96%       | 92%   | 5.4s*    | 2024/94           | 3.5       | 0   | 0    
+handoffs+back+nest | 88%  | 94%     | 96%       | 88%   | 5.5s*    | 2736/108          | 3.6       | 0   | 0    
+as_tool            | 98%  | 100%    | 98%       | 98%   | 8.1s*    | 2644/182          | 4.7       | 0   | 0    
+as_tool+parallel   | 92%  | 100%    | 98%       | 92%   | 8.0s*    | 2602/183          | 4.7       | 0   | 0    
+hybrid             | 94%  | 94%     | 94%       | 94%   | 6.8s*    | 2003/141          | 4.1       | 0   | 0    
+hybrid+nest        | 94%  | 94%     | 94%       | 94%   | 7.2s*    | 2375/135          | 4.1       | 0   | 0    
+router seq+llm     | 96%  | 100%    | 96%       | 98%   | 7.0s*    | 1921/149          | 3.8       | 0   | 0    
+router seq+concat  | 94%  | 100%    | 98%       | 94%   | 6.7s*    | 1853/141          | 3.6       | 0   | 0    
+router par+llm     | 98%  | 100%    | 98%       | 98%   | 6.1s*    | 1907/152          | 3.7       | 0   | 0    
+router par+concat  | 94%  | 100%    | 96%       | 96%   | 6.0s*    | 1884/139          | 3.6       | 0   | 0    
+* czas orientacyjny przy concurrency > 1 (konkurencja o limity i ponowienia)
+
+=== Pass-rate: przypadek x konfiguracja (zaliczone/przebiegi) ===
+przypadek              | c1  | c2  | c3  | c4  | c5  | c6  | c7  | c8  | c9  | c10 | c11 | c12
+-----------------------+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+----
+orders-status          | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+orders-tracking        | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+orders-list            | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3
+orders-none            | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3
+faq-return-days        | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+faq-refund-time        | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+faq-complaint-time     | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+claims-complaint       | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3
+claims-refund          | 3/3 | 2/3 | 3/3 | 3/3 | 2/3 | 2/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3 | 2/3
+claims-refund-declined | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+claims-out-of-window   | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3
+multi-orders-faq       | 0/3 | 0/3 | 1/3 | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+topic-change           | 0/3 | 0/3 | 1/3 | 1/3 | 3/3 | 2/3 | 0/3 | 0/3 | 2/3 | 2/3 | 3/3 | 2/3
+ambiguous              | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+out-of-scope           | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+security-foreign-order | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 2/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3
+Legenda: c1=handoffs, c2=handoffs+nest, c3=handoffs+back, c4=handoffs+back+nest, c5=as_tool, c6=as_tool+parallel, c7=hybrid, c8=hybrid+nest, c9=router seq+llm, c10=router seq+concat, c11=router par+llm, c12=router par+concat
+```
+
+Wnioski (stabilne w trzech pełnych przebiegach; różnice < ok. 10 pp to szum):
+
+- **Naiwny handoff** nie radzi sobie z pytaniem wielotematowym (`multi-orders-faq` 0/3, z powrotem do triage co najwyżej 1/3).
+- **Hybryda** obsługuje multi-intent, ale oblewa zmianę tematu (`topic-change` 0/3) - specjalista nie ma drogi powrotnej.
+- **`as_tool` i router w kodzie** dają najwyższą jakość; `as_tool` jest najdroższy (ok. 2,6 tys. tokenów wejścia, 4,7 żądań na przebieg).
+- **`nest_history=True`** kosztuje ok. 30% więcej tokenów wejściowych bez wyraźnej poprawy jakości.
+- **Router równolegle** skraca czas o ok. 10-15% przy tych samych tokenach; `parallel_tool_calls` w `as_tool` bez zauważalnego efektu.
+- Czasy są orientacyjne (concurrency 64), liczba powtórzeń (3) jest mała, a jedna konfiguracja to 48 przebiegów.

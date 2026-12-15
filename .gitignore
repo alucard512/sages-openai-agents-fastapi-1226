@@ -7,3 +7,6 @@ __pycache__/
 
 node_modules
 dist
+
+# compare-flows: wyniki evali
+labs/02-multiagents/compare-flows/evals/results/
