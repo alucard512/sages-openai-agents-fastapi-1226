@@ -53,7 +53,9 @@ def create_app() -> FastAPI:
         svc = app.dependency_overrides.get(get_services, get_services)()
         reviewer = app.dependency_overrides.get(get_reviewer, get_reviewer)()
         task = asyncio.create_task(resume_unfinished(svc.claims, svc.orders, reviewer))
-        yield
+        # Menedżer sesji Streamable HTTP serwera MCP musi działać w lifespanie aplikacji hosta (shop_mcp/).
+        async with app.state.mcp.session_manager.run():
+            yield
         task.cancel()
 
     app = FastAPI(title="Asystent sklepu - sesja i pamięć", lifespan=lifespan)
@@ -238,6 +240,11 @@ def create_app() -> FastAPI:
     from chatkit_app.router import build_router as build_chatkit_router
 
     app.include_router(build_chatkit_router())
+
+    # Serwer MCP (shop_mcp/): /mcp, tokeny osobiste, /api/mcp/*; trasy w korzeniu muszą być przed StaticFiles.
+    from shop_mcp.router import setup_mcp
+
+    setup_mcp(app)
 
     # Strony statyczne (login.html, chat.html, staff.html + js/) montujemy na końcu - "/" łapie wszystko,
     # co nie pasuje do tras powyżej (/docs i /openapi.json zostają dostępne). Chronione jest API, nie HTML.

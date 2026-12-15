@@ -15,6 +15,12 @@ function Login() {
   const login = async (user) => {
     try {
       await post("/login", { user_id: user.user_id });
+      // ?next=/sciezka (np. ekran zgody MCP): tylko adresy lokalne, nigdy zewnętrzne.
+      const next = new URLSearchParams(location.search).get("next");
+      if (next && next.startsWith("/") && !next.startsWith("//")) {
+        location.href = next;
+        return;
+      }
       const page = user.role === "employee" ? "staff" : "chat";
       location.href = ck ? `/ck-${page}.html` : `/${page}.html`;
     } catch (err) {

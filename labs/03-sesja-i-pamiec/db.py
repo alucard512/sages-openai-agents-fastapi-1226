@@ -20,6 +20,7 @@ def now() -> str:
 
 # Tabele agent_sessions / agent_messages tworzy SDK (SQLiteSession) w tym samym pliku.
 # Tabele ck_* to magazyn wątków wersji ChatKit (chatkit_app/store.py).
+# Tabele mcp_* to tokeny, audyt i dane OAuth serwera MCP (shop_mcp/).
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS auth_sessions (
     token TEXT PRIMARY KEY,
@@ -111,6 +112,47 @@ CREATE TABLE IF NOT EXISTS ck_items (
 CREATE INDEX IF NOT EXISTS idx_ck_items_thread ON ck_items (thread_id, seq);
 CREATE VIRTUAL TABLE IF NOT EXISTS ck_items_fts USING fts5(
     text, tokenize = 'unicode61 remove_diacritics 2'
+);
+CREATE TABLE IF NOT EXISTS mcp_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token_hash TEXT NOT NULL UNIQUE,
+    prefix TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    client_id TEXT,
+    scopes TEXT NOT NULL DEFAULT 'shop',
+    name TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    last_used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_mcp_tokens_user ON mcp_tokens (user_id);
+CREATE TABLE IF NOT EXISTS mcp_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    tool TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mcp_oauth_clients (
+    client_id TEXT PRIMARY KEY,
+    client_info_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mcp_oauth_requests (
+    req_id TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL,
+    params_json TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mcp_oauth_codes (
+    code_hash TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    params_json TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
 );
 """
 

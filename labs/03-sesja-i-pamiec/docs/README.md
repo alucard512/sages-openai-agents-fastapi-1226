@@ -17,6 +17,7 @@ Plan i historia decyzji: [../PLAN.md](../PLAN.md), [../PROGRESS.md](../PROGRESS.
 | [05-api-i-front.md](05-api-i-front.md) | endpointy, SSE, odtwarzanie po F5, moduły frontu |
 | [06-rbac-i-bezpieczenstwo.md](06-rbac-i-bezpieczenstwo.md) | role, uprawnienia, izolacja danych, ograniczenia |
 | [07-porownanie-chatkit.md](07-porownanie-chatkit.md) | druga wersja interfejsu (ChatKit) i porównanie z własnym frontem |
+| [08-mcp.md](08-mcp.md) | serwer MCP (http/stdio), tokeny osobiste i OAuth z ekranem zgody, narzędzia, resources, elicitation |
 
 ## Mapa na jednym obrazku
 
@@ -84,5 +85,7 @@ a pracownika na `127.0.0.1:9000`.
 | `services/` | logika domenowa; **jedyne miejsce dostępu do danych** |
 | `shop_agents/` | agenci, narzędzia, instrukcje, kontekst, runner, auto-review |
 | `public/` | statyczny front (HTML + moduły JS) |
+| `shop_mcp/`, `mcp_stdio.py` | serwer MCP (narzędzia, tokeny, OAuth, stdio), patrz [08-mcp.md](08-mcp.md) |
+| `mcp_client_demo.py` | agent Agents SDK jako klient serwera MCP |
 | `run_chat.py` | ten sam przepływ w terminalu |
-| `tests/` | pytest bez modelu (42 testy) |
+| `tests/` | pytest bez modelu |

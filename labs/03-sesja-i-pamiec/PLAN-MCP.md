@@ -1,6 +1,6 @@
 # Plan: serwer MCP dla sklepu (Lab 03)
 
-> Status: **PLAN, decyzje podjęte** (kod jeszcze nie powstał). Powstał 2026-12-15. Odpowiedzi na pytania otwarte: §12.2; tam, gdzie rekomendacja różni się od wyboru, tekst poniżej opisuje **wybór użytkownika**.
+> Status: **zaimplementowane** (przebieg i decyzje: [PROGRESS-MCP.md](PROGRESS-MCP.md); opis: [docs/08-mcp.md](docs/08-mcp.md)). Powstał 2026-12-15. Odpowiedzi na pytania otwarte: §12.2; tam, gdzie rekomendacja różni się od wyboru, tekst poniżej opisuje **wybór użytkownika**.
 > Powiązane: [PLAN.md](PLAN.md), [PLAN-CHATKIT.md](PLAN-CHATKIT.md), [docs/06-rbac-i-bezpieczenstwo.md](docs/06-rbac-i-bezpieczenstwo.md) (RBAC), [docs/README.md](docs/README.md) (architektura).
 
 ## 1. Cel

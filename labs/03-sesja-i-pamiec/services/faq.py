@@ -17,6 +17,10 @@ class FaqService:
     def __init__(self, rules: list[dict] | None = None) -> None:
         self._rules = copy.deepcopy(FAQ) if rules is None else rules
 
+    def all(self) -> list[dict]:
+        """Wszystkie zasady (resource MCP shop://rules)."""
+        return copy.deepcopy(self._rules)
+
     def search(self, query: str, limit: int = 3) -> list[dict]:
         words = [w.strip(".,?!;:()\"'").lower() for w in query.split()]
         words = [w for w in words if len(w) >= 3]

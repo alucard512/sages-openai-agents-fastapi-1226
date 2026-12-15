@@ -58,3 +58,23 @@ def make_ctx(svc):
         return prepare_context(svc, svc.users.get_user(user_id), chat_id)
 
     return make
+
+
+# --- serwer MCP (shop_mcp): fixtures współdzielone przez test_mcp_*.py ---
+@pytest.fixture
+def scheduled() -> list:
+    return []  # zgłoszenia, dla których zaplanowano auto-review
+
+
+@pytest.fixture
+def shop(svc, scheduled):
+    from tests.mcp_helpers import make_shop
+
+    return make_shop(svc, scheduled)
+
+
+@pytest.fixture
+def server(shop):
+    from shop_mcp.server import build_mcp_server
+
+    return build_mcp_server(shop, http=False)

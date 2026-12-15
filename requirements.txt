@@ -4,3 +4,13 @@ python-dotenv
 fastapi[standard]
 pytest
 openai-chatkit==1.6.6
+mcp>=2.3,<3
+langchain
+langchain-openai
+langchain-community
+langchain-text-splitters
+sqlite-vec
+pypdf
+flashrank
+reportlab
+pyyaml
