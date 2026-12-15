@@ -16,3 +16,6 @@ labs/03-sesja-i-pamiec/data/
 *.db
 *.db-wal
 *.db-shm
+
+# lab 06: indeks modelu rerankera FlashRank (pobierany przy pierwszym użyciu)
+labs/06-rag/data/flashrank/

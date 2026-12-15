@@ -1,0 +1,121 @@
+[
+ {
+  "q": "Ile kosztuje dostawa paczkomatem?",
+  "expected": [
+   "regulamin-sklepu.md",
+   "cennik-dostaw-2025.pdf"
+  ]
+ },
+ {
+  "q": "Od jakiej kwoty dostawa jest darmowa?",
+  "expected": [
+   "regulamin-sklepu.md",
+   "cennik-dostaw-2025.pdf"
+  ],
+  "where": "year >= 2025"
+ },
+ {
+  "q": "W ciągu ilu dni mogę zwrócić towar bez podania przyczyny?",
+  "expected": [
+   "zwroty-i-reklamacje.md"
+  ],
+  "where": "year >= 2025"
+ },
+ {
+  "q": "Jak długo trwa zwrot pieniędzy?",
+  "expected": [
+   "zwroty-i-reklamacje.md"
+  ]
+ },
+ {
+  "q": "Co zrobić, gdy nie dotarł mail z linkiem do resetu hasła?",
+  "expected": [
+   "faq-konto.md"
+  ]
+ },
+ {
+  "q": "Ile punktów lojalnościowych dostanę za zakupy i kiedy wygasają?",
+  "expected": [
+   "faq-konto.md"
+  ]
+ },
+ {
+  "q": "Jaką gwarancję mają laptopy?",
+  "expected": [
+   "faq-produkty.md"
+  ]
+ },
+ {
+  "q": "Czy mogę odebrać paczkę osobiście w Warszawie?",
+  "expected": [
+   "faq-produkty.md"
+  ]
+ },
+ {
+  "q": "Jak pakujemy laptopy w magazynie?",
+  "expected": [
+   "instrukcja-magazyn.pdf"
+  ]
+ },
+ {
+  "q": "Czy wysyłacie za granicę, np. do Czech?",
+  "expected": [
+   "cennik-dostaw-2025.pdf"
+  ]
+ },
+ {
+  "q": "Jaki był termin zwrotu w 2023 roku?",
+  "expected": [
+   "regulamin-2023-archiwum.md"
+  ]
+ },
+ {
+  "q": "Jak złożyć reklamację?",
+  "expected": [
+   "regulamin-sklepu.md"
+  ],
+  "where": "category = 'regulamin'"
+ },
+ {
+  "q": "Ile mam czasu na zwrot?",
+  "expected": [
+   "zwroty-i-reklamacje.md"
+  ],
+  "section": "Odstąpienie"
+ },
+ {
+  "q": "Czy mogę oddać kupiony towar, jeśli mi się odwidzi?",
+  "expected": [
+   "zwroty-i-reklamacje.md"
+  ],
+  "section": "Odstąpienie"
+ },
+ {
+  "q": "Do kiedy muszę zapłacić przelewem, żeby nie anulowano zamówienia?",
+  "expected": [
+   "regulamin-sklepu.md"
+  ],
+  "section": "Płatności"
+ },
+ {
+  "q": "Kto płaci za odesłanie paczki?",
+  "expected": [
+   "zwroty-i-reklamacje.md"
+  ],
+  "section": "Zwrot pieniędzy"
+ },
+ {
+  "q": "Czy da się usunąć swoje dane z serwisu?",
+  "expected": [
+   "faq-konto.md"
+  ],
+  "section": "usunąć konto"
+ },
+ {
+  "q": "Kiedy dzwonić na infolinię?",
+  "expected": [
+   "faq-konto.md"
+  ],
+  "section": "Kontakt"
+ }
+]
